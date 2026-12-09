@@ -1,5 +1,6 @@
 // Tyto: tot accesul la fișiere, într-un singur loc.
-// Interfața (index.html) vede doar `window.tytoFisiere` (citeste, actualizeazaLexic, laInchidere, inchide), dat de preload.js;
+// Interfața (index.html) vede doar `window.tytoFisiere` (citeste, actualizeazaLexic, citesteRegistru, salveazaIncercareGrila,
+// marcheazaCitite, laInchidere, inchide), dat de preload.js;
 // pe Mac, citirea și scrierea propriu-zise se fac aici, în procesul principal Electron.
 // O mutare pe altă platformă (de exemplu pe tabletă) înlocuiește doar acest fișier și preload.js.
 "use strict";
@@ -7,7 +8,8 @@ const fs = require("fs/promises");
 const os = require("os");
 const path = require("path");
 
-// Doar cele trei fișiere din Sistem/; se scrie doar harta lexicului.
+// Cele trei fișiere JSON din Sistem/ (se scrie doar harta lexicului, plus încercările din incercari.jsonl) și registrul nou,
+// Sistem/cognito.db (mai jos), pe care aplicația nu-l creează.
 const CITIRE = new Set(["registru_apis.json", "lexic.json", "date.json"]);
 const SCRIERE = new Set(["lexic.json"]);
 
@@ -195,4 +197,133 @@ async function actualizeazaLexic(radacina, m) {
   }
 }
 
-module.exports = {citeste, actualizeazaLexic, LACAT_VECHI_MS, LACAT_ASTEPTARE_MS};
+// ----------------------------------------------------------------------- registrul nou: Sistem/cognito.db (SQLite)
+// Baza o creează și o migrează doar Sistem/registru.py; aplicația o deschide doar dacă există și are schema pe care o știe.
+// Aplicația citește registrul și scrie doar încercările la grile (cu starea itemului) și citirile cerințelor.
+// Regulile de profil și de acoperire stau în vederile bazei (profil_cerinte, profil_itemi, cerinte_ranguri).
+const BAZA = new Set(["cognito.db"]);
+const SCHEMA_BAZA = 1;
+const BAZA_ASTEPTARE_MS = 3000;   // o scriere a lui registru.py e scurtă; procesul principal nu trebuie să stea mult
+
+async function cuBaza(radacina, fn) {
+  const c = cale(radacina, "cognito.db", BAZA);
+  try { await fs.access(c); } catch (e) { if (e.code === "ENOENT") return null; throw e; }   // n-o creăm noi
+  const {DatabaseSync} = require("node:sqlite");
+  const db = new DatabaseSync(c, {timeout: BAZA_ASTEPTARE_MS});
+  try {
+    db.exec("PRAGMA foreign_keys = ON");
+    const meta = db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'meta'").get();
+    const v = meta ? Number((db.prepare("SELECT valoare FROM meta WHERE cheie = 'versiune_schema'").get() || {}).valoare || 0) : 0;
+    if (v !== SCHEMA_BAZA) {
+      throw new Error(v > SCHEMA_BAZA
+        ? `cognito.db are schema ${v}, mai nouă decât aplicația (${SCHEMA_BAZA}); reconstruiește Tyto din Aplicatia/.`
+        : `cognito.db are schema ${v}; aplicația cere ${SCHEMA_BAZA}. Rulează: python3 Sistem/registru.py init`);
+    }
+    return fn(db);
+  } finally {
+    db.close();
+  }
+}
+
+const simplu = r => r && Object.assign({}, r);
+const toate = (db, sql, ...p) => db.prepare(sql).all(...p).map(simplu);
+
+// Tot registrul de care are nevoie interfața (fără textul OCR); null dacă baza nu există încă.
+async function citesteRegistru(radacina) {
+  return cuBaza(radacina, db => {
+    const itemi = toate(db, "SELECT id, rang, tip, familie, nr_familie, enunt, raspuns, pas_decisiv, stare, generat_de, verificat_de FROM itemi " +
+      "WHERE stare != 'exclus' AND inlocuit_de IS NULL ORDER BY familie, nr_familie");
+    const cer = new Map(), varz = new Map();
+    for (const r of toate(db, "SELECT item, cerinta FROM item_cerinte")) { if (!cer.has(r.item)) cer.set(r.item, []); cer.get(r.item).push(r.cerinta); }
+    for (const r of toate(db, "SELECT item, litera, text, corecta, justificare, pagina FROM variante ORDER BY item, litera")) {
+      if (!varz.has(r.item)) varz.set(r.item, []);
+      varz.get(r.item).push({litera: r.litera, text: r.text, corecta: !!r.corecta, justificare: r.justificare, pagina: r.pagina});
+    }
+    itemi.forEach(it => { it.cerinte = cer.get(it.id) || []; it.variante = varz.get(it.id) || []; });
+    const profiluri = toate(db, "SELECT id, nume, punctaj FROM profiluri ORDER BY nume");
+    profiluri.forEach(p => {
+      try { p.punctaj = JSON.parse(p.punctaj); } catch (e) { p.punctaj = {}; }
+      p.continut = toate(db, "SELECT sursa, sectiune, pagina_de, pagina_la FROM profil_continut WHERE profil = ? ORDER BY ordine", p.id);
+      p.cerinte = toate(db, "SELECT cerinta FROM profil_cerinte WHERE profil = ?", p.id).map(r => r.cerinta);
+      p.itemi = toate(db, "SELECT item FROM profil_itemi WHERE profil = ?", p.id).map(r => r.item);
+    });
+    return {
+      exista: true, schema: SCHEMA_BAZA,
+      surse: toate(db, "SELECT id, fisier, autor, titlu, an, editia, fel, limba FROM surse ORDER BY autor, an"),
+      sectiuni: toate(db, "SELECT id, sursa, parinte, titlu, pagina_de, pagina_la, decalaj_pdf, ordine FROM sectiuni ORDER BY sursa, pagina_de, ordine"),
+      cerinte: toate(db, "SELECT id, sectiune, pagina, text, tip, element, ordine FROM cerinte WHERE exclusa IS NULL ORDER BY sectiune, pagina, ordine"),
+      itemi, profiluri,
+      stari: toate(db, "SELECT * FROM stari"),
+      ultime: toate(db, "SELECT x.item, x.verdict, x.data FROM incercari x WHERE x.rowid = (SELECT y.rowid FROM incercari y WHERE y.item = x.item ORDER BY y.data DESC, y.rowid DESC LIMIT 1)"),
+      citiri: toate(db, "SELECT cerinta, data FROM citiri"),
+      ranguri: toate(db, "SELECT cerinta, rang, itemi, testata, verificata, confirmata FROM cerinte_ranguri"),
+    };
+  });
+}
+
+// O încercare la o grilă: verdictul se calculează aici, din variantele din bază (tot sau nimic), apoi starea itemului
+// (Tyto §6): „verificat o dată” la primul răspuns corect independent; „confirmat la revenire” la un răspuns corect
+// independent într-o zi ulterioară. Independent = prima încercare a itemului în acea zi (o reîncercare nu confirmă).
+// Itemii nesiguri (neverificați de celălalt model) se înregistrează, dar sunt în afara scorului și nu schimbă starea.
+// Aceeași încercare (același id) scrisă de două ori rămâne una.
+async function salveazaIncercareGrila(radacina, inc) {
+  if (!inc || typeof inc.id !== "string" || !inc.id || typeof inc.item !== "string") throw new Error("Încercarea nu are un identificator sau un item.");
+  if (!/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d/.test(String(inc.data || ""))) throw new Error("Încercarea nu are data.");
+  const bifate = [...new Set((inc.raspuns && inc.raspuns.bifate) || [])].sort();
+  if (!bifate.every(l => /^[A-E]$/.test(l))) throw new Error("Răspunsul conține alte litere decât A–E.");
+  const r = await cuBaza(radacina, db => {
+    db.exec("BEGIN IMMEDIATE");
+    try {
+      const it = db.prepare("SELECT id, rang, tip, stare, inlocuit_de FROM itemi WHERE id = ?").get(inc.item);
+      if (!it) throw new Error("Itemul " + inc.item + " nu există în cognito.db.");
+      if (it.tip !== "grila") throw new Error("Itemul " + inc.item + " nu e o grilă.");
+      const corecte = db.prepare("SELECT litera FROM variante WHERE item = ? AND corecta = 1 ORDER BY litera").all(inc.item).map(x => x.litera);
+      const verdict = corecte.join() === bifate.join() ? "corect" : "gresit";
+      if (!db.prepare("SELECT 1 FROM incercari WHERE id = ?").get(inc.id)) {
+        const zi = inc.data.slice(0, 10);
+        const independent = !db.prepare("SELECT 1 FROM incercari WHERE item = ? AND substr(data, 1, 10) = ?").get(inc.item, zi);
+        const inScor = it.stare === "verificat" && !it.inlocuit_de;
+        db.prepare("INSERT INTO incercari (id, item, mod, rang, treapta, raspuns, verdict, indiciu, in_scor, independent, data, timp_ms, traseu) " +
+          "VALUES (?, ?, 'grile', ?, NULL, ?, ?, 0, ?, ?, ?, ?, ?)").run(
+          inc.id, inc.item, it.rang, JSON.stringify({...inc.raspuns, bifate}), verdict, inScor ? 1 : 0, independent ? 1 : 0, inc.data,
+          Number.isFinite(inc.timp_ms) ? Math.round(inc.timp_ms) : null, inc.traseu == null ? null : String(inc.traseu));
+        const st = simplu(db.prepare("SELECT * FROM stari WHERE item = ?").get(inc.item)) || {item: inc.item, verificat_o_data: null, confirmat_la_revenire: null, greseli: 0};
+        st.ultima_incercare = inc.data;
+        if (verdict !== "corect") st.greseli = (st.greseli || 0) + 1;
+        if (inScor && independent && verdict === "corect") {
+          if (!st.verificat_o_data) st.verificat_o_data = inc.data;
+          else if (!st.confirmat_la_revenire && zi > st.verificat_o_data.slice(0, 10)) st.confirmat_la_revenire = inc.data;
+        }
+        db.prepare("INSERT INTO stari (item, verificat_o_data, confirmat_la_revenire, ultima_incercare, greseli) VALUES (?, ?, ?, ?, ?) " +
+          "ON CONFLICT(item) DO UPDATE SET verificat_o_data = excluded.verificat_o_data, confirmat_la_revenire = excluded.confirmat_la_revenire, " +
+          "ultima_incercare = excluded.ultima_incercare, greseli = excluded.greseli").run(
+          inc.item, st.verificat_o_data, st.confirmat_la_revenire, st.ultima_incercare, st.greseli || 0);
+      }
+      const x = simplu(db.prepare("SELECT in_scor, independent, verdict FROM incercari WHERE id = ?").get(inc.id));
+      db.exec("COMMIT");
+      return {verdict: x.verdict, in_scor: !!x.in_scor, independent: !!x.independent, corecte,
+        stare: simplu(db.prepare("SELECT * FROM stari WHERE item = ?").get(inc.item))};
+    } catch (e) {
+      if (db.isTransaction) db.exec("ROLLBACK");
+      throw e;
+    }
+  });
+  if (!r) throw new Error("Sistem/cognito.db nu există; grilele nu se pot salva.");
+  return r;
+}
+
+// „Am citit”: toate cerințele (neexcluse) ale secțiunii și ale subsecțiunilor ei; o citire veche rămâne cu data ei.
+async function marcheazaCitite(radacina, sectiune, data) {
+  if (typeof sectiune !== "string" || !sectiune) throw new Error("Lipsește secțiunea.");
+  if (!/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d/.test(String(data || ""))) throw new Error("Lipsește data citirii.");
+  const r = await cuBaza(radacina, db => {
+    if (!db.prepare("SELECT 1 FROM sectiuni WHERE id = ?").get(sectiune)) throw new Error("Secțiunea " + sectiune + " nu există.");
+    const rez = db.prepare("INSERT OR IGNORE INTO citiri (cerinta, data) SELECT c.id, ? FROM cerinte c " +
+      "JOIN sectiuni_stramosi st ON st.sectiune = c.sectiune WHERE st.stramos = ? AND c.exclusa IS NULL").run(data, sectiune);
+    return {noi: Number(rez.changes)};
+  });
+  if (!r) throw new Error("Sistem/cognito.db nu există.");
+  return r;
+}
+
+module.exports = {citeste, actualizeazaLexic, citesteRegistru, salveazaIncercareGrila, marcheazaCitite, LACAT_VECHI_MS, LACAT_ASTEPTARE_MS, SCHEMA_BAZA};

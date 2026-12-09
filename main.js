@@ -15,6 +15,9 @@ const FARA_RASPUNS_MS = 15000;
 const raspuns = async f => { try { return {rezultat: await f()}; } catch (e) { return {eroare: String(e && e.message || e), cod: e && e.code}; } };
 ipcMain.handle("fisiere:citeste", (_ev, radacina, nume) => raspuns(() => fisiere.citeste(radacina, nume)));
 ipcMain.handle("fisiere:actualizeazaLexic", (_ev, radacina, schimbari) => raspuns(() => fisiere.actualizeazaLexic(radacina, schimbari)));
+ipcMain.handle("fisiere:citesteRegistru", (_ev, radacina) => raspuns(() => fisiere.citesteRegistru(radacina)));
+ipcMain.handle("fisiere:salveazaIncercareGrila", (_ev, radacina, incercare) => raspuns(() => fisiere.salveazaIncercareGrila(radacina, incercare)));
+ipcMain.handle("fisiere:marcheazaCitite", (_ev, radacina, sectiune, data) => raspuns(() => fisiere.marcheazaCitite(radacina, sectiune, data)));
 
 function fereastra() {
   pornitaLa ??= Date.now();
