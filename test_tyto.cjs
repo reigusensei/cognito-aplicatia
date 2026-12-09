@@ -115,7 +115,7 @@ const search = async q => { $("#q").value = q; $("#q").dispatchEvent(new w.Event
   // câte intrări are tot alfabetul
   let n = 0; const lit = $$(".abc button").map(b => b.textContent);
   for (const c of lit) { click(letter(c)); await sleep(5); n += $$("#dl .er").length; }
-  ok("toate cele 766 de elemente (fără capcane) sunt în alfabet, fiecare o dată", n === 766, n + " intrări pe " + lit.length + " litere");
+  ok("toate cele 772 de elemente (fără capcane) sunt în alfabet, fiecare o dată", n === 772, n + " intrări pe " + lit.length + " litere");
 
   // testul de formule: fără treapta cu indicii
   const lex = JSON.parse(fs.readFileSync(ROOT + "/Sistem/lexic.json", "utf8"));
