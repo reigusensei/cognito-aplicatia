@@ -269,6 +269,47 @@ async function pana(cond, ms = 3000) { const t = Date.now(); while (Date.now() -
   ok("indicatorul de salvare spune „nesalvat”", /nesalvat/.test(a.$("#gsaved").textContent), a.$("#gsaved").textContent);
   a.close();
 
+  // ------------------------------------------------------------------ revizia GPT, problema 3: o cheie corectată nu păstrează confirmarea veche
+  const I3 = "proba2005:c1:s2:r01:g9", var3 = [0, 1, 2, 3, 4].map(k => ({text: `Faza ${k}.`, corecta: k < 2, justificare: `Pentru că ${k}.`, pagina: 12}));
+  const f3 = path.join(path.dirname(ROOT), path.basename(ROOT) + "-i3.json");
+  fs.writeFileSync(f3, JSON.stringify({id: I3, rang: "D", tip: "grila", cerinte: ["proba2005:c1:s2:r01"], nr_familie: 9, generat_de: "Claude", enunt: "Despre ciclul celular:", variante: var3}));
+  py("item", "adauga", f3); py("item", "verifica", I3, "--de", "GPT");
+  // încercările pe cheia veche, în zilele trecute: azi, răspunsul din aplicație e primul al zilei (independent)
+  const d2 = iso(new Date(Date.now() - 2 * 86400000)), d1 = iso(new Date(Date.now() - 86400000)), d1b = iso(new Date(Date.now() - 86400000 + 1000));
+  await fisiere.salveazaIncercareGrila(ROOT, {id: "rev-1", item: I3, revizie: 1, raspuns: {bifate: ["A", "B"]}, data: d2});
+  const rConf = await fisiere.salveazaIncercareGrila(ROOT, {id: "rev-2", item: I3, revizie: 1, raspuns: {bifate: ["A", "B"]}, data: d1});
+  ok("grila confirmată la două date cu cheia A+B (prin modulul de fișiere)", !!(rConf.stare && rConf.stare.verificat_o_data && rConf.stare.confirmat_la_revenire), JSON.stringify(rConf.stare));
+  const dChip = async () => {
+    const b = await deschide(); b.click(b.$("#aOpen")); await sleep(100);
+    const t = [...b.$(`#amain .sec[data-sec="proba2005:c1:s2"] .chips`).children].map(x => x.textContent).find(x => x.startsWith("D:")) || "";
+    const st = b.$("#grileStart") && (b.click(b.$("#aBack")), await sleep(30), b.$("#grileStart").textContent); b.close(); return {t, st};
+  };
+  ok("harta o arată confirmată la rangul D", /D: testate 1, confirmate 1 din 1/.test((await dChip()).t));
+  fs.writeFileSync(f3, JSON.stringify({id: I3, variante: var3.map((v, k) => k === 1 ? {...v, corecta: false, justificare: "Corectat: B e falsă."} : v), motiv: "cheia: doar A"}));
+  py("item", "corecteaza", f3); fs.rmSync(f3); py("item", "verifica", I3, "--de", "GPT");
+  const dupa = await dChip();
+  ok("după corectarea cheii (A+B → A) și reverificare, harta NU o mai arată confirmată sau testată", /D: testate 0, confirmate 0 din 1/.test(dupa.t), dupa.t);
+  ok("id-ul rămâne, cu revizia 2, iar încercările vechi rămân pe revizia 1",
+    sql("SELECT revizie FROM itemi WHERE id = ?", I3)[0].revizie === 2 && sql("SELECT revizie FROM incercari WHERE item = ? ORDER BY id", I3).map(r => r.revizie).join() === "1,1");
+  const rVechi = await fisiere.salveazaIncercareGrila(ROOT, {id: "rev-3", item: I3, revizie: 1, raspuns: {bifate: ["A", "B"]}, data: d1b});
+  ok("un răspuns dat pe grila veche (afișată înainte de corectare): verdict după cheia ei, în afara scorului, fără stare",
+    rVechi.verdict === "corect" && !rVechi.in_scor && rVechi.revizie === 1 && rVechi.stare == null, JSON.stringify(rVechi));
+  a = await deschide();
+  a.click(a.$("#aOpen")); await sleep(100);
+  a.click(a.$('#amain [data-gsec="proba2005:c1:s2"]')); await sleep(60);
+  for (let k = 0; k < 3 && item(a); k++) {
+    const id = item(a);
+    if (id === I3) { CORECTE[I3] = ["A"]; await raspunde(a, true); } else await raspunde(a, true);
+    if (id === I3) break;
+    a.click(a.$("#gnext")); await sleep(40);
+  }
+  await pana(() => sql("SELECT COUNT(*) n FROM incercari WHERE item = ? AND revizie = 2", I3)[0].n === 1);
+  const st3 = sql("SELECT * FROM stari WHERE item = ?", I3)[0] || {};
+  ok("răspunsul din aplicație pe revizia 2 (A): încercare pe revizia 2, „verificat o dată”, neconfirmat încă",
+    st3.revizie === 2 && !!st3.verificat_o_data && !st3.confirmat_la_revenire, JSON.stringify(st3));
+  a.close();
+  ok("harta: testată pe revizia nouă, dar neconfirmată", /D: testate 1, confirmate 0 din 1/.test((await dChip()).t));
+
   // ------------------------------------------------------------------ o bază cu altă schemă: mesaj, nu o scriere
   const SN = fisiere.SCHEMA_BAZA;
   exec(`UPDATE meta SET valoare = '${SN + 1}' WHERE cheie = 'versiune_schema'`);

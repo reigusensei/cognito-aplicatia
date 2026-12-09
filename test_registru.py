@@ -251,8 +251,9 @@ def main():
         ok("o încercare la un item nesigur nu face cerința „testată” (nesigur = în afara scorului)", not cr)
         cg.r("item", "verifica", "proba2005:c1:s1:r01:g1", "--de", "GPT")
         c = cg.con()
-        c.execute("INSERT INTO incercari (id, item, mod, rang, raspuns, verdict, in_scor, independent, data) VALUES ('x2', 'proba2005:c1:s1:r01:g1', 'grile', 'D', '{}', 'corect', 1, 1, '2026-12-01T10:00:00')")
-        c.execute("INSERT INTO stari (item, verificat_o_data, confirmat_la_revenire, ultima_incercare) VALUES ('proba2005:c1:s1:r01:g1', '2026-12-01T10:00:00', '2026-12-03T09:00:00', '2026-12-03T09:00:00')")
+        rv = c.execute("SELECT revizie FROM itemi WHERE id = 'proba2005:c1:s1:r01:g1'").fetchone()[0]   # revizia curentă, după corectările de mai sus
+        c.execute("INSERT INTO incercari (id, item, mod, rang, raspuns, verdict, in_scor, independent, data, revizie) VALUES ('x2', 'proba2005:c1:s1:r01:g1', 'grile', 'D', '{}', 'corect', 1, 1, '2026-12-01T10:00:00', ?)", (rv,))
+        c.execute("INSERT INTO stari (item, verificat_o_data, confirmat_la_revenire, ultima_incercare, revizie) VALUES ('proba2005:c1:s1:r01:g1', '2026-12-01T10:00:00', '2026-12-03T09:00:00', '2026-12-03T09:00:00', ?)", (rv,))
         c.execute("INSERT INTO citiri (cerinta, data) VALUES ('proba2005:c1:s1:r01', '2026-12-01T09:00:00')")
         c.commit(); c.close()
         cr = cg.q("SELECT rang, testata, confirmata FROM cerinte_ranguri WHERE cerinta = 'proba2005:c1:s1:r01'")
@@ -277,6 +278,47 @@ def main():
         ok("în profilul care cuprinde și p. 26, aceeași grilă creditează capitolul", cod == 0 and cap2 and "B: testate 2, confirmate 0 din 2" in cap2[0], cap2)
         cod, out = cg.r("acoperire")
         ok("fără profil, acoperirea e cea globală", cod == 0 and "B: testate 2" in [l for l in out.splitlines() if "Capitolul 2" in l][0], out)
+
+        # ------------------------------------------------------------------ revizia GPT, problema 3: cheia schimbată face o revizie nouă
+        I3 = "proba2005:c2:r01:g1"   # cheia A+B+C (r03:g1, cu A+B, a fost exclusă mai sus)
+        cg.r("item", "verifica", I3, "--de", "GPT")
+        c = cg.con()
+        rv = c.execute("SELECT revizie FROM itemi WHERE id = ?", (I3,)).fetchone()[0]
+        for k, d in (("r3a", "2026-12-01T10:00:00"), ("r3b", "2026-12-03T10:00:00")):
+            c.execute("INSERT INTO incercari (id, item, mod, rang, raspuns, verdict, in_scor, independent, data, revizie) VALUES (?, ?, 'grile', 'D', '{\"bifate\": [\"A\", \"B\"]}', 'corect', 1, 1, ?, ?)", (k, I3, d, rv))
+        c.execute("INSERT INTO stari (item, verificat_o_data, confirmat_la_revenire, ultima_incercare, revizie) VALUES (?, '2026-12-01T10:00:00', '2026-12-03T10:00:00', '2026-12-03T10:00:00', ?)", (I3, rv))
+        c.commit(); c.close()
+        cr = lambda: [tuple(x) for x in cg.q("SELECT testata, confirmata FROM cerinte_ranguri WHERE cerinta = 'proba2005:c2:r01' AND rang = 'D'")]
+        ok("grila confirmată la două date, cu cheia A+B+C: cerința e confirmată la rangul D", cr() == [(1, 1)], cr())
+        var3 = [dict(v) for v in next(i for i in PROBA["itemi"] if i["id"] == I3)["variante"]]
+        var3[1] = dict(var3[1], corecta=False, justificare="Corectat: varianta B e falsă.")
+        cod, out = cg.r("item", "corecteaza", cg.fisier("i3.json", {"id": I3, "variante": var3, "motiv": "cheia: B e falsă"}))
+        cg.r("item", "verifica", I3, "--de", "GPT")
+        ok("corectarea cheii (A+B+C → A+C) păstrează id-ul și face revizia următoare",
+           cod == 0 and cg.q("SELECT revizie FROM itemi WHERE id = ?", I3)[0][0] == rv + 1 and len(cg.q("SELECT 1 FROM item_revizii WHERE item = ?", I3)) == rv + 1, out)
+        ok("după corectare și reverificare, harta NU mai arată cerința testată sau confirmată (nicio încercare pe cheia nouă)", cr() == [(0, 0)], cr())
+        ok("istoricul rămâne: încercările vechi, cu revizia lor, și starea veche în jurnal",
+           [tuple(x) for x in cg.q("SELECT id, revizie FROM incercari WHERE item = ? ORDER BY id", I3)] == [("r3a", rv), ("r3b", rv)]
+           and not cg.q("SELECT 1 FROM stari WHERE item = ?", I3)
+           and cg.q("SELECT COUNT(*) FROM modificari WHERE tabel = 'stari' AND id = ?", I3)[0][0] == 1)
+        c = cg.con()
+        c.execute("INSERT INTO incercari (id, item, mod, rang, raspuns, verdict, in_scor, independent, data, revizie) VALUES ('r3c', ?, 'grile', 'D', '{}', 'corect', 1, 1, '2026-12-05T10:00:00', ?)", (I3, rv + 1))
+        c.execute("INSERT INTO stari (item, verificat_o_data, ultima_incercare, revizie) VALUES (?, '2026-12-05T10:00:00', '2026-12-05T10:00:00', ?)", (I3, rv + 1))
+        c.commit(); c.close()
+        ok("o încercare pe revizia nouă o face din nou testată (dar nu confirmată)", cr() == [(1, 0)], cr())
+        var3[0] = dict(var3[0], justificare="Altă formulare a justificării, același sens.")
+        cg.r("item", "corecteaza", cg.fisier("i3.json", {"id": I3, "variante": var3, "motiv": "justificare"}))
+        ok("o corectare doar a justificării nu face revizie nouă și păstrează starea",
+           cg.q("SELECT revizie FROM itemi WHERE id = ?", I3)[0][0] == rv + 1 and cg.q("SELECT revizie FROM stari WHERE item = ?", I3)[0][0] == rv + 1)
+        cg.r("item", "verifica", I3, "--de", "GPT")
+        cod, out = cg.r("item", "arata", I3)
+        ok("item arata: revizia curentă și istoricul reviziilor", cod == 0 and json.loads(out)["revizie"] == rv + 1 and len(json.loads(out)["revizii"]) == rv + 1, out[:200])
+        c = cg.con(); c.execute("UPDATE variante SET corecta = 1 WHERE item = ? AND litera = 'B'", (I3,)); c.commit(); c.close()
+        cod, out = cg.r("verifica")
+        ok("o cheie schimbată direct în bază, fără revizie, e semnalată de „verifica”", cod != 0 and "cheia s-a schimbat fără o revizie nouă" in out, out)
+        c = cg.con(); c.execute("UPDATE variante SET corecta = 0 WHERE item = ? AND litera = 'B'", (I3,)); c.commit(); c.close()
+        cod, out = cg.r("verifica")
+        ok("refăcută, baza trece din nou verificările", cod == 0, out)
 
         # ------------------------------------------------------------------ textul OCR
         cod, out = cg.r("text", "cauta", "constrictia", "bratul")
@@ -337,9 +379,16 @@ def main():
             toate = list(reg.MIGRARI)
             reg.MIGRARI[:] = toate[:1]; reg.VERSIUNE = 1
             reg.init(cg1.dir)
-            con = reg.deschide(cg1.dir); con.execute("BEGIN"); reg.importa(con, PROBA); con.execute("COMMIT"); con.close()
+            # datele scrise direct, ca de un registru.py de la schema 1 (codul de acum cere schema curentă)
             c = cg1.con()
-            c.execute("UPDATE itemi SET stare = 'verificat', verificat_de = 'GPT' WHERE id = 'proba2005:c1:s1:r01:g1'")
+            c.execute("INSERT INTO surse (id, fisier, autor, titlu, fel, creat) VALUES ('s', 'S.pdf', 'Autor', 'Titlu', 'facultate', '2026-12-01T09:00:00')")
+            c.execute("INSERT INTO sectiuni (id, sursa, titlu, pagina_de, pagina_la, creat) VALUES ('s:c1', 's', 'Capitolul 1', 1, 10, '2026-12-01T09:00:00')")
+            c.execute("INSERT INTO cerinte (id, sectiune, pagina, text, tip, creat) VALUES ('s:c1:r01', 's:c1', 3, 'O cerință.', 'definitie', '2026-12-01T09:00:00')")
+            c.execute("INSERT INTO itemi (id, rang, tip, familie, nr_familie, enunt, stare, generat_de, verificat_de, creat) VALUES "
+                      "('proba2005:c1:s1:r01:g1', 'D', 'grila', 's:c1:r01', 1, 'Enunț', 'verificat', 'Claude', 'GPT', '2026-12-01T09:00:00')")
+            c.execute("INSERT INTO item_cerinte VALUES ('proba2005:c1:s1:r01:g1', 's:c1:r01')")
+            for k, l in enumerate("ABCDE"):
+                c.execute("INSERT INTO variante VALUES ('proba2005:c1:s1:r01:g1', ?, ?, ?, 'De ce.', 3)", (l, f"Varianta {l}", 1 if k < 2 else 0))
             c.execute("INSERT INTO incercari (id, item, mod, rang, raspuns, verdict, in_scor, independent, data) VALUES ('v1', 'proba2005:c1:s1:r01:g1', 'grile', 'D', '{\"bifate\": [\"A\", \"B\"]}', 'corect', 1, 1, '2026-12-01T10:00:00')")
             c.execute("INSERT INTO stari (item, verificat_o_data, ultima_incercare) VALUES ('proba2005:c1:s1:r01:g1', '2026-12-01T10:00:00', '2026-12-01T10:00:00')")
             c.commit(); c.close()
@@ -348,9 +397,12 @@ def main():
             ok("o bază la schema 1, cu date, trece prin toate migrările numerotate, după o copie",
                out.startswith("Migrări aplicate: " + ", ".join(str(k) for k in range(2, reg.VERSIUNE + 1))) and len(cg1.copii()) >= 1
                and cg1.q("SELECT valoare FROM meta WHERE cheie = 'versiune_schema'")[0][0] == str(reg.VERSIUNE), out)
-            ok("după migrare, itemii, încercările și stările vechi sunt întregi",
-               cg1.q("SELECT COUNT(*) FROM itemi")[0][0] == 9 and cg1.q("SELECT COUNT(*) FROM incercari")[0][0] == 1
-               and cg1.q("SELECT verificat_o_data FROM stari")[0][0] == "2026-12-01T10:00:00")
+            ok("după migrare, itemii, încercările și stările vechi sunt întregi, pe revizia 1",
+               cg1.q("SELECT COUNT(*) FROM itemi")[0][0] == 1 and cg1.q("SELECT revizie FROM incercari")[0][0] == 1
+               and cg1.q("SELECT verificat_o_data, revizie FROM stari")[0][:] == ("2026-12-01T10:00:00", 1)
+               and cg1.q("SELECT testata FROM cerinte_ranguri")[0][0] == 1)
+            ok("migrarea 3 dă fiecărui item revizia 1, cu cheia lui de acum",
+               cg1.q("SELECT COUNT(*) FROM item_revizii r JOIN itemi_cheie k ON k.item = r.item AND k.cheie = r.cheie WHERE r.revizie = 1")[0][0] == 1)
             cod, out = cg1.r("verifica")
             ok("baza migrată trece verificările", cod == 0, out)
         finally:

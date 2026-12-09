@@ -202,7 +202,7 @@ async function actualizeazaLexic(radacina, m) {
 // Aplicația citește registrul și scrie doar încercările la grile (cu starea itemului) și citirile cerințelor.
 // Regulile de profil și de acoperire stau în vederile bazei (profil_cerinte, profil_itemi, cerinte_ranguri).
 const BAZA = new Set(["cognito.db"]);
-const SCHEMA_BAZA = 2;
+const SCHEMA_BAZA = 3;
 const BAZA_ASTEPTARE_MS = 3000;   // o scriere a lui registru.py e scurtă; procesul principal nu trebuie să stea mult
 
 async function cuBaza(radacina, fn) {
@@ -231,7 +231,7 @@ const toate = (db, sql, ...p) => db.prepare(sql).all(...p).map(simplu);
 // Tot registrul de care are nevoie interfața (fără textul OCR); null dacă baza nu există încă.
 async function citesteRegistru(radacina) {
   return cuBaza(radacina, db => {
-    const itemi = toate(db, "SELECT id, rang, tip, familie, nr_familie, enunt, raspuns, pas_decisiv, stare, generat_de, verificat_de FROM itemi " +
+    const itemi = toate(db, "SELECT id, revizie, rang, tip, familie, nr_familie, enunt, raspuns, pas_decisiv, stare, generat_de, verificat_de FROM itemi " +
       "WHERE stare != 'exclus' AND inlocuit_de IS NULL ORDER BY familie, nr_familie");
     const cer = new Map(), varz = new Map();
     for (const r of toate(db, "SELECT item, cerinta FROM item_cerinte")) { if (!cer.has(r.item)) cer.set(r.item, []); cer.get(r.item).push(r.cerinta); }
@@ -253,8 +253,10 @@ async function citesteRegistru(radacina) {
       sectiuni: toate(db, "SELECT id, sursa, parinte, titlu, pagina_de, pagina_la, decalaj_pdf, ordine FROM sectiuni ORDER BY sursa, pagina_de, ordine"),
       cerinte: toate(db, "SELECT id, sectiune, pagina, text, tip, element, ordine FROM cerinte WHERE exclusa IS NULL ORDER BY sectiune, pagina, ordine"),
       itemi, profiluri,
-      stari: toate(db, "SELECT * FROM stari"),
-      ultime: toate(db, "SELECT x.item, x.verdict, x.data FROM incercari x WHERE x.rowid = (SELECT y.rowid FROM incercari y WHERE y.item = x.item ORDER BY y.data DESC, y.rowid DESC LIMIT 1)"),
+      // starea și ultima încercare contează doar pe revizia curentă a itemului (o cheie corectată pornește de la zero)
+      stari: toate(db, "SELECT s.* FROM stari s JOIN itemi i ON i.id = s.item AND s.revizie = i.revizie"),
+      ultime: toate(db, "SELECT x.item, x.verdict, x.data FROM incercari x JOIN itemi i ON i.id = x.item AND x.revizie = i.revizie " +
+        "WHERE x.rowid = (SELECT y.rowid FROM incercari y WHERE y.item = x.item AND y.revizie = x.revizie ORDER BY y.data DESC, y.rowid DESC LIMIT 1)"),
       citiri: toate(db, "SELECT cerinta, data FROM citiri"),
       ranguri: toate(db, "SELECT cerinta, rang, itemi, testata, verificata, confirmata FROM cerinte_ranguri"),
       // pe profil: doar itemii eligibili (profil_itemi), ca grila cu o pagină din afara bibliografiei să nu crediteze harta
@@ -267,6 +269,9 @@ async function citesteRegistru(radacina) {
 // (Tyto §6): „verificat o dată” la primul răspuns corect independent; „confirmat la revenire” la un răspuns corect
 // independent într-o zi ulterioară. Independent = prima încercare a itemului în acea zi (o reîncercare nu confirmă).
 // Itemii nesiguri (neverificați de celălalt model) se înregistrează, dar sunt în afara scorului și nu schimbă starea.
+// Reviziile: încercarea poartă revizia afișată (inc.revizie; lipsă = cea curentă). Verdictul se calculează după cheia
+// acelei revizii (item_revizii), iar o încercare pe o revizie veche (grila corectată între timp) rămâne în istoric,
+// în afara scorului, fără să schimbe starea. Starea se socotește doar pe revizia curentă.
 // Aceeași încercare (același id) scrisă de două ori rămâne una.
 async function salveazaIncercareGrila(radacina, inc) {
   if (!inc || typeof inc.id !== "string" || !inc.id || typeof inc.item !== "string") throw new Error("Încercarea nu are un identificator sau un item.");
@@ -276,35 +281,45 @@ async function salveazaIncercareGrila(radacina, inc) {
   const r = await cuBaza(radacina, db => {
     db.exec("BEGIN IMMEDIATE");
     try {
-      const it = db.prepare("SELECT id, rang, tip, stare, inlocuit_de FROM itemi WHERE id = ?").get(inc.item);
+      const it = db.prepare("SELECT id, rang, tip, stare, inlocuit_de, revizie FROM itemi WHERE id = ?").get(inc.item);
       if (!it) throw new Error("Itemul " + inc.item + " nu există în cognito.db.");
       if (it.tip !== "grila") throw new Error("Itemul " + inc.item + " nu e o grilă.");
-      const corecte = db.prepare("SELECT litera FROM variante WHERE item = ? AND corecta = 1 ORDER BY litera").all(inc.item).map(x => x.litera);
+      const rev = inc.revizie == null ? it.revizie : Number(inc.revizie), curenta = rev === it.revizie;
+      let corecte;
+      if (curenta) corecte = db.prepare("SELECT litera FROM variante WHERE item = ? AND corecta = 1 ORDER BY litera").all(inc.item).map(x => x.litera);
+      else {
+        const k = Number.isInteger(rev) && rev >= 1 && rev < it.revizie && db.prepare("SELECT cheie FROM item_revizii WHERE item = ? AND revizie = ?").get(inc.item, rev);
+        if (!k) throw new Error(`Itemul ${inc.item} n-are revizia ${inc.revizie} (revizia curentă: ${it.revizie}).`);
+        corecte = (JSON.parse(k.cheie).variante || []).filter(v => Number(v[2]) === 1).map(v => v[0]).sort();
+      }
       const verdict = corecte.join() === bifate.join() ? "corect" : "gresit";
-      if (!db.prepare("SELECT 1 FROM incercari WHERE id = ?").get(inc.id)) {
-        const zi = inc.data.slice(0, 10);
-        const independent = !db.prepare("SELECT 1 FROM incercari WHERE item = ? AND substr(data, 1, 10) = ?").get(inc.item, zi);
-        const inScor = it.stare === "verificat" && !it.inlocuit_de;
-        db.prepare("INSERT INTO incercari (id, item, mod, rang, treapta, raspuns, verdict, indiciu, in_scor, independent, data, timp_ms, traseu) " +
-          "VALUES (?, ?, 'grile', ?, NULL, ?, ?, 0, ?, ?, ?, ?, ?)").run(
+      const nou = !db.prepare("SELECT 1 FROM incercari WHERE id = ?").get(inc.id), zi = inc.data.slice(0, 10);
+      const independent = nou && !db.prepare("SELECT 1 FROM incercari WHERE item = ? AND substr(data, 1, 10) = ?").get(inc.item, zi);
+      const inScor = it.stare === "verificat" && !it.inlocuit_de && curenta;
+      if (nou) {
+        db.prepare("INSERT INTO incercari (id, item, mod, rang, treapta, raspuns, verdict, indiciu, in_scor, independent, data, timp_ms, traseu, revizie) " +
+          "VALUES (?, ?, 'grile', ?, NULL, ?, ?, 0, ?, ?, ?, ?, ?, ?)").run(
           inc.id, inc.item, it.rang, JSON.stringify({...inc.raspuns, bifate}), verdict, inScor ? 1 : 0, independent ? 1 : 0, inc.data,
-          Number.isFinite(inc.timp_ms) ? Math.round(inc.timp_ms) : null, inc.traseu == null ? null : String(inc.traseu));
-        const st = simplu(db.prepare("SELECT * FROM stari WHERE item = ?").get(inc.item)) || {item: inc.item, verificat_o_data: null, confirmat_la_revenire: null, greseli: 0};
+          Number.isFinite(inc.timp_ms) ? Math.round(inc.timp_ms) : null, inc.traseu == null ? null : String(inc.traseu), rev);
+      }
+      if (nou && curenta) {
+        const vechi = simplu(db.prepare("SELECT * FROM stari WHERE item = ?").get(inc.item));
+        const st = vechi && vechi.revizie === rev ? vechi : {item: inc.item, verificat_o_data: null, confirmat_la_revenire: null, greseli: 0};
         st.ultima_incercare = inc.data;
         if (verdict !== "corect") st.greseli = (st.greseli || 0) + 1;
         if (inScor && independent && verdict === "corect") {
           if (!st.verificat_o_data) st.verificat_o_data = inc.data;
           else if (!st.confirmat_la_revenire && zi > st.verificat_o_data.slice(0, 10)) st.confirmat_la_revenire = inc.data;
         }
-        db.prepare("INSERT INTO stari (item, verificat_o_data, confirmat_la_revenire, ultima_incercare, greseli) VALUES (?, ?, ?, ?, ?) " +
+        db.prepare("INSERT INTO stari (item, verificat_o_data, confirmat_la_revenire, ultima_incercare, greseli, revizie) VALUES (?, ?, ?, ?, ?, ?) " +
           "ON CONFLICT(item) DO UPDATE SET verificat_o_data = excluded.verificat_o_data, confirmat_la_revenire = excluded.confirmat_la_revenire, " +
-          "ultima_incercare = excluded.ultima_incercare, greseli = excluded.greseli").run(
-          inc.item, st.verificat_o_data, st.confirmat_la_revenire, st.ultima_incercare, st.greseli || 0);
+          "ultima_incercare = excluded.ultima_incercare, greseli = excluded.greseli, revizie = excluded.revizie").run(
+          inc.item, st.verificat_o_data, st.confirmat_la_revenire, st.ultima_incercare, st.greseli || 0, rev);
       }
-      const x = simplu(db.prepare("SELECT in_scor, independent, verdict FROM incercari WHERE id = ?").get(inc.id));
+      const x = simplu(db.prepare("SELECT in_scor, independent, verdict, revizie FROM incercari WHERE id = ?").get(inc.id));
       db.exec("COMMIT");
-      return {verdict: x.verdict, in_scor: !!x.in_scor, independent: !!x.independent, corecte,
-        stare: simplu(db.prepare("SELECT * FROM stari WHERE item = ?").get(inc.item))};
+      return {verdict: x.verdict, in_scor: !!x.in_scor, independent: !!x.independent, corecte, revizie: x.revizie,
+        stare: simplu(db.prepare("SELECT s.* FROM stari s JOIN itemi i ON i.id = s.item AND s.revizie = i.revizie WHERE s.item = ?").get(inc.item))};
     } catch (e) {
       if (db.isTransaction) db.exec("ROLLBACK");
       throw e;

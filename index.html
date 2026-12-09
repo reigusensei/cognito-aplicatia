@@ -1765,7 +1765,7 @@ function verificaGrila() {
   G.answered = true;
   if (g.ok) G.ok++; else G.gresite.push(g);
   if (inScor(it)) { G.scor.n++; if (g.ok) G.scor.ok++; }
-  const inc = {id: G.rid + ":" + G.i, item: it.id, raspuns: {bifate: g.bifate, afisare: g.ordine}, data: localISO(),
+  const inc = {id: G.rid + ":" + G.i, item: it.id, revizie: it.revizie, raspuns: {bifate: g.bifate, afisare: g.ordine}, data: localISO(),
     timp_ms: Math.round(performance.now() - G.t0), traseu: viaContinuare ? "continua" : "obisnuit"};
   RG.ultime.set(it.id, {item: it.id, verdict: g.ok ? "corect" : "gresit", data: inc.data});
   GPEND.push(inc); persistGrile();
