@@ -1644,11 +1644,13 @@ function indexeazaRegistrul(r) {
   const x = {
     surse: new Map(r.surse.map(s => [s.id, s])), sect: new Map(r.sectiuni.map(s => [s.id, Object.assign(s, {copii: []})])),
     cer: new Map(r.cerinte.map(c => [c.id, c])), itemi: r.itemi, stari: new Map(r.stari.map(s => [s.item, s])),
-    ultime: new Map(r.ultime.map(u => [u.item, u])), citite: new Map(r.citiri.map(c => [c.cerinta, c.data])), ranguri: new Map(),
+    ultime: new Map(r.ultime.map(u => [u.item, u])), citite: new Map(r.citiri.map(c => [c.cerinta, c.data])), ranguriTot: new Map(), ranguriProfil: new Map(), ranguri: new Map(),
     profiluri: r.profiluri.map(p => Object.assign(p, {cerinte: new Set(p.cerinte), itemi: new Set(p.itemi)})),
   };
   x.sect.forEach(s => { const p = s.parinte && x.sect.get(s.parinte); if (p) p.copii.push(s); });
-  r.ranguri.forEach(g => { if (!x.ranguri.has(g.cerinta)) x.ranguri.set(g.cerinta, {}); x.ranguri.get(g.cerinta)[g.rang] = g; });
+  const pune = (m, g) => { if (!m.has(g.cerinta)) m.set(g.cerinta, {}); m.get(g.cerinta)[g.rang] = g; };
+  r.ranguri.forEach(g => pune(x.ranguriTot, g));
+  r.ranguriProfil.forEach(g => { if (!x.ranguriProfil.has(g.profil)) x.ranguriProfil.set(g.profil, new Map()); pune(x.ranguriProfil.get(g.profil), g); });
   return x;
 }
 async function incarcaRegistrul() {
@@ -1683,6 +1685,8 @@ function sursaInProfil(txt) {
 function aplicaProfilul(id) {
   PROFIL = (RG && id && RG.profiluri.find(p => p.id === id)) || null;
   store.set("profil", PROFIL ? PROFIL.id : null);
+  // harta de acoperire: cu un profil, doar încercările pe itemii eligibili pentru el (profil_cerinte_ranguri)
+  if (RG) RG.ranguri = PROFIL ? RG.ranguriProfil.get(PROFIL.id) || new Map() : RG.ranguriTot;
   PROF_ELS = null; PROF_INT = null;
   if (!PROFIL) return;
   PROF_INT = intervaleProfil(PROFIL);

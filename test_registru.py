@@ -18,6 +18,19 @@ from pathlib import Path
 AICI = Path(__file__).resolve().parent
 SURSA = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else (AICI.parent / "Sistem" / "registru.py").resolve()
 PROBA = json.loads((AICI / "proba_registru.json").read_text(encoding="utf-8"))
+
+
+def versiune_script():
+    spec = importlib.util.spec_from_file_location("registru_versiune", SURSA)
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    return m.VERSIUNE
+
+
+# revizia GPT, problema 2: o grilă B cu cerințe la p. 22 (în profilul genetica-lp) și la p. 26 (în afara lui)
+GRILA_22_26 = {"id": "proba2005:c2:r01:g2", "rang": "B", "tip": "grila", "cerinte": ["proba2005:c2:r01", "proba2005:c2:r02"],
+               "familie": "proba2005:c2:r01", "generat_de": "Claude", "enunt": "Despre cariotip și formula de la p. 26:",
+               "variante": [{"text": f"Afirmația {k}.", "corecta": k < 2, "justificare": f"Justificarea {k}.", "pagina": 22 if k % 2 else 26} for k in range(5)]}
 REAL = (AICI.parent / "Sistem").resolve()
 rezultate = []
 
@@ -100,6 +113,7 @@ def main():
     if not SURSA.is_file():
         print(f"FAIL nu găsesc registru.py la {SURSA}")
         sys.exit(1)
+    VERS = versiune_script()
 
     # ------------------------------------------------------------------ init, WAL, schema
     cg = Cognito()
@@ -112,10 +126,10 @@ def main():
         ok("init creează baza", cod == 0 and cg.db.is_file(), out)
         ok("baza e în mod WAL", cg.q("PRAGMA journal_mode")[0][0] == "wal")
         v = dict((r["cheie"], r["valoare"]) for r in cg.q("SELECT * FROM meta"))
-        ok("schema e versionată în tabelul meta, cu data migrării", v.get("versiune_schema") == "1" and "migrare_1" in v, v)
+        ok("schema e versionată în tabelul meta, cu data fiecărei migrări", v.get("versiune_schema") == str(VERS) and all(f"migrare_{k}" in v for k in range(1, VERS + 1)), v)
         tabele = {r[0] for r in cg.q("SELECT name FROM sqlite_master WHERE type IN ('table', 'view')")}
         cerute = {"surse", "sectiuni", "cerinte", "itemi", "profiluri", "incercari", "stari", "texte", "variante", "item_cerinte",
-                  "profil_continut", "citiri", "modificari", "profil_cerinte", "profil_itemi", "itemi_in_scor", "cerinte_ranguri"}
+                  "profil_continut", "citiri", "modificari", "profil_cerinte", "profil_itemi", "itemi_in_scor", "cerinte_ranguri", "profil_cerinte_ranguri"}
         ok("tabelele din REGISTRU.md (plus variantele, legăturile, citirile, jurnalul) și vederile există", cerute <= tabele, sorted(cerute - tabele))
         ok("indexul de text e FTS5", "fts5" in (cg.q("SELECT sql FROM sqlite_master WHERE name = 'texte'")[0][0] or "").lower())
         cod, out = cg.r("init")
@@ -246,6 +260,23 @@ def main():
         cod, out = cg.r("acoperire", "--profil", "genetica-lp")
         ok("acoperirea pe capitol și secțiuni: cerințe, citite, testate și confirmate pe rang",
            cod == 0 and "Structura cromozomului (p. 7–10): 3 cerințe, citite 1; D: testate 1, confirmate 1 din 1" in out and "Capitolul 2. Cariotipul (p. 21–29): 1 cerințe" in out, out)
+        # revizia GPT, problema 2: grila B cu p. 22 și p. 26, răspunsă în afara profilului, nu creditează p. 22 în harta profilului
+        cod, out = cg.r("item", "adauga", cg.fisier("g22.json", GRILA_22_26))
+        cg.r("item", "verifica", "proba2005:c2:r01:g2", "--de", "GPT")
+        c = cg.con()
+        c.execute("INSERT INTO incercari (id, item, mod, rang, raspuns, verdict, in_scor, independent, data) VALUES ('x3', 'proba2005:c2:r01:g2', 'grile', 'B', '{}', 'corect', 1, 1, '2026-12-02T10:00:00')")
+        c.execute("INSERT INTO stari (item, verificat_o_data, ultima_incercare) VALUES ('proba2005:c2:r01:g2', '2026-12-02T10:00:00', '2026-12-02T10:00:00')")
+        c.commit(); c.close()
+        ok("grila cu p. 22 și p. 26 nu e eligibilă pentru profilul p. 21–23", not cg.q("SELECT 1 FROM profil_itemi WHERE profil = 'genetica-lp' AND item = 'proba2005:c2:r01:g2'"))
+        ok("vederea pe profil nu o socotește la p. 22", not cg.q("SELECT 1 FROM profil_cerinte_ranguri WHERE profil = 'genetica-lp' AND rang = 'B' AND cerinta = 'proba2005:c2:r01'"))
+        cod, out = cg.r("acoperire", "--profil", "genetica-lp")
+        cap2 = [l for l in out.splitlines() if "Capitolul 2" in l]
+        ok("acoperire --profil: p. 22 nu apare „B: testate 1” pentru o grilă din afara profilului", cod == 0 and cap2 and "B:" not in cap2[0], cap2)
+        cod, out = cg.r("acoperire", "--profil", "tot-proba")
+        cap2 = [l for l in out.splitlines() if "Capitolul 2" in l]
+        ok("în profilul care cuprinde și p. 26, aceeași grilă creditează capitolul", cod == 0 and cap2 and "B: testate 2, confirmate 0 din 2" in cap2[0], cap2)
+        cod, out = cg.r("acoperire")
+        ok("fără profil, acoperirea e cea globală", cod == 0 and "B: testate 2" in [l for l in out.splitlines() if "Capitolul 2" in l][0], out)
 
         # ------------------------------------------------------------------ textul OCR
         cod, out = cg.r("text", "cauta", "constrictia", "bratul")
@@ -278,26 +309,53 @@ def main():
     try:
         reg.init(cg.dir)
         cg.r("importa", cg.fisier("proba.json", PROBA))
-        reg.MIGRARI.append((len(reg.MIGRARI) + 1, "CREATE TABLE proba_migrare (x INTEGER);\nINSERT INTO proba_migrare VALUES (7);"))
+        N = len(reg.MIGRARI)
+        reg.MIGRARI.append((N + 1, "CREATE TABLE proba_migrare (x INTEGER);\nINSERT INTO proba_migrare VALUES (7);"))
         reg.VERSIUNE = reg.MIGRARI[-1][0]
         n0 = len(cg.copii())
         out = reg.init(cg.dir)
         ok("o migrare nouă se aplică o singură dată, după o copie, și păstrează datele",
-           "Migrări aplicate: 2" in out and len(cg.copii()) == n0 + 1 and cg.q("SELECT x FROM proba_migrare")[0][0] == 7 and cg.q("SELECT COUNT(*) FROM itemi")[0][0] == 9, out)
-        ok("după migrare, versiunea din meta e cea nouă", cg.q("SELECT valoare FROM meta WHERE cheie = 'versiune_schema'")[0][0] == "2")
+           f"Migrări aplicate: {N + 1}" in out and len(cg.copii()) == n0 + 1 and cg.q("SELECT x FROM proba_migrare")[0][0] == 7 and cg.q("SELECT COUNT(*) FROM itemi")[0][0] == 9, out)
+        ok("după migrare, versiunea din meta e cea nouă", cg.q("SELECT valoare FROM meta WHERE cheie = 'versiune_schema'")[0][0] == str(N + 1))
         reg.MIGRARI.pop(); reg.VERSIUNE = reg.MIGRARI[-1][0]
         cod, out = cg.r("item", "lista")
         ok("un script mai vechi decât baza refuză s-o folosească", cod != 0 and "mai nouă decât scriptul" in out, out)
-        reg.MIGRARI.append((2, "CREATE TABLE proba_esuata (x INTEGER);\nINSERT INTO nu_exista VALUES (1);"))
-        reg.VERSIUNE = 2
-        c = cg.con(); c.execute("UPDATE meta SET valoare = '1' WHERE cheie = 'versiune_schema'"); c.execute("DROP TABLE proba_migrare"); c.commit(); c.close()
+        reg.MIGRARI.append((N + 1, "CREATE TABLE proba_esuata (x INTEGER);\nINSERT INTO nu_exista VALUES (1);"))
+        reg.VERSIUNE = N + 1
+        c = cg.con(); c.execute("UPDATE meta SET valoare = ? WHERE cheie = 'versiune_schema'", (str(N),)); c.execute("DROP TABLE proba_migrare"); c.commit(); c.close()
         try:
             reg.init(cg.dir)
             ok("o migrare care eșuează se anulează întreagă", False, "n-a dat eroare")
         except Exception:
             ok("o migrare care eșuează se anulează întreagă", not cg.q("SELECT 1 FROM sqlite_master WHERE name = 'proba_esuata'")
-               and cg.q("SELECT valoare FROM meta WHERE cheie = 'versiune_schema'")[0][0] == "1")
+               and cg.q("SELECT valoare FROM meta WHERE cheie = 'versiune_schema'")[0][0] == str(N))
         reg.MIGRARI.pop(); reg.VERSIUNE = reg.MIGRARI[-1][0]
+
+        # ------------------------------------------------------------------ o bază reală la schema 1, cu date, trece prin migrările următoare
+        cg1 = Cognito()
+        try:
+            toate = list(reg.MIGRARI)
+            reg.MIGRARI[:] = toate[:1]; reg.VERSIUNE = 1
+            reg.init(cg1.dir)
+            con = reg.deschide(cg1.dir); con.execute("BEGIN"); reg.importa(con, PROBA); con.execute("COMMIT"); con.close()
+            c = cg1.con()
+            c.execute("UPDATE itemi SET stare = 'verificat', verificat_de = 'GPT' WHERE id = 'proba2005:c1:s1:r01:g1'")
+            c.execute("INSERT INTO incercari (id, item, mod, rang, raspuns, verdict, in_scor, independent, data) VALUES ('v1', 'proba2005:c1:s1:r01:g1', 'grile', 'D', '{\"bifate\": [\"A\", \"B\"]}', 'corect', 1, 1, '2026-12-01T10:00:00')")
+            c.execute("INSERT INTO stari (item, verificat_o_data, ultima_incercare) VALUES ('proba2005:c1:s1:r01:g1', '2026-12-01T10:00:00', '2026-12-01T10:00:00')")
+            c.commit(); c.close()
+            reg.MIGRARI[:] = toate; reg.VERSIUNE = toate[-1][0]
+            out = reg.init(cg1.dir)
+            ok("o bază la schema 1, cu date, trece prin toate migrările numerotate, după o copie",
+               out.startswith("Migrări aplicate: " + ", ".join(str(k) for k in range(2, reg.VERSIUNE + 1))) and len(cg1.copii()) >= 1
+               and cg1.q("SELECT valoare FROM meta WHERE cheie = 'versiune_schema'")[0][0] == str(reg.VERSIUNE), out)
+            ok("după migrare, itemii, încercările și stările vechi sunt întregi",
+               cg1.q("SELECT COUNT(*) FROM itemi")[0][0] == 9 and cg1.q("SELECT COUNT(*) FROM incercari")[0][0] == 1
+               and cg1.q("SELECT verificat_o_data FROM stari")[0][0] == "2026-12-01T10:00:00")
+            cod, out = cg1.r("verifica")
+            ok("baza migrată trece verificările", cod == 0, out)
+        finally:
+            reg.MIGRARI[:] = toate; reg.VERSIUNE = toate[-1][0]
+            cg1.sterge()
 
         # ------------------------------------------------------------------ copiile păstrate: ultimele 50
         reg.COPII_PASTRATE = 3

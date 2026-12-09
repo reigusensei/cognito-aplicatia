@@ -203,6 +203,17 @@ async function pana(cond, ms = 3000) { const t = Date.now(); while (Date.now() -
   ok("„Înapoi” din grile duce la Start, cu numerele actualizate", !a.$("#start").hidden && /confirmate la revenire/.test(a.$("#grileStart").textContent) && !a.$("#gRev"), a.$("#grileStart").textContent);
   a.close();
 
+  // revizia GPT, problema 2: o grilă B cu cerințe la p. 22 și p. 26, răspunsă în afara profilului (fără bibliografie aleasă)
+  const G2226 = {id: "proba2005:c2:r01:g2", rang: "B", tip: "grila", cerinte: ["proba2005:c2:r01", "proba2005:c2:r02"], familie: "proba2005:c2:r01",
+    generat_de: "Claude", enunt: "Despre cariotip și formula de la p. 26:",
+    variante: [0, 1, 2, 3, 4].map(k => ({text: `Afirmația ${k}.`, corecta: k < 2, justificare: `Justificarea ${k}.`, pagina: k % 2 ? 22 : 26}))};
+  const fg = path.join(path.dirname(ROOT), path.basename(ROOT) + "-g2226.json");
+  fs.writeFileSync(fg, JSON.stringify(G2226)); py("item", "adauga", fg); fs.rmSync(fg);
+  py("item", "verifica", G2226.id, "--de", "GPT");
+  CORECTE[G2226.id] = ["A", "B"];
+  const r2226 = await fisiere.salveazaIncercareGrila(ROOT, {id: "afara-profil-1", item: G2226.id, raspuns: {bifate: ["A", "B"]}, data: iso(new Date())});
+  ok("grila p. 22 + p. 26, răspunsă corect fără profil, e în scor", r2226.verdict === "corect" && r2226.in_scor, JSON.stringify(r2226));
+
   // ------------------------------------------------------------------ harta de acoperire
   a = await deschide({"tyto2.profil": JSON.stringify("genetica-lp")});
   a.click(a.$("#aOpen")); await sleep(100);
@@ -213,6 +224,7 @@ async function pana(cond, ms = 3000) { const t = Date.now(); while (Date.now() -
   const sec = id => a.$(`#amain .sec[data-sec="${id}"]`), nums = id => sec(id).querySelector(".nums").textContent, rk = id => [...sec(id).querySelector(".chips").children].map(x => x.textContent).join(" | ");
   ok("pe ranguri: testate și confirmate, pe secțiune", /D: testate 2, confirmate 1 din 2/.test(rk("proba2005:c1:s1")) && /C: testate 1, confirmate 0 din 1/.test(rk("proba2005:c1:s1")), rk("proba2005:c1:s1"));
   ok("capitolul adună subsecțiunile (4 cerințe, rangurile D, C, B)", /4 cerințe/.test(nums("proba2005:c1")) && /B: testate 1/.test(rk("proba2005:c1")), nums("proba2005:c1") + " / " + rk("proba2005:c1"));
+  ok("harta profilului p. 21–23 nu creditează p. 22 cu grila care cere și p. 26 (fără „B: testate”)", !/B:/.test(rk("proba2005:c2")) && /D:/.test(rk("proba2005:c2")), rk("proba2005:c2"));
   ok("cerințele unei secțiuni, cu pagina și starea pe rang", a.$$(`#amain .sec[data-sec="proba2005:c1:s1"] > details li`).length === 3 && /p\. 9/.test(sec("proba2005:c1:s1").textContent) && /D confirmată/.test(sec("proba2005:c1:s1").textContent));
   ok("o cerință legată de dicționar se deschide în panoul lateral", (() => { const b = a.$('#amain [data-peek="t:centromer"]'); if (!b) return false; a.click(b); return !a.$("#drawer").hidden; })());
   a.click(a.$("#dX")); await sleep(10);
@@ -237,6 +249,7 @@ async function pana(cond, ms = 3000) { const t = Date.now(); while (Date.now() -
   a.$("#profil").value = "tot-proba"; a.$("#profil").dispatchEvent(new a.w.Event("change", {bubbles: true})); await sleep(30);
   a.click(a.$("#aOpen")); await sleep(100);
   ok("alt profil: harta cuprinde și referința și capitolul întreg", a.$$("#amain h3").length === 2 && /7 cerințe/.test(a.$("#amain .nums").textContent), a.$$("#amain h3").map(x => x.textContent).join(" | "));
+  ok("în profilul care cuprinde și p. 26, aceeași grilă creditează ambele cerințe", /B: testate 2, confirmate 0 din 2/.test(rk("proba2005:c2")), rk("proba2005:c2"));
   ok("în profilul cu tot capitolul 2, cerința de la p. 26 rămâne necitită", /1 citite/.test(nums("proba2005:c2")) && !!a.$('#amain [data-cit="proba2005:c2"]'), nums("proba2005:c2"));
   a.close();
 
@@ -257,12 +270,13 @@ async function pana(cond, ms = 3000) { const t = Date.now(); while (Date.now() -
   a.close();
 
   // ------------------------------------------------------------------ o bază cu altă schemă: mesaj, nu o scriere
-  exec("UPDATE meta SET valoare = '2' WHERE cheie = 'versiune_schema'");
+  const SN = fisiere.SCHEMA_BAZA;
+  exec(`UPDATE meta SET valoare = '${SN + 1}' WHERE cheie = 'versiune_schema'`);
   a = await deschide();
-  ok("o bază cu schema mai nouă: aplicația o refuză, cu un mesaj pe Start", !a.$("#registru").hidden && /schema 2, mai nouă decât aplicația/.test(a.$("#grileStart").textContent), a.$("#grileStart").textContent);
+  ok("o bază cu schema mai nouă: aplicația o refuză, cu un mesaj pe Start", !a.$("#registru").hidden && new RegExp(`schema ${SN + 1}, mai nouă decât aplicația`).test(a.$("#grileStart").textContent), a.$("#grileStart").textContent);
   ok("restul aplicației merge", !a.$("#start").hidden && a.$$("#skyfig circle").length >= 0 && !!a.$("#goDict"));
   a.close();
-  exec("UPDATE meta SET valoare = '1' WHERE cheie = 'versiune_schema'");
+  exec(`UPDATE meta SET valoare = '${SN}' WHERE cheie = 'versiune_schema'`);
 
   // ------------------------------------------------------------------ fără internet; fișierele atinse
   ok("pagina păstrează politica fără resurse din afară (connect-src 'none')", /connect-src 'none'/.test(html) && !/https?:\/\/(?!tyto\.test)/.test(html.replace(/<!--[\s\S]*?-->/g, "").replace(/content="[^"]*"/g, "")));

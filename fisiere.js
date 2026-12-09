@@ -202,7 +202,7 @@ async function actualizeazaLexic(radacina, m) {
 // Aplicația citește registrul și scrie doar încercările la grile (cu starea itemului) și citirile cerințelor.
 // Regulile de profil și de acoperire stau în vederile bazei (profil_cerinte, profil_itemi, cerinte_ranguri).
 const BAZA = new Set(["cognito.db"]);
-const SCHEMA_BAZA = 1;
+const SCHEMA_BAZA = 2;
 const BAZA_ASTEPTARE_MS = 3000;   // o scriere a lui registru.py e scurtă; procesul principal nu trebuie să stea mult
 
 async function cuBaza(radacina, fn) {
@@ -257,6 +257,8 @@ async function citesteRegistru(radacina) {
       ultime: toate(db, "SELECT x.item, x.verdict, x.data FROM incercari x WHERE x.rowid = (SELECT y.rowid FROM incercari y WHERE y.item = x.item ORDER BY y.data DESC, y.rowid DESC LIMIT 1)"),
       citiri: toate(db, "SELECT cerinta, data FROM citiri"),
       ranguri: toate(db, "SELECT cerinta, rang, itemi, testata, verificata, confirmata FROM cerinte_ranguri"),
+      // pe profil: doar itemii eligibili (profil_itemi), ca grila cu o pagină din afara bibliografiei să nu crediteze harta
+      ranguriProfil: toate(db, "SELECT profil, cerinta, rang, itemi, testata, verificata, confirmata FROM profil_cerinte_ranguri"),
     };
   });
 }
