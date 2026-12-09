@@ -9,6 +9,8 @@ Aici stă codul oficial al aplicației Tyto. Din 2026-12-09, Tyto e o aplicație
 - `fonturi/`: Atkinson Hyperlegible și Cormorant Garamond, incluse local (licența OFL).
 - `icon/Tyto.icns`: pictograma, refăcută cu `unelte/icon.cjs` (bufnița din artifact).
 - `construieste.sh`: construiește `Tyto.app` și o pune în `/Applications`. Pachetele (Electron) stau în `~/.tyto-build`, în afara Cognito.
+- `../Sistem/registru.py`: **registrul nou** (`Sistem/cognito.db`, SQLite, etapa 1 din `REGISTRU.md`), singurul modul Python care deschide baza: schema versionată (tabelul `meta`) cu migrări numerotate, mod WAL, comenzile pentru surse, secțiuni, cerințe, itemi, profiluri și textul OCR, verificările automate și copia bazei în `Sistem/.copii/` înainte de fiecare scriere (ultimele 50). Stă în `Sistem/`, deci nu e în acest Git (ca `tyto.py`). Vederile din bază (`profil_cerinte`, `profil_itemi`, `itemi_in_scor`, `cerinte_ranguri`) țin regulile de profil și de acoperire într-un singur loc, pentru script și pentru aplicație.
+- `proba_registru.json`: datele de probă ale testelor (o sursă fictivă, „Sursă de probă”, cu secțiuni, cerințe, grile și două profiluri); nu sunt date reale.
 - `index.artifact.html`: rezerva, versiunea artifactului. Merge doar în aplicația Claude, prin `claude.use("desktop")`.
 
 ## Cum lucrăm
@@ -32,12 +34,13 @@ export NODE_PATH=~/.tyto-build/lucru/node_modules
 T=/tmp/tyto; copie() { rm -rf $T && mkdir -p $T/Sistem && cp ../Sistem/registru_apis.json ../Sistem/lexic.json ../Sistem/date.json $T/Sistem/; }
 copie; node test_tyto.cjs index.html $T
 copie; node test_neclar.cjs index.html $T
+python3 test_registru.py                                                  # registrul nou, în foldere temporare
 node test_incercari.cjs
 node test_reluare.cjs
 copie; node test_lacat.cjs $T                                              # aplicația și tyto.py scriu deodată
 copie; ~/.tyto-build/app/node_modules/.bin/electron test_electron.cjs $T     # aplicația Electron propriu-zisă
 ```
-Toate rândurile trebuie să înceapă cu „OK”. Testele scriu în copia `lexic.json`, așa că refaci copia înainte de fiecare rulare. `test_tyto.cjs` și `test_neclar.cjs` folosesc chiar `fisiere.js`, cu folderul Cognito mutat pe copie. `test_lacat.cjs` pune în copie `tyto.py`, `apis.py` și un `Harta/Harta_cunoasterii.md` gol (ca `tyto.py` să nu caute folderul real) și verifică scrierile concurente, lacătele părăsite și cele ținute prea mult. `test_electron.cjs` pornește `main.js` și verifică fonturile, blocarea internetului, fișierele atinse și închiderea: normală, cu salvarea întârziată, eșuată, „Închide oricum” și ⌘Q. `test_electron.cjs` are nevoie de o sesiune grafică (pe un Mac cu ecran); fără ea, Electron se poate opri la pornire.
+Toate rândurile trebuie să înceapă cu „OK”. Testele scriu în copia `lexic.json`, așa că refaci copia înainte de fiecare rulare. `test_tyto.cjs` și `test_neclar.cjs` folosesc chiar `fisiere.js`, cu folderul Cognito mutat pe copie. `test_lacat.cjs` pune în copie `tyto.py`, `apis.py` și un `Harta/Harta_cunoasterii.md` gol (ca `tyto.py` să nu caute folderul real) și verifică scrierile concurente, lacătele părăsite și cele ținute prea mult. `test_registru.py` copiază `registru.py` într-un folder Cognito temporar și verifică baza (WAL, schema, migrările, copiile), comenzile și fiecare verificare refuzată, fără nicio schimbare în bază. `test_electron.cjs` pornește `main.js` și verifică fonturile, blocarea internetului, fișierele atinse și închiderea: normală, cu salvarea întârziată, eșuată, „Închide oricum” și ⌘Q. `test_electron.cjs` are nevoie de o sesiune grafică (pe un Mac cu ecran); fără ea, Electron se poate opri la pornire.
 
 ## Capcane cunoscute
 - Fâșia de sus a ferestrei (36 px, `#drag`) mută fereastra, așa că nu pune în ea nimic de apăsat (bara `.chrome` e doar titlu).

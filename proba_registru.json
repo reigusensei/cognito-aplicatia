@@ -1,0 +1,116 @@
+{
+ "surse": [
+  {"id": "proba2005", "fisier": "Anul II/Genetica/Sursa de proba 2005.pdf", "autor": "Proba", "titlu": "Sursă de probă pentru teste (nu e o carte reală)", "an": 2005, "fel": "facultate", "limba": "ro"},
+  {"id": "ref2010", "fisier": "Referinte/Referinta de proba 2010.pdf", "autor": "Referință", "titlu": "Referință de probă pentru teste", "an": 2010, "editia": "a 2-a", "fel": "referinta", "limba": "en"}
+ ],
+ "sectiuni": [
+  {"id": "proba2005:c1", "sursa": "proba2005", "titlu": "Capitolul 1. Cromozomii umani", "pagina_de": 7, "pagina_la": 20, "decalaj_pdf": 6, "ordine": 1},
+  {"id": "proba2005:c1:s1", "sursa": "proba2005", "parinte": "proba2005:c1", "titlu": "Structura cromozomului", "pagina_de": 7, "pagina_la": 10, "decalaj_pdf": 6, "ordine": 1},
+  {"id": "proba2005:c1:s2", "sursa": "proba2005", "parinte": "proba2005:c1", "titlu": "Ciclul celular", "pagina_de": 11, "pagina_la": 15, "decalaj_pdf": 6, "ordine": 2},
+  {"id": "proba2005:c2", "sursa": "proba2005", "titlu": "Capitolul 2. Cariotipul", "pagina_de": 21, "pagina_la": 29, "decalaj_pdf": 6, "ordine": 2},
+  {"id": "ref2010:c1", "sursa": "ref2010", "titlu": "Chapter 1. Chromosomes", "pagina_de": 1, "pagina_la": 30, "ordine": 1}
+ ],
+ "cerinte": [
+  {"id": "proba2005:c1:s1:r01", "sectiune": "proba2005:c1:s1", "pagina": 7, "tip": "definiție", "element": "t:centromer", "ordine": 1,
+   "text": "Centromerul (constricția primară) împarte cromozomul în brațul scurt (p) și brațul lung (q)."},
+  {"id": "proba2005:c1:s1:r02", "sectiune": "proba2005:c1:s1", "pagina": 8, "tip": "clasificare", "element": "t:metacentric", "ordine": 2,
+   "text": "Cromozomii metacentrici au centromerul median și brațe aproximativ egale."},
+  {"id": "proba2005:c1:s1:r03", "sectiune": "proba2005:c1:s1", "pagina": 9, "tip": "definiție", "element": "t:telomer", "ordine": 3,
+   "text": "Telomerii sunt capetele cromozomului și îl protejează de degradare și de fuziune."},
+  {"id": "proba2005:c1:s2:r01", "sectiune": "proba2005:c1:s2", "pagina": 12, "tip": "mecanism", "element": "t:bicromatidic", "ordine": 1,
+   "text": "În faza S se replică ADN-ul, iar cromozomul devine bicromatidic."},
+  {"id": "proba2005:c2:r01", "sectiune": "proba2005:c2", "pagina": 22, "tip": "valoare", "element": "t:cariotip", "ordine": 1,
+   "text": "Cariotipul uman normal are 46 de cromozomi: 22 de perechi de autozomi și o pereche de heterozomi."},
+  {"id": "proba2005:c2:r02", "sectiune": "proba2005:c2", "pagina": 26, "tip": "formulă", "ordine": 2,
+   "text": "Formula cromozomială: numărul cromozomilor, apoi heterozomii (46,XX; 46,XY)."},
+  {"id": "ref2010:c1:r01", "sectiune": "ref2010:c1", "pagina": 5, "tip": "mecanism", "ordine": 1,
+   "text": "Kinetocorul se formează la centromer și leagă cromozomul de microtubulii fusului."}
+ ],
+ "itemi": [
+  {"id": "proba2005:c1:s1:r01:g1", "rang": "D", "tip": "grila", "cerinte": ["proba2005:c1:s1:r01"], "generat_de": "Claude",
+   "enunt": "Despre centromer sunt adevărate:",
+   "pas_decisiv": "Un student care doar a răsfoit confundă centromerul cu telomerul (capetele) și notațiile p și q.",
+   "variante": [
+    {"text": "Este constricția primară a cromozomului.", "corecta": true, "justificare": "Centromerul e constricția primară.", "pagina": 7},
+    {"text": "Împarte cromozomul în brațul scurt p și brațul lung q.", "corecta": true, "justificare": "Brațele se definesc față de centromer: p scurt, q lung.", "pagina": 7},
+    {"text": "Se află la capetele cromozomului.", "corecta": false, "justificare": "La capete sunt telomerii, nu centromerul.", "pagina": 9},
+    {"text": "Este același lucru cu constricția secundară.", "corecta": false, "justificare": "Constricția secundară e altă regiune decât constricția primară.", "pagina": 8},
+    {"text": "Brațul scurt al cromozomului se notează q.", "corecta": false, "justificare": "Brațul scurt e p; q e brațul lung.", "pagina": 7}
+   ]},
+  {"id": "proba2005:c1:s1:r01:g2", "rang": "D", "tip": "grila", "cerinte": ["proba2005:c1:s1:r01"], "generat_de": "GPT",
+   "enunt": "Brațele unui cromozom:",
+   "variante": [
+    {"text": "Se numesc p și q.", "corecta": true, "justificare": "p e brațul scurt, q cel lung.", "pagina": 7},
+    {"text": "Sunt separate de centromer.", "corecta": true, "justificare": "Centromerul desparte cele două brațe.", "pagina": 7},
+    {"text": "Sunt separate de telomer.", "corecta": false, "justificare": "Telomerii sunt la capete, nu între brațe.", "pagina": 9},
+    {"text": "Au mereu lungimi egale.", "corecta": false, "justificare": "Doar la metacentrici sunt aproximativ egale.", "pagina": 8},
+    {"text": "Se notează A și B.", "corecta": false, "justificare": "Notația folosită e p și q.", "pagina": 7}
+   ]},
+  {"id": "proba2005:c1:s1:r02:g1", "rang": "C", "tip": "grila", "cerinte": ["proba2005:c1:s1:r02"], "generat_de": "Claude",
+   "enunt": "Un cromozom metacentric:",
+   "variante": [
+    {"text": "Are centromerul median.", "corecta": true, "justificare": "Metacentric înseamnă centromer median.", "pagina": 8},
+    {"text": "Are brațele p și q aproximativ egale.", "corecta": true, "justificare": "Centromerul median dă brațe aproape egale.", "pagina": 8},
+    {"text": "Are centromerul foarte aproape de un capăt.", "corecta": false, "justificare": "Așa e cromozomul acrocentric.", "pagina": 8},
+    {"text": "Are indicele centromeric aproape de 50.", "corecta": true, "justificare": "Ic = p/(p + q) × 100, aproape 50 când brațele sunt egale.", "pagina": 10},
+    {"text": "Are centromerul la capăt (telocentric).", "corecta": false, "justificare": "Telocentricul are centromerul terminal; nu e metacentric.", "pagina": 8}
+   ]},
+  {"id": "proba2005:c1:s1:r03:g1", "rang": "D", "tip": "grila", "cerinte": ["proba2005:c1:s1:r03"], "generat_de": "Claude",
+   "enunt": "Telomerii:",
+   "variante": [
+    {"text": "Sunt capetele cromozomului.", "corecta": true, "justificare": "Telomerii sunt regiunile terminale.", "pagina": 9},
+    {"text": "Protejează cromozomul de degradare și de fuziunea capetelor.", "corecta": true, "justificare": "Rolul telomerilor e protecția capetelor.", "pagina": 9},
+    {"text": "Sunt locul de atașare a fusului de diviziune.", "corecta": false, "justificare": "Fusul se leagă la kinetocor, la centromer.", "pagina": 7},
+    {"text": "Există numai la cromozomul X.", "corecta": false, "justificare": "Toți cromozomii au telomeri.", "pagina": 9},
+    {"text": "Sunt același lucru cu centromerul.", "corecta": false, "justificare": "Centromerul e constricția primară, nu capătul.", "pagina": 7}
+   ]},
+  {"id": "proba2005:c1:s2:r01:g1", "rang": "B", "tip": "grila", "cerinte": ["proba2005:c1:s2:r01"], "generat_de": "Claude",
+   "enunt": "În faza S a ciclului celular:",
+   "pas_decisiv": "Studentul C crede că se dublează numărul cromozomilor; se dublează cantitatea de ADN, cromozomii rămân 46, bicromatidici.",
+   "variante": [
+    {"text": "ADN-ul se replică.", "corecta": true, "justificare": "Faza S e faza de sinteză a ADN-ului.", "pagina": 12},
+    {"text": "Fiecare cromozom devine bicromatidic.", "corecta": true, "justificare": "După replicare, cromozomul are două cromatide surori.", "pagina": 12},
+    {"text": "Cromatidele surori se separă.", "corecta": false, "justificare": "Separarea are loc în anafază.", "pagina": 14},
+    {"text": "Celula trece direct în citokineză.", "corecta": false, "justificare": "După faza S urmează G2, apoi mitoza.", "pagina": 12},
+    {"text": "Numărul cromozomilor se dublează.", "corecta": false, "justificare": "Se dublează cantitatea de ADN; numărul cromozomilor rămâne 46.", "pagina": 12}
+   ]},
+  {"id": "proba2005:c2:r01:g1", "rang": "D", "tip": "grila", "cerinte": ["proba2005:c2:r01"], "generat_de": "Claude",
+   "enunt": "Cariotipul uman normal are:",
+   "variante": [
+    {"text": "46 de cromozomi.", "corecta": true, "justificare": "Numărul diploid uman e 46.", "pagina": 22},
+    {"text": "22 de perechi de autozomi.", "corecta": true, "justificare": "44 de autozomi, adică 22 de perechi.", "pagina": 22},
+    {"text": "O pereche de heterozomi.", "corecta": true, "justificare": "XX sau XY.", "pagina": 22},
+    {"text": "23 de perechi de autozomi.", "corecta": false, "justificare": "23 de perechi sunt în total, cu heterozomii.", "pagina": 22},
+    {"text": "47 de cromozomi la bărbat.", "corecta": false, "justificare": "Bărbatul normal are tot 46 (46,XY).", "pagina": 22}
+   ]},
+  {"id": "proba2005:c2:r01:v1", "rang": "D", "tip": "valoare", "cerinte": ["proba2005:c2:r01"], "generat_de": "Claude",
+   "enunt": "Câți cromozomi are cariotipul uman normal?", "raspuns": "46"},
+  {"id": "proba2005:c2:r02:g1", "rang": "D", "tip": "grila", "cerinte": ["proba2005:c2:r02"], "generat_de": "Claude",
+   "enunt": "Formula cromozomială normală:",
+   "variante": [
+    {"text": "46,XY la bărbat.", "corecta": true, "justificare": "Numărul, apoi heterozomii.", "pagina": 26},
+    {"text": "46,XX la femeie.", "corecta": true, "justificare": "Numărul, apoi heterozomii.", "pagina": 26},
+    {"text": "46,XXY la bărbat.", "corecta": false, "justificare": "XXY are 47 de cromozomi și e anormal.", "pagina": 26},
+    {"text": "45,X la femeie.", "corecta": false, "justificare": "45,X e monosomie, nu formula normală.", "pagina": 26},
+    {"text": "Heterozomii se scriu înaintea numărului.", "corecta": false, "justificare": "Numărul se scrie primul.", "pagina": 26}
+   ]},
+  {"id": "ref2010:c1:r01:g1", "rang": "A", "tip": "grila", "cerinte": ["ref2010:c1:r01"], "generat_de": "Claude",
+   "enunt": "Kinetocorul:",
+   "variante": [
+    {"text": "Se formează la centromer.", "corecta": true, "justificare": "Kinetocorul se asamblează pe centromer.", "pagina": 5},
+    {"text": "Leagă cromozomul de microtubulii fusului.", "corecta": true, "justificare": "Rolul kinetocorului.", "pagina": 5},
+    {"text": "Se află la telomeri.", "corecta": false, "justificare": "Kinetocorul e la centromer.", "pagina": 5},
+    {"text": "Este o structură a membranei nucleare.", "corecta": false, "justificare": "Kinetocorul e cromozomial.", "pagina": 5},
+    {"text": "Replică ADN-ul centromeric.", "corecta": false, "justificare": "Replicarea e în faza S, nu rolul kinetocorului.", "pagina": 5}
+   ]}
+ ],
+ "profiluri": [
+  {"id": "genetica-lp", "nume": "Genetică, examen LP", "punctaj": {"mod": "tot_sau_nimic", "grile": 50},
+   "continut": [{"sursa": "proba2005", "sectiune": "proba2005:c1"}, {"sursa": "proba2005", "pagina_de": 21, "pagina_la": 23}]},
+  {"id": "tot-proba", "nume": "Toată proba, cu referința", "continut": [{"sursa": "proba2005"}, {"sursa": "ref2010"}]}
+ ],
+ "texte": [
+  {"sursa": "proba2005", "pagina": 7, "text": "Centromerul (constricţia primară) împarte cromozomul în braţul scurt p şi braţul lung q."},
+  {"sursa": "proba2005", "pagina": 12, "text": "În faza S are loc replicarea ADN-ului; cromozomul devine bicromatidic."}
+ ]
+}
