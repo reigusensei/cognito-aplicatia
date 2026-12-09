@@ -21,7 +21,11 @@ function cale(radacina, nume, permise) {
 
 // Textul unui fișier din Sistem/. Eroarea păstrează mesajul Node („ENOENT: …”), pe care îl citește interfața.
 async function citeste(radacina, nume) {
-  return fs.readFile(cale(radacina, nume, CITIRE), "utf8");
+  const text = await fs.readFile(cale(radacina, nume, CITIRE), "utf8");
+  if (nume === "lexic.json" && text.trim() && JSON.parse(text).tyto_app?.salvare_incercare) {
+    return JSON.stringify(await actualizeazaLexic(radacina));
+  }
+  return text;
 }
 
 // ----------------------------------------------------------------------- lacătul comun cu tyto.py
@@ -74,30 +78,105 @@ async function lasaLacat(lacat, text) {
   if (await fs.readFile(lacat, "utf8").catch(() => null) === text) await fs.unlink(lacat).catch(() => {});
 }
 
-// Salvarea progresului: sub lacăt, recitește lexic.json, pune peste el doar ce s-a schimbat în aplicație
-// (m.elemente: cheile schimbate; m.loturi_inchise: cheia → momentul sau null = redeschis; m.istoric: rândurile noi)
-// și îl scrie prin fișierul temporar al aplicației. Întoarce fișierul îmbinat, ca aplicația să vadă și ce a scris tyto.py.
+function imbinaLexicul(cur, m) {
+  for (const [k, fields] of Object.entries(m.elemente || {})) {
+    if (fields) {
+      const initial = m.etichete?.[k] ? {element: m.etichete[k]} : {};
+      cur.elemente[k] = {...initial, ...cur.elemente[k], ...fields};
+    }
+  }
+  for (const [k, delta] of Object.entries(m.greseli_t3 || {})) {
+    const item = cur.elemente[k] ||= {};
+    item.greseli_t3 = (item.greseli_t3 || 0) + delta;
+  }
+  for (const [k, v] of Object.entries(m.loturi_inchise || {})) {
+    if (v) cur.loturi_inchise[k] = v; else delete cur.loturi_inchise[k];
+  }
+  cur.istoric.push(...(m.istoric || []));
+}
+
+async function scrieLexicul(c, cur) {
+  const tmp = c + ".app.tmp";
+  await fs.writeFile(tmp, JSON.stringify(cur, null, 1), {encoding: "utf8", flush: true});
+  await fs.rename(tmp, c);
+}
+
+async function stareIncercari(log) {
+  try {
+    const {size, ino, dev, mtimeMs} = await fs.stat(log);
+    return {size, versiune: [size, ino, dev, mtimeMs].join(":")};
+  } catch (e) {
+    if (e.code === "ENOENT") return {size: 0, versiune: "lipsa"};
+    throw e;
+  }
+}
+
+// Indexăm identificatorii la prima scriere din proces. Actualizăm indexul după propriile adăugări.
+const indecsi = new Map();
+async function indexIncercari(log) {
+  const stare = await stareIncercari(log);
+  const vechi = indecsi.get(log);
+  if (vechi?.versiune === stare.versiune) return vechi;
+  const text = stare.size ? await fs.readFile(log, "utf8") : "";
+  const ids = new Set(text.split("\n").filter(linie => linie.trim()).map(linie => JSON.parse(linie).id));
+  const index = {...stare, ids};
+  indecsi.set(log, index);
+  return index;
+}
+
+// Intenția reține exact ce mai trebuie scris înainte de prima adăugare în fișierul JSONL.
+// La recuperare completăm numai sufixul lipsă, apoi aplicăm efectul și ștergem intenția
+// printr-o singură înlocuire a lexicului. Toate operațiile se fac sub același lacăt.
+async function finalizeazaIncercarea(c, log, cur) {
+  const {offset, incercare, modificari} = cur.tyto_app.salvare_incercare;
+  const linie = Buffer.from(JSON.stringify(incercare) + "\n");
+  const {size} = await stareIncercari(log);
+  const scris = size - offset;
+  if (scris < 0 || scris > linie.length) throw new Error("Fișierul de încercări a fost schimbat în timpul salvării.");
+  if (scris) {
+    const f = await fs.open(log, "r");
+    const prefix = Buffer.alloc(scris);
+    try {
+      const {bytesRead} = await f.read(prefix, 0, scris, offset);
+      if (bytesRead !== scris || !prefix.equals(linie.subarray(0, scris))) {
+        throw new Error("Încercarea în curs nu corespunde fișierului de pe disc.");
+      }
+    } finally { await f.close(); }
+  }
+  if (scris < linie.length) await fs.appendFile(log, linie.subarray(scris), {flush: true});
+  const index = indecsi.get(log);
+  if (index && index.size === offset) {
+    Object.assign(index, await stareIncercari(log));
+    index.ids.add(incercare.id);
+  }
+  imbinaLexicul(cur, modificari);
+  delete cur.tyto_app.salvare_incercare;
+  if (!Object.keys(cur.tyto_app).length) delete cur.tyto_app;
+  await scrieLexicul(c, cur);
+}
+
 async function actualizeazaLexic(radacina, m) {
-  const c = cale(radacina, "lexic.json", SCRIERE), lacat = c + ".lock", tmp = c + ".app.tmp";
+  const c = cale(radacina, "lexic.json", SCRIERE), lacat = c + ".lock";
+  const log = path.join(path.dirname(c), "incercari.jsonl");
   const al = await iaLacat(lacat);
   try {
     let cur;
     try { const t = await fs.readFile(c, "utf8"); cur = String(t).trim() ? JSON.parse(t) : {}; } catch (e) { if (e.code !== "ENOENT") throw e; cur = {}; }
     cur.elemente = cur.elemente || {}; cur.istoric = cur.istoric || []; cur.loturi_inchise = cur.loturi_inchise || {};
-    for (const [k, fields] of Object.entries(m.elemente || {})) {
-      if (fields) {
-        const initial = m.etichete?.[k] ? {element: m.etichete[k]} : {};
-        cur.elemente[k] = {...initial, ...cur.elemente[k], ...fields};
-      }
+    if (cur.tyto_app?.salvare_incercare) await finalizeazaIncercarea(c, log, cur);
+    if (!m) return cur;
+    const {incercare, ...modificari} = m;
+    if (incercare) {
+      if (typeof incercare.id !== "string" || !incercare.id) throw new Error("Încercarea nu are un identificator.");
+      const index = await indexIncercari(log);
+      if (index.ids.has(incercare.id)) return cur;
+      (cur.tyto_app ||= {}).salvare_incercare = {offset: index.size, incercare, modificari};
+      await scrieLexicul(c, cur);
+      await finalizeazaIncercarea(c, log, cur);
+    } else {
+      imbinaLexicul(cur, modificari);
+      await scrieLexicul(c, cur);
     }
-    for (const [k, delta] of Object.entries(m.greseli_t3 || {})) {
-      const item = cur.elemente[k] ||= {};
-      item.greseli_t3 = (item.greseli_t3 || 0) + delta;
-    }
-    for (const [k, v] of Object.entries(m.loturi_inchise || {})) { if (v) cur.loturi_inchise[k] = v; else delete cur.loturi_inchise[k]; }
-    cur.istoric = cur.istoric.concat(m.istoric || []);
-    await fs.writeFile(tmp, JSON.stringify(cur, null, 1), "utf8");
-    await fs.rename(tmp, c);
     return cur;
   } finally {
     await lasaLacat(lacat, al);
