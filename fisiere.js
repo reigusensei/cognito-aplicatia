@@ -275,6 +275,7 @@ async function citesteRegistru(radacina) {
 // în afara scorului, fără să schimbe starea. Starea se socotește doar pe revizia curentă.
 // Aceeași încercare (același id) scrisă de două ori rămâne una.
 // runda (opțional): starea rundei în curs după acest răspuns, scrisă în aceeași tranzacție (null o șterge).
+// Răspunsul acestei încercări din rundă primește verdictul și eligibilitatea în scor consemnate în incercari.
 async function salveazaIncercareGrila(radacina, inc, runda) {
   if (!inc || typeof inc.id !== "string" || !inc.id || typeof inc.item !== "string") throw new Error("Încercarea nu are un identificator sau un item.");
   if (!/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d/.test(String(inc.data || ""))) throw new Error("Încercarea nu are data.");
@@ -318,8 +319,14 @@ async function salveazaIncercareGrila(radacina, inc, runda) {
           "ultima_incercare = excluded.ultima_incercare, greseli = excluded.greseli, revizie = excluded.revizie").run(
           inc.item, st.verificat_o_data, st.confirmat_la_revenire, st.ultima_incercare, st.greseli || 0, rev);
       }
-      if (runda !== undefined) scrieRunda(db, runda);
       const x = simplu(db.prepare("SELECT in_scor, independent, verdict, revizie FROM incercari WHERE id = ?").get(inc.id));
+      if (runda !== undefined) {
+        // în rundă rămâne ce s-a consemnat pentru această încercare (verdictul și scorul), ca reluarea să nu le recalculeze
+        // după starea de mai târziu a grilei (verificată, corectată)
+        const k = runda && Array.isArray(runda.itemi) ? runda.itemi.findIndex(e => e && e.item === inc.item) : -1;
+        if (k >= 0 && runda.raspunsuri && runda.raspunsuri[k]) Object.assign(runda.raspunsuri[k], {verdict: x.verdict, in_scor: !!x.in_scor});
+        scrieRunda(db, runda);
+      }
       db.exec("COMMIT");
       return {verdict: x.verdict, in_scor: !!x.in_scor, independent: !!x.independent, corecte, revizie: x.revizie,
         stare: simplu(db.prepare("SELECT s.* FROM stari s JOIN itemi i ON i.id = s.item AND s.revizie = i.revizie WHERE s.item = ?").get(inc.item))};

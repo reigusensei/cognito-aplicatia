@@ -365,6 +365,76 @@ async function pana(cond, ms = 3000) { const t = Date.now(); while (Date.now() -
   ok("după runda terminată, „Continuă” nu mai oferă Grile", !/^Grile/.test(a.$("#continuaCe").textContent), a.$("#continuaCe").textContent);
   a.close();
 
+  // ------------------------------------------------------------------ revizia GPT (a doua), cazul 1: runda își păstrează bibliografia
+  // Pașii lui GPT: Grile pe „Genetică, examen LP”, înapoi la Start, alt profil, „Continuă”, un răspuns; apoi runda următoare.
+  exec("DELETE FROM runde");
+  ls["tyto2.profil"] = JSON.stringify("genetica-lp");
+  a = await deschide(ls);
+  const eligGen = new Set(sql("SELECT item FROM profil_itemi WHERE profil = 'genetica-lp'").map(r => r.item));
+  a.click(a.$("#gStart")); await sleep(60);
+  await pana(() => rundaDB());
+  const rA = rundaDB();
+  ok("precondiție: runda pornește pe „Genetică, examen LP”", /Genetică, examen LP/.test(a.$("#gscope").textContent) && rA && rA.profil && rA.profil.id === "genetica-lp", a.$("#gscope").textContent);
+  a.click(a.$("#gBack")); await sleep(60);
+  a.$("#profil").value = "tot-proba"; a.$("#profil").dispatchEvent(new a.w.Event("change", {bubbles: true})); await sleep(40);
+  ok("pe Start e acum „Toată proba”, iar „Continuă” oferă runda pe Genetică", /^Grile · Genetică, examen LP · 1 din/.test(a.$("#continuaCe").textContent), a.$("#continuaCe").textContent);
+  a.click(a.$("#continua")); await sleep(80);
+  ok("antetul rundei reluate: Genetică", /Genetică, examen LP/.test(a.$("#gscope").textContent), a.$("#gscope").textContent);
+  await raspunde(a, true);
+  await pana(() => { const r = rundaDB(); return r && r.raspunsuri && r.raspunsuri[0]; });
+  ok("după răspuns, runda salvată are profilul ei, nu pe cel ales pe Start", rundaDB().profil && rundaDB().profil.id === "genetica-lp", JSON.stringify(rundaDB().profil));
+  for (let k = 0; k < 12 && item(a); k++) { if (!a.$("#gnext")) await raspunde(a, true); a.click(a.$("#gnext")); await sleep(40); }
+  a.click(a.$("#gagain")); await sleep(80);
+  await pana(() => { const r = rundaDB(); return r && r.id !== rA.id; });
+  const rB = rundaDB();
+  ok("runda următoare din același parcurs: doar grile din „Genetică, examen LP”, cu profilul ei",
+    !!rB && rB.profil && rB.profil.id === "genetica-lp" && rB.itemi.length === rA.itemi.length && rB.itemi.every(x => eligGen.has(x.item)) && /Genetică, examen LP/.test(a.$("#gscope").textContent),
+    rB && `${rB.itemi.length} grile, profil ${rB.profil && rB.profil.id}; ${a.$("#gscope").textContent}`);
+  ok("…în timp ce pe Start a rămas „Toată proba”", a.w.localStorage.getItem("tyto2.profil") === JSON.stringify("tot-proba"));
+  await a.inchide(); ls = stocare(a); a.close();
+
+  // ------------------------------------------------------------------ revizia GPT (a doua), cazul 2: la reluare contează ce s-a consemnat la răspuns
+  // Pașii lui GPT: răspuns corect la o grilă nesigură, închis după verdict, grila verificată prin registru, apoi reluare.
+  exec("DELETE FROM runde");
+  delete ls["tyto2.profil"];
+  const NES = "ref2010:c1:r01:g5";
+  const fn = path.join(path.dirname(ROOT), path.basename(ROOT) + "-nes.json");
+  fs.writeFileSync(fn, JSON.stringify({id: NES, rang: "A", tip: "grila", cerinte: ["ref2010:c1:r01"], nr_familie: 5, generat_de: "Claude", enunt: "O grilă încă nesigură:",
+    variante: [0, 1, 2, 3, 4].map(k => ({text: `Afirmația ${k}.`, corecta: k < 2, justificare: `Pentru că ${k}.`, pagina: 5}))}));
+  py("item", "adauga", fn); fs.rmSync(fn);
+  CORECTE[NES] = ["A", "B"];
+  a = await deschide(ls);
+  a.click(a.$("#aOpen")); await sleep(100);
+  a.click(a.$('#amain [data-gsec="ref2010:c1"]')); await sleep(80);
+  for (let k = 0; k < 3 && item(a); k++) {
+    const id = item(a);
+    if (id === NES) ok("precondiție: grila e marcată nesigură înainte de răspuns", /nesigură, în afara scorului/.test(a.$(".meta").textContent));
+    await raspunde(a, true);
+    if (id === NES) break;
+    a.click(a.$("#gnext")); await sleep(40);
+  }
+  await pana(() => sql("SELECT COUNT(*) n FROM incercari WHERE item = ?", NES)[0].n === 1);
+  const incN = sql("SELECT verdict, in_scor FROM incercari WHERE item = ?", NES)[0];
+  ok("precondiție: răspunsul corect la grila nesigură e consemnat în afara scorului", incN.verdict === "corect" && incN.in_scor === 0, JSON.stringify(incN));
+  const rN = rundaDB(), kN = rN.itemi.findIndex(x => x.item === NES);
+  ok("runda salvată păstrează verdictul și eligibilitatea în scor ale încercării",
+    rN.raspunsuri[kN] && rN.raspunsuri[kN].verdict === "corect" && rN.raspunsuri[kN].in_scor === false, JSON.stringify(rN.raspunsuri));
+  ok("pentru fiecare răspuns din rundă, valorile sunt cele din incercari", Object.entries(rN.raspunsuri).every(([k, v]) => {
+    const x = sql("SELECT verdict, in_scor FROM incercari WHERE id = ?", rN.id + ":" + rN.itemi[k].item)[0];
+    return x && x.verdict === v.verdict && !!x.in_scor === v.in_scor; }));
+  await a.inchide(); ls = stocare(a); a.close();
+  py("item", "verifica", NES, "--de", "GPT");
+  a = await deschide(ls);
+  ok("„Continuă” oferă runda din secțiunea referinței", /^Grile · .*Toată bibliografia · \d din 2$/.test(a.$("#continuaCe").textContent), a.$("#continuaCe").textContent);
+  a.click(a.$("#continua")); await sleep(80);
+  ok("reluarea: grila răspunsă rămâne marcată nesigură, cum a fost consemnată, deși acum e verificată",
+    item(a) === NES && /nesigură, în afara scorului/.test(a.$(".meta").textContent) && /Grilă nesigură/.test(a.$("#gfb").textContent), a.$(".meta").textContent);
+  for (let k = 0; k < 3 && item(a); k++) { if (!a.$("#gnext")) await raspunde(a, true); a.click(a.$("#gnext")); await sleep(40); }
+  ok("rezumatul reluat: răspunsul consemnat în afara scorului nu intră în scor",
+    /Grile, runda \d+: 2\/2/.test(a.$("#gmain h2").textContent) && /În scor: 1\/1; 1 grilă nesigură/.test(a.$("#gmain .sum").textContent), a.$("#gmain .sum") && a.$("#gmain .sum").textContent.slice(0, 160));
+  ok("în incercari, răspunsul are tot in_scor = 0", sql("SELECT in_scor FROM incercari WHERE item = ?", NES)[0].in_scor === 0);
+  await a.inchide(); ls = stocare(a); a.close();
+
   // ------------------------------------------------------------------ o bază cu altă schemă: mesaj, nu o scriere
   const SN = fisiere.SCHEMA_BAZA;
   exec(`UPDATE meta SET valoare = '${SN + 1}' WHERE cheie = 'versiune_schema'`);
