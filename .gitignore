@@ -1,0 +1,8 @@
+# pachetele și construcțiile stau în ~/.tyto-build; datele, în ../Sistem
+node_modules/
+out/
+dist/
+*.tmp
+.DS_Store
+Sistem/
+*.json.tmp

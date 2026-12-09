@@ -4,11 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Tyto</title>
-<meta name="claude:search" content="Aplicație desktop de studiu pentru terminologia medicală, într-o temă de noapte negru-violet: un dicționar comun al tuturor materiilor, cu listă alfabetică în stânga, intrarea aleasă în dreapta și căutare, și un test în cinci moduri (piese de cuvânt, definiții, cifre, nume, liste), cu trepte de la recunoaștere la scriere. Pe ecranul de start, dicționarul e desenat ca un cer: fiecare termen e o stea, aurie când e stăpânit. Seamănă cu o aplicație de vocabular pentru o limbă străină.">
-<script type="application/json" id="claude-artifacts-manifest">{"permissions": ["full-access"]}</script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&display=swap" rel="stylesheet">
+<meta name="description" content="Aplicație desktop de studiu pentru terminologia medicală, într-o temă de noapte negru-violet: un dicționar comun al tuturor materiilor, cu listă alfabetică în stânga, intrarea aleasă în dreapta și căutare, și un test în cinci moduri (piese de cuvânt, definiții, cifre, nume, liste), cu trepte de la recunoaștere la scriere. Pe ecranul de start, dicționarul e desenat ca un cer: fiecare termen e o stea, aurie când e stăpânit. Seamănă cu o aplicație de vocabular pentru o limbă străină.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="stylesheet" href="fonturi/fonturi.css">
 <style>
 /* VOICE everyday study at night: calm, unhurried, every second spent on the word
    IDEA Tyto, the barn owl: a night observatory where each learned term lights up like a star
@@ -33,6 +31,7 @@ input[type=text]{width:100%;min-height:50px;padding:0 16px;font-size:18px;border
 input[type=text]::placeholder{color:var(--dim)}
 select{min-height:38px;border-radius:10px;border:1px solid var(--line2);background:var(--panel);padding:0 10px;max-width:240px}
 [hidden]{display:none!important}
+#drag{position:fixed;top:0;left:0;right:0;height:36px;z-index:1000;-webkit-app-region:drag;app-region:drag}
 ::-webkit-scrollbar{width:10px;height:10px}
 ::-webkit-scrollbar-thumb{background:#2c2440;border-radius:10px;border:2px solid var(--bg)}
 ::-webkit-scrollbar-track{background:transparent}
@@ -40,9 +39,10 @@ select{min-height:38px;border-radius:10px;border:1px solid var(--line2);backgrou
 </style>
 </head>
 <body>
+<div id="drag" aria-hidden="true"></div>
 <style>
 .top{position:sticky;top:0;z-index:10;background:rgba(12,10,17,.88);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
-.chrome{height:38px;display:flex;align-items:center;gap:12px;padding:0 max(3vw,16px) 0 86px;app-region:drag;user-select:none}
+.chrome{height:38px;display:flex;align-items:center;gap:12px;padding:0 max(3vw,16px) 0 86px;-webkit-app-region:drag;app-region:drag;user-select:none}
 .brand{font:600 20px/1 var(--serif);color:var(--ink)}
 .where{font-size:13px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:2px max(3vw,16px) 10px}
@@ -66,8 +66,7 @@ select{min-height:38px;border-radius:10px;border:1px solid var(--line2);backgrou
 </style>
 <div id="nodesk" class="setup" hidden>
   <h1>Tyto</h1>
-  <p>Aplicația citește registrul Apis, harta lexicului și banca de date direct din folderul Cognito, așa că merge doar instalată ca aplicație desktop, din aplicația Claude pentru desktop.</p>
-  <button id="install" class="pri" hidden>Instalează aplicația</button>
+  <p>Aplicația citește registrul Apis, harta lexicului și banca de date direct din folderul Cognito, așa că merge doar ca aplicație Mac: deschide Tyto din Applications sau din Dock.</p>
   <p id="nodeskmsg" class="small"></p>
 </div>
 <div id="setup" class="setup" hidden>
@@ -331,7 +330,7 @@ const stepName = (mod, t) => (STEP[mod] || STEP.date)[t];
 const FARA_INDICII = new Set(["valoare", "formula"]);
 
 // ======================================================================= starea
-let D = null, ROOT = "";
+let F = null, ROOT = "";   // F: modulul de fișiere (window.tytoFisiere, din preload.js și fisiere.js)
 let REG = [], BYID = new Map(), LOTS = {}, LOTORD = [], ELOT = new Map();
 let LEX = {elemente: {}, istoric: [], loturi_inchise: {}};
 let DATA = [], DATABYID = new Map(), LEGIDX = new Map(), DATAERR = "";
@@ -347,9 +346,9 @@ const exclus = id => !!(LEX.elemente[id] || {}).exclus;
 const stapanit = k => !!(LEX.elemente[k] || {}).stapanit || exclus(k);
 
 // ======================================================================= fișierele
-const P = rel => ROOT.replace(/\/+$/, "") + "/" + rel;
+// rel: „Sistem/<nume>”; modulul de fișiere primește folderul Cognito și numele fișierului
 async function readJSON(rel, empty) {
-  try { const t = await D.fs.readFile(P(rel), "utf8"); if (!String(t).trim() && empty !== undefined) return empty; return JSON.parse(t); }
+  try { const t = await F.citeste(ROOT, rel.replace(/^Sistem\//, "")); if (!String(t).trim() && empty !== undefined) return empty; return JSON.parse(t); }
   catch (e) { if (String(e && e.message).startsWith("ENOENT") && empty !== undefined) return empty; throw e; }
 }
 let chain = Promise.resolve();
@@ -368,9 +367,7 @@ function persist() {
     for (const [k, v] of lotDirty) { if (v) cur.loturi_inchise[k] = v; else delete cur.loturi_inchise[k]; }
     cur.istoric = cur.istoric.concat(hist);
     const nd = new Map([...dirty].map(k => [k, ver.get(k)])), nh = hist.length, nl = new Map(lotDirty);
-    await D.fs.mkdir(P("Sistem"), {recursive: true});
-    await D.fs.writeFile(P("Sistem/lexic.json.tmp"), JSON.stringify(cur, null, 1), "utf8");
-    await D.fs.rename(P("Sistem/lexic.json.tmp"), P("Sistem/lexic.json"));
+    await F.scrie(ROOT, "lexic.json", JSON.stringify(cur, null, 1));
     nd.forEach((v, k) => { if (ver.get(k) === v) dirty.delete(k); }); hist = hist.slice(nh); nl.forEach((v, k) => { if (lotDirty.get(k) === v) lotDirty.delete(k); });
     // ce a scris chatul între timp intră și în memoria aplicației
     for (const [k, v] of Object.entries(cur.elemente)) if (!dirty.has(k)) LEX.elemente[k] = v;
@@ -1415,7 +1412,7 @@ async function open() {
 $("#load").onclick = open;
 $("#root").addEventListener("keydown", ev => { if (ev.key === "Enter") open(); });
 window.addEventListener("focus", async () => { // ce a scris chatul (tyto.py) între timp: harta lexicului se citește din nou
-  if (!D || !D.fs || !REG.length || dirty.size || lotDirty.size) return;
+  if (!F || !REG.length || dirty.size || lotDirty.size) return;
   const v0 = vseq;
   try {
     const lex = await readJSON("Sistem/lexic.json", {elemente: {}});
@@ -1425,30 +1422,13 @@ window.addEventListener("focus", async () => { // ce a scris chatul (tyto.py) î
   } catch (e) {}
 });
 
-function icon() {
-  const c = document.createElement("canvas"); c.width = c.height = 256; const x = c.getContext("2d");
-  x.fillStyle = "#1a1128"; x.beginPath(); x.roundRect(8, 8, 240, 240, 54); x.fill();
-  x.fillStyle = "#efe7f7"; x.beginPath(); x.ellipse(128, 140, 92, 84, 0, 0, Math.PI * 2); x.fill();
-  [[92, 128], [164, 128]].forEach(([cx, cy]) => { x.fillStyle = "#ffffff"; x.beginPath(); x.arc(cx, cy, 30, 0, Math.PI * 2); x.fill(); x.fillStyle = "#1a1128"; x.beginPath(); x.arc(cx, cy + 2, 15, 0, Math.PI * 2); x.fill(); });
-  x.fillStyle = "#e9d4a3"; x.beginPath(); x.moveTo(116, 160); x.lineTo(140, 160); x.lineTo(128, 182); x.closePath(); x.fill();
-  x.fillStyle = "#bfaaff"; x.beginPath(); x.moveTo(50, 70); x.lineTo(84, 82); x.lineTo(62, 104); x.closePath(); x.fill(); x.beginPath(); x.moveTo(206, 70); x.lineTo(172, 82); x.lineTo(194, 104); x.closePath(); x.fill();
-  return c.toDataURL("image/png");
-}
-
 (async () => {
   $("#root").value = store.get("root") || (() => { try { return JSON.parse(localStorage.getItem("tylex.root")); } catch (e) { return null; } })() || "~/Desktop/Medicina/Cognito";
-  D = globalThis.claude && globalThis.claude.use ? await globalThis.claude.use("desktop").catch(() => null) : null;
-  if (!D || !D.fs) {
-    $("#nodesk").hidden = false;
-    const st = D && D.install ? await D.install.state().catch(() => "unavailable") : "unavailable";
-    if (st === "available") { $("#install").hidden = false; $("#install").onclick = () => D.install.request().catch(e => { $("#nodeskmsg").textContent = e.message; }); }
-    else $("#nodeskmsg").textContent = st === "installed" ? "Aplicația e instalată: deschide-o din Dock sau din Launchpad." : "Deschide acest artifact în aplicația Claude pentru desktop ca să-l instalezi.";
-    return;
-  }
-  if (D.app && D.app.dock) D.app.dock.setIcon(icon()).catch(() => {});
-  if (D.window) D.window.setOptions({titleBarStyle: "hiddenInset", dragHeight: 36, backgroundColor: "#0c0a11", width: 1200, height: 820, minWidth: 640, minHeight: 560}).catch(() => {});
-  const perm = D.permissions ? await D.permissions.state("full-access").catch(() => "prompt") : "granted";
-  if (perm === "granted" && $("#root").value) open(); else $("#setup").hidden = false;
+  F = globalThis.tytoFisiere || null;
+  if (!F) { $("#nodesk").hidden = false; return; }
+  // la închiderea ferestrei, ultimul răspuns se scrie înainte ca fereastra să dispară
+  if (F.laInchidere) F.laInchidere(() => persist());
+  if ($("#root").value) open(); else $("#setup").hidden = false;
 })();
 }
 </script>

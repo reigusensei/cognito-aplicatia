@@ -2,6 +2,8 @@
 // node test_neclar.cjs app.html <folderul Cognito copiat>
 const fs = require("fs");
 const {JSDOM, VirtualConsole} = require("jsdom");
+// modulul de fișiere al aplicației, cu folderul Cognito mutat pe copia datelor
+const fisiere = require(require("path").join(__dirname, "fisiere.js"));
 const [, , HTML, ROOT] = process.argv;
 const PREF = "~/Desktop/Medicina/Cognito";
 const map = p => p.startsWith(PREF) ? ROOT + p.slice(PREF.length) : p;
@@ -24,10 +26,7 @@ async function deschide(stari) {
       w.CSS = {escape: s => String(s).replace(/["\\]/g, "\\$&")};
       w.Element.prototype.scrollIntoView = function () {};
       w.scrollTo = () => {};
-      w.claude = {use: async () => ({fs: {
-        readFile: (p, e) => fs.promises.readFile(map(p), e), writeFile: (p, d, e) => fs.promises.writeFile(map(p), d, e),
-        rename: (a, b) => fs.promises.rename(map(a), map(b)), mkdir: (p, o) => fs.promises.mkdir(map(p), o)},
-        permissions: {state: async () => "granted"}})};
+      w.tytoFisiere = {citeste: (r, n) => fisiere.citeste(map(r), n), scrie: (r, n, t) => fisiere.scrie(map(r), n, t)};
     }});
   const w = dom.window, d = w.document;
   for (let i = 0; i < 100 && d.querySelector("#start").hidden; i++) await sleep(50);
