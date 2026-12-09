@@ -5,7 +5,7 @@
 set -euo pipefail
 export PATH="$HOME/.local/node/bin:$PATH"
 SRC="$(cd "$(dirname "$0")" && pwd)"
-B="$HOME/.tyto-build/app"
+B="${TYTO_BUILD_DIR:-$HOME/.tyto-build/app}"
 
 mkdir -p "$B"
 cp "$SRC/package.json" "$B/package.json"
@@ -20,11 +20,15 @@ cp -R "$SRC/fonturi" "$B/src/fonturi"
 [ -f "$SRC/icon/Tyto.icns" ] || "$B/node_modules/.bin/electron" "$SRC/unelte/icon.cjs"
 
 EV="$(node -p 'require("./node_modules/electron/package.json").version')"
+arhiva_locala=()
+if [ -n "${TYTO_ELECTRON_ZIP_DIR:-}" ]; then
+  arhiva_locala=(--electron-zip-dir="$TYTO_ELECTRON_ZIP_DIR")
+fi
 "$B/node_modules/.bin/electron-packager" "$B/src" Tyto \
   --platform=darwin --arch=arm64 --electron-version="$EV" \
   --icon="$SRC/icon/Tyto.icns" --app-bundle-id=ro.cognito.tyto \
   --app-category-type=public.app-category.education \
-  --asar --no-prune --out="$B/out" --overwrite --quiet
+  --asar --no-prune --out="$B/out" --overwrite --quiet "${arhiva_locala[@]}"
 
 APP="$B/out/Tyto-darwin-arm64/Tyto.app"
 codesign --force --deep --sign - "$APP"

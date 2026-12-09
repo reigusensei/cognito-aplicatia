@@ -4,7 +4,7 @@ Aici stă codul oficial al aplicației Tyto. Din 2026-12-09, Tyto e o aplicație
 
 ## Fișierele
 - `index.html`: interfața (HTML, CSS și JavaScript, un singur fișier). Ajunge la fișiere doar prin `window.tytoFisiere`.
-- `fisiere.js`: **tot accesul la fișiere**, într-un singur loc. Citește doar `Sistem/registru_apis.json`, `Sistem/lexic.json` și `Sistem/date.json` și scrie doar `Sistem/lexic.json`. Salvarea (`actualizeazaLexic`) ia lacătul comun cu `tyto.py` (`lexic.json.lock`), recitește fișierul, pune peste el doar cheile schimbate și îl scrie prin `lexic.json.app.tmp`, apoi redenumire. `preload.js` e legătura dintre el și interfață. O mutare pe altă platformă, de exemplu pe tabletă, înlocuiește doar `fisiere.js` și `preload.js`.
+- `fisiere.js`: **tot accesul la fișiere**, într-un singur loc. Interfața poate citi `Sistem/registru_apis.json`, `Sistem/lexic.json` și `Sistem/date.json`. Salvarea (`actualizeazaLexic`) ia lacătul comun cu `tyto.py` (`lexic.json.lock`), îmbină câmpurile schimbate, adună incrementele și înlocuiește lexicul prin `lexic.json.app.tmp`. Încercările cu ID stabil se adaugă în `Sistem/incercari.jsonl`. O intenție temporară în `lexic.json` permite completarea adăugării și aplicarea efectului, o singură dată, după o oprire. `preload.js` e legătura dintre el și interfață. O mutare pe altă platformă, de exemplu pe tabletă, înlocuiește doar `fisiere.js` și `preload.js`.
 - `main.js`: fereastra (bara de titlu ascunsă, 1200×820), fără internet și fără ferestre noi. Fereastra se închide (și ⌘Q iese) doar după o salvare reușită; dacă salvarea eșuează sau întârzie peste 5 secunde, rămâne deschisă cu eroarea, „Încearcă din nou” și „Închide oricum”.
 - `fonturi/`: Atkinson Hyperlegible și Cormorant Garamond, incluse local (licența OFL).
 - `icon/Tyto.icns`: pictograma, refăcută cu `unelte/icon.cjs` (bufnița din artifact).
@@ -32,6 +32,8 @@ export NODE_PATH=~/.tyto-build/lucru/node_modules
 T=/tmp/tyto; copie() { rm -rf $T && mkdir -p $T/Sistem && cp ../Sistem/registru_apis.json ../Sistem/lexic.json ../Sistem/date.json $T/Sistem/; }
 copie; node test_tyto.cjs index.html $T
 copie; node test_neclar.cjs index.html $T
+node test_incercari.cjs
+node test_reluare.cjs
 copie; node test_lacat.cjs $T                                              # aplicația și tyto.py scriu deodată
 copie; ~/.tyto-build/app/node_modules/.bin/electron test_electron.cjs $T     # aplicația Electron propriu-zisă
 ```
@@ -39,6 +41,6 @@ Toate rândurile trebuie să înceapă cu „OK”. Testele scriu în copia `lex
 
 ## Capcane cunoscute
 - Fâșia de sus a ferestrei (36 px, `#drag`) mută fereastra, așa că nu pune în ea nimic de apăsat (bara `.chrome` e doar titlu).
-- `localStorage` ține doar lucruri mărunte (poziția în lot, ultima intrare); progresul stă în `Sistem/lexic.json`. Aplicația și `tyto.py` (comanda `rezultat`) scriu în el doar sub lacătul `lexic.json.lock`, ținut de la recitire până la scriere; fiecare are fișierul lui temporar (`lexic.json.app.tmp`, `lexic.json.py.tmp`). Un lacăt e părăsit dacă procesul lui nu mai trăiește sau dacă e mai vechi de 30 de secunde; cine așteaptă un lacăt ținut renunță după 10 secunde, fără să scrie. Regulile sunt aceleași în `fisiere.js` și în `tyto.py`: o schimbare la una se face și la cealaltă. Aplicația Mac are propriul `localStorage`, separat de cel al artifactului.
+- `localStorage` ține poziția în lot, ultima intrare și ordinea activităților pentru butonul „Continuă”. Progresul și runda în curs stau în `Sistem/lexic.json`. La fiecare pornire, prima încercare conține timpii până la prima întrebare și primul răspuns, plus traseul folosit. Aplicația și `tyto.py` (comanda `rezultat`) scriu în el doar sub lacătul `lexic.json.lock`, ținut de la recitire până la scriere; fiecare are fișierul lui temporar (`lexic.json.app.tmp`, `lexic.json.py.tmp`). Un lacăt e părăsit dacă procesul lui nu mai trăiește sau dacă e mai vechi de 30 de secunde; cine așteaptă un lacăt ținut renunță după 10 secunde, fără să scrie. Regulile sunt aceleași în `fisiere.js` și în `tyto.py`: o schimbare la una se face și la cealaltă. Aplicația Mac are propriul `localStorage`, separat de cel al artifactului.
 - Drumul implicit al folderului: `~/Desktop/Medicina/Cognito`.
 - Pagina are o politică de securitate (CSP) care oprește orice resursă din afară; un font sau o bibliotecă nouă se pune în aplicație, nu se ia de pe internet.

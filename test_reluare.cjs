@@ -90,7 +90,11 @@ async function deschide(root, html, storage = {}) {
     assert.deepEqual(ui.intrebare(), prima);
     assert.equal(ui.$("#fb").textContent, feedback);
     assert.deepEqual([...ui.w.document.querySelectorAll(".opt")].map(b => b.className), alese);
-    assert.equal((await incercari()).length, 1);
+    const primaIncercare = await incercari();
+    assert.equal(primaIncercare.length, 1);
+    assert.equal(primaIncercare[0].masurare.pornire, "continua");
+    assert.ok(primaIncercare[0].masurare.prima_intrebare_ms >= 0);
+    assert.ok(primaIncercare[0].masurare.primul_raspuns_ms >= primaIncercare[0].masurare.prima_intrebare_ms);
     console.log("OK după întreruperea dintre scrieri se refac verdictul, încercarea și poziția");
 
     ui.click("#next");
@@ -108,6 +112,8 @@ async function deschide(root, html, storage = {}) {
     const randuri = await incercari();
     assert.equal(randuri.length, total);
     assert.equal(new Set(randuri.map(x => x.id)).size, total);
+    assert.equal(randuri.filter(x => x.masurare).length, 2);
+    console.log("OK timpii apar doar la primul răspuns al fiecărei sesiuni");
     assert.equal((await lexic()).tyto_app?.runda, undefined);
     ui = await deschide(root, html);
     assert.equal(ui.$("#continuaActivitate").hidden, true);
@@ -134,5 +140,13 @@ async function deschide(root, html, storage = {}) {
     ui.w.close();
     console.log("OK Continuă reia ultimul lot sau ultima intrare din Dicționar");
     console.log("OK reluare la întrebarea următoare și închidere definitivă a rundei");
+    ui = await deschide(root, html);
+    ui.click("#goDict");
+    [...ui.w.document.querySelectorAll("#read [data-test]")].find(b => b.textContent.startsWith("Piese")).click();
+    ui.raspunde();
+    assert.equal(await ui.inchide(), true);
+    assert.equal((await incercari()).at(-1).masurare.pornire, "obisnuit");
+    ui.w.close();
+    console.log("OK măsurarea distinge traseul obișnuit de Continuă");
   } finally { await fs.rm(root, {recursive: true, force: true}); }
 })().catch(err => { console.error(err); process.exitCode = 1; });

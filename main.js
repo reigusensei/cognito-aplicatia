@@ -8,6 +8,7 @@ app.setName("Tyto");
 if (!app.requestSingleInstanceLock()) app.quit();
 
 let win = null;
+let pornitaLa = performance.timeOrigin;
 // dacă interfața nu răspunde deloc la închidere (blocată), după atâta timp întreabă procesul principal
 const FARA_RASPUNS_MS = 15000;
 
@@ -16,6 +17,7 @@ ipcMain.handle("fisiere:citeste", (_ev, radacina, nume) => raspuns(() => fisiere
 ipcMain.handle("fisiere:actualizeazaLexic", (_ev, radacina, schimbari) => raspuns(() => fisiere.actualizeazaLexic(radacina, schimbari)));
 
 function fereastra() {
+  pornitaLa ??= Date.now();
   const w = win = new BrowserWindow({
     width: 1200, height: 820, minWidth: 640, minHeight: 560,
     titleBarStyle: "hiddenInset", backgroundColor: "#0c0a11", title: "Tyto", show: false,
@@ -54,7 +56,8 @@ function fereastra() {
     }, FARA_RASPUNS_MS);
   });
   w.on("closed", () => { clearTimeout(timer); ipcMain.removeListener("inchidere:raspuns", laRaspuns); if (win === w) win = null; });
-  w.loadFile(path.join(__dirname, "index.html"));
+  w.loadFile(path.join(__dirname, "index.html"), {query: {pornitaLa: String(pornitaLa)}});
+  pornitaLa = null;
 }
 
 app.on("second-instance", () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
