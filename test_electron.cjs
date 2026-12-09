@@ -37,7 +37,9 @@ async function fereastraNoua(prima) {
   if (!prima) app.emit("activate");
   let win = null;
   for (let i = 0; i < 100 && !win; i++) { win = BrowserWindow.getAllWindows()[0]; if (!win) await sleep(50); }
-  const js = code => win.webContents.executeJavaScript(code, true);
+  // o fereastră închisă nu mai răspunde: fără limită, proba ar aștepta până la cele 120 s
+  const js = code => Promise.race([win.webContents.executeJavaScript(code, true),
+    sleep(10000).then(() => { throw new Error("pagina n-a răspuns în 10 s la: " + code.slice(0, 80)); })]);
   for (let i = 0; i < 200; i++) { try { if (await js(`!document.querySelector("#start").hidden`)) break; } catch (e) {} await sleep(50); }
   let inchisa = false; win.on("closed", () => { inchisa = true; });
   return {win, js, inchisa: () => inchisa};
@@ -48,7 +50,22 @@ async function pornesteTestul(js) {
   await js(`[...document.querySelectorAll("#read .tline [data-test]")].find(b => b.textContent.startsWith("Piese")).click()`); await sleep(200);
   return js(`(document.querySelector(".prompt") || {}).textContent || ""`);
 }
-const raspunde = js => js(`(() => { const o = document.querySelector(".opt"); if (o) o.click(); else { document.querySelector("#in").value = "x"; document.querySelector("#ok").click(); } })()`);
+// Runda în curs se reia la aceeași întrebare, cu verdictul afișat dacă se răspunsese: atunci „Continuă” duce la următoarea.
+async function raspunde(js) {
+  for (let i = 0; i < 5; i++) {
+    const r = await js(`(() => {
+      const o = document.querySelector(".opt:not(:disabled)"), inp = document.querySelector("#in"), okb = document.querySelector("#ok");
+      if (o) { o.click(); return "raspuns"; }
+      if (inp && okb) { inp.value = "x"; okb.click(); return "raspuns"; }
+      const n = document.querySelector("#next"); if (n) { n.click(); return "continua"; }
+      return "nimic";
+    })()`);
+    if (r === "raspuns") return;
+    if (r === "nimic") break;
+    await sleep(200);
+  }
+  throw new Error("nu găsesc o întrebare la care să răspund");
+}
 const fereastraInchidere = js => js(`(() => { const d = document.querySelector("#closing"); return d.hidden ? null : {msg: document.querySelector("#closingMsg").textContent, sus: Math.min(...[...d.querySelectorAll("button")].map(b => b.getBoundingClientRect().top)), activ: !document.querySelector("#closeRetry").disabled}; })()`);
 async function asteapta(cond, ms) { const t0 = Date.now(); while (Date.now() - t0 < ms) { const v = await cond(); if (v) return v; await sleep(50); } return null; }
 
@@ -142,4 +159,8 @@ app.whenReady().then(async () => {
   clearTimeout(timer);
   console.log(results.join("\n"));
   app.exit(results.some(r => r.startsWith("FAIL")) ? 1 : 0);
+}).catch(e => {
+  // o probă care se oprește spune unde, în loc să aștepte limita de 120 s
+  clearTimeout(timer); deblocheaza(); fs.rmSync(LACAT, {force: true});
+  console.log(results.join("\n")); console.log("FAIL proba s-a oprit: " + (e && e.message || e)); app.exit(1);
 });
