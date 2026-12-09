@@ -26,7 +26,7 @@ async function deschide(stari) {
       w.CSS = {escape: s => String(s).replace(/["\\]/g, "\\$&")};
       w.Element.prototype.scrollIntoView = function () {};
       w.scrollTo = () => {};
-      w.tytoFisiere = {citeste: (r, n) => fisiere.citeste(map(r), n), scrie: (r, n, t) => fisiere.scrie(map(r), n, t)};
+      w.tytoFisiere = {citeste: (r, n) => fisiere.citeste(map(r), n), actualizeazaLexic: (r, m) => fisiere.actualizeazaLexic(map(r), m)};
     }});
   const w = dom.window, d = w.document;
   for (let i = 0; i < 100 && d.querySelector("#start").hidden; i++) await sleep(50);

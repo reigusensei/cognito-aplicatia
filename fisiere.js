@@ -1,5 +1,5 @@
 // Tyto: tot accesul la fișiere, într-un singur loc.
-// Interfața (index.html) vede doar `window.tytoFisiere` (citeste, scrie, laInchidere), dat de preload.js;
+// Interfața (index.html) vede doar `window.tytoFisiere` (citeste, actualizeazaLexic, laInchidere, inchide), dat de preload.js;
 // pe Mac, citirea și scrierea propriu-zise se fac aici, în procesul principal Electron.
 // O mutare pe altă platformă (de exemplu pe tabletă) înlocuiește doar acest fișier și preload.js.
 "use strict";
@@ -24,12 +24,75 @@ async function citeste(radacina, nume) {
   return fs.readFile(cale(radacina, nume, CITIRE), "utf8");
 }
 
-// Scrierea întreagă, prin fișierul temporar de lângă el (ca până acum), ca o întrerupere să nu lase fișierul pe jumătate.
-// Combinarea cu ce a scris tyto.py între timp (citire din nou, doar cheile schimbate) o face interfața, chiar înainte.
-async function scrie(radacina, nume, text) {
-  const c = cale(radacina, nume, SCRIERE), tmp = c + ".tmp";
-  await fs.writeFile(tmp, String(text), "utf8");
-  await fs.rename(tmp, c);
+// ----------------------------------------------------------------------- lacătul comun cu tyto.py
+// `lexic.json.lock`, creat exclusiv, ținut pe toată recitirea, îmbinarea și scrierea. Aceleași reguli ca în Sistem/tyto.py:
+// conținutul spune cine îl ține ({pid, host, cine, moment}); un lacăt e părăsit dacă procesul lui nu mai trăiește
+// (pe același calculator) sau dacă e mai vechi de LACAT_VECHI_MS; cel părăsit se scoate prin redenumire, ca doi
+// care îl găsesc deodată să nu scoată unul lacătul nou al celuilalt.
+const LACAT_VECHI_MS = 30000;
+const LACAT_ASTEPTARE_MS = 10000;
+const pauza = ms => new Promise(r => setTimeout(r, ms));
+
+function traieste(pid) {
+  try { process.kill(pid, 0); return true; } catch (e) { return e.code === "EPERM"; }
 }
 
-module.exports = {citeste, scrie};
+// conținutul lacătului, dacă e părăsit; null dacă e încă ținut (sau a dispărut între timp)
+async function parasit(lacat) {
+  let st, text;
+  try { st = await fs.stat(lacat); text = await fs.readFile(lacat, "utf8"); } catch (e) { if (e.code === "ENOENT") return null; throw e; }
+  let info = {}; try { info = JSON.parse(text); } catch (e) {}
+  const mort = info.host === os.hostname() && Number.isInteger(info.pid) && !traieste(info.pid);
+  return mort || Date.now() - st.mtimeMs > LACAT_VECHI_MS ? text : null;
+}
+
+async function scoateParasit(lacat, text) {
+  const mutat = `${lacat}.parasit-${process.pid}-${Math.random().toString(36).slice(2)}`;
+  try { await fs.rename(lacat, mutat); } catch (e) { if (e.code === "ENOENT") return; throw e; }
+  // dacă între timp altcineva a pus un lacăt nou și pe acela l-am mutat, îl pun la loc
+  if ((await fs.readFile(mutat, "utf8").catch(() => text)) !== text) await fs.link(mutat, lacat).catch(() => {});
+  await fs.unlink(mutat).catch(() => {});
+}
+
+async function iaLacat(lacat) {
+  const text = JSON.stringify({pid: process.pid, host: os.hostname(), cine: "aplicatia Tyto", moment: new Date().toISOString()});
+  const t0 = Date.now();
+  for (;;) {
+    try { await fs.writeFile(lacat, text, {flag: "wx"}); return text; } catch (e) { if (e.code !== "EEXIST") throw e; }
+    const vechi = await parasit(lacat);
+    if (vechi !== null) { await scoateParasit(lacat, vechi); continue; }
+    if (Date.now() - t0 > LACAT_ASTEPTARE_MS) {
+      const cine = await fs.readFile(lacat, "utf8").then(t => { try { const i = JSON.parse(t); return `${i.cine || "alt proces"}, pid ${i.pid}`; } catch (e) { return "alt proces"; } }, () => "alt proces");
+      throw new Error(`lexic.json e ocupat de ${cine} de peste ${LACAT_ASTEPTARE_MS / 1000} secunde`);
+    }
+    await pauza(40 + Math.random() * 40);
+  }
+}
+
+async function lasaLacat(lacat, text) {
+  // doar lacătul nostru: dacă a fost scos ca părăsit și altcineva l-a luat, rămâne al lui
+  if (await fs.readFile(lacat, "utf8").catch(() => null) === text) await fs.unlink(lacat).catch(() => {});
+}
+
+// Salvarea progresului: sub lacăt, recitește lexic.json, pune peste el doar ce s-a schimbat în aplicație
+// (m.elemente: cheile schimbate; m.loturi_inchise: cheia → momentul sau null = redeschis; m.istoric: rândurile noi)
+// și îl scrie prin fișierul temporar al aplicației. Întoarce fișierul îmbinat, ca aplicația să vadă și ce a scris tyto.py.
+async function actualizeazaLexic(radacina, m) {
+  const c = cale(radacina, "lexic.json", SCRIERE), lacat = c + ".lock", tmp = c + ".app.tmp";
+  const al = await iaLacat(lacat);
+  try {
+    let cur;
+    try { const t = await fs.readFile(c, "utf8"); cur = String(t).trim() ? JSON.parse(t) : {}; } catch (e) { if (e.code !== "ENOENT") throw e; cur = {}; }
+    cur.elemente = cur.elemente || {}; cur.istoric = cur.istoric || []; cur.loturi_inchise = cur.loturi_inchise || {};
+    for (const [k, v] of Object.entries(m.elemente || {})) if (v) cur.elemente[k] = v;
+    for (const [k, v] of Object.entries(m.loturi_inchise || {})) { if (v) cur.loturi_inchise[k] = v; else delete cur.loturi_inchise[k]; }
+    cur.istoric = cur.istoric.concat(m.istoric || []);
+    await fs.writeFile(tmp, JSON.stringify(cur, null, 1), "utf8");
+    await fs.rename(tmp, c);
+    return cur;
+  } finally {
+    await lasaLacat(lacat, al);
+  }
+}
+
+module.exports = {citeste, actualizeazaLexic, LACAT_VECHI_MS, LACAT_ASTEPTARE_MS};

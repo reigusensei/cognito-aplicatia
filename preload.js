@@ -4,17 +4,20 @@ const {contextBridge, ipcRenderer} = require("electron");
 async function apel(canal, ...args) {
   const r = await ipcRenderer.invoke(canal, ...args);
   if (r && r.eroare) { const e = new Error(r.eroare); e.code = r.cod; throw e; }
-  return r ? r.text : undefined;
+  return r ? r.rezultat : undefined;
 }
 
 contextBridge.exposeInMainWorld("tytoFisiere", {
   citeste: (radacina, nume) => apel("fisiere:citeste", radacina, nume),
-  scrie: (radacina, nume, text) => apel("fisiere:scrie", radacina, nume, text),
-  // la închiderea ferestrei: interfața termină scrierea în curs, apoi fereastra se închide
+  actualizeazaLexic: (radacina, schimbari) => apel("fisiere:actualizeazaLexic", radacina, schimbari),
+  // la închiderea ferestrei: fn() întoarce true doar după o salvare reușită; altfel fereastra rămâne deschisă
   laInchidere: fn => {
     ipcRenderer.on("inchidere", async () => {
-      try { await fn(); } catch (e) {}
-      ipcRenderer.send("inchidere:gata");
+      let ok = false;
+      try { ok = (await fn()) === true; } catch (e) {}
+      ipcRenderer.send("inchidere:raspuns", ok);
     });
   },
+  // „Închide oricum” sau salvarea reușită după „Încearcă din nou”
+  inchide: () => ipcRenderer.send("inchidere:raspuns", true),
 });

@@ -292,8 +292,20 @@ main.tm{width:100%;max-width:800px;margin:0 auto;padding:clamp(24px,6vh,64px) 20
 #pop{position:fixed;z-index:30;max-width:380px;background:rgba(23,18,31,.98);border:1px solid var(--line2);border-radius:14px;padding:12px 16px;box-shadow:0 18px 40px rgba(0,0,0,.45);font-size:15px}
 #pop p{margin:4px 0}
 #pop b{font:600 21px/1.2 var(--serif)}
+#closing{position:fixed;inset:0;z-index:900;display:grid;place-items:center;background:rgba(6,4,10,.72);padding:20px}
+#closing .cbox{max-width:480px;background:var(--card);border:1px solid var(--line2);border-radius:18px;padding:22px 24px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+#closing h2{font:600 28px/1.15 var(--serif);margin:0 0 10px}
+#closing p{color:var(--mute);margin:0 0 18px}
+#closing .cact{display:flex;justify-content:flex-end;gap:10px}
 </style>
 <aside id="drawer" hidden aria-label="Intrarea din dicționar"></aside>
+<div id="closing" hidden role="alertdialog" aria-modal="true" aria-labelledby="closingT" aria-describedby="closingMsg">
+  <div class="cbox">
+    <h2 id="closingT">Progresul nu e salvat</h2>
+    <p id="closingMsg"></p>
+    <div class="cact"><button id="closeAnyway">Închide oricum</button><button id="closeRetry" class="pri">Încearcă din nou</button></div>
+  </div>
+</div>
 <div id="pop" hidden></div>
 
 <script type="module">
@@ -357,26 +369,50 @@ const dirty = new Set(); let hist = []; const lotDirty = new Map();
 const ver = new Map(); let vseq = 0;
 function markDirty(k) { dirty.add(k); ver.set(k, ++vseq); }
 function markSaved(txt, bad) { ["#saved", "#saved0"].forEach(s => { const x = $(s); if (x) { x.textContent = txt; x.style.color = bad ? "var(--bad)" : ""; } }); }
+let saveErr = "";   // ultima eroare de salvare; goală după o salvare reușită
+const nesalvat = () => !!(dirty.size || hist.length || lotDirty.size);
 function persist() {
   chain = chain.then(async () => {
-    if (!dirty.size && !hist.length && !lotDirty.size) return;
-    // se citește din nou fișierul și se scriu doar cheile schimbate aici: tyto.py poate scrie între timp în același fișier
-    const cur = await readJSON("Sistem/lexic.json", {elemente: {}, istoric: []});
-    cur.elemente = cur.elemente || {}; cur.istoric = cur.istoric || []; cur.loturi_inchise = cur.loturi_inchise || {};
-    for (const k of dirty) { if (LEX.elemente[k]) cur.elemente[k] = LEX.elemente[k]; }
-    for (const [k, v] of lotDirty) { if (v) cur.loturi_inchise[k] = v; else delete cur.loturi_inchise[k]; }
-    cur.istoric = cur.istoric.concat(hist);
+    if (!nesalvat()) return;
+    // doar ce s-a schimbat aici; modulul de fișiere recitește lexic.json sub lacătul comun cu tyto.py și le pune peste el
+    const schimbari = JSON.parse(JSON.stringify({
+      elemente: Object.fromEntries([...dirty].filter(k => LEX.elemente[k]).map(k => [k, LEX.elemente[k]])),
+      loturi_inchise: Object.fromEntries(lotDirty), istoric: hist}));
     const nd = new Map([...dirty].map(k => [k, ver.get(k)])), nh = hist.length, nl = new Map(lotDirty);
-    await F.scrie(ROOT, "lexic.json", JSON.stringify(cur, null, 1));
+    const cur = await F.actualizeazaLexic(ROOT, schimbari);
+    cur.elemente = cur.elemente || {}; cur.loturi_inchise = cur.loturi_inchise || {};
     nd.forEach((v, k) => { if (ver.get(k) === v) dirty.delete(k); }); hist = hist.slice(nh); nl.forEach((v, k) => { if (lotDirty.get(k) === v) lotDirty.delete(k); });
     // ce a scris chatul între timp intră și în memoria aplicației
     for (const [k, v] of Object.entries(cur.elemente)) if (!dirty.has(k)) LEX.elemente[k] = v;
     LEX.loturi_inchise = Object.assign({}, cur.loturi_inchise);
     for (const [k, v] of lotDirty) { if (v) LEX.loturi_inchise[k] = v; else delete LEX.loturi_inchise[k]; }
-    markSaved("salvat");
-  }).catch(err => { markSaved("nesalvat: " + (err && err.message || err), true); });
+    saveErr = ""; markSaved("salvat");
+  }).catch(err => { saveErr = String(err && err.message || err); markSaved("nesalvat: " + saveErr, true); });
   return chain;
 }
+
+// ======================================================================= închiderea ferestrei
+// fereastra se închide doar după o salvare reușită; altfel rămâne deschisă, cu eroarea, „Încearcă din nou” și „Închide oricum”
+const INCHIDERE_ASTEPTARE_MS = 5000;
+async function salvatInainteDeInchidere() {
+  const r = await Promise.race([persist().then(() => "gata"), new Promise(ok => setTimeout(() => ok("intarzie"), INCHIDERE_ASTEPTARE_MS))]);
+  if (r === "gata" && !nesalvat()) return true;
+  arataInchiderea(r === "intarzie"
+    ? `Salvarea în lexic.json întârzie (peste ${INCHIDERE_ASTEPTARE_MS / 1000} secunde).` + (saveErr ? " Ultima eroare: " + saveErr : "")
+    : "Salvarea în lexic.json n-a reușit: " + (saveErr || "eroare necunoscută") + ".");
+  return false;
+}
+function arataInchiderea(msg) {
+  const d = $("#closing");
+  $("#closingMsg").textContent = msg + " Răspunsurile date de la ultima salvare reușită nu sunt încă în fișier.";
+  $("#closeRetry").disabled = false; $("#closeRetry").textContent = "Încearcă din nou";
+  d.hidden = false; $("#closeRetry").focus();
+}
+$("#closeRetry").onclick = async () => {
+  $("#closeRetry").disabled = true; $("#closeRetry").textContent = "Se salvează…";
+  if (await salvatInainteDeInchidere()) { $("#closing").hidden = true; F.inchide(); }
+};
+$("#closeAnyway").onclick = () => { $("#closing").hidden = true; F.inchide(); };
 
 // ======================================================================= registrul: indexurile
 const partKey = p => norm(p).replace(/[^a-z-]/g, "");
@@ -1427,7 +1463,7 @@ window.addEventListener("focus", async () => { // ce a scris chatul (tyto.py) î
   F = globalThis.tytoFisiere || null;
   if (!F) { $("#nodesk").hidden = false; return; }
   // la închiderea ferestrei, ultimul răspuns se scrie înainte ca fereastra să dispară
-  if (F.laInchidere) F.laInchidere(() => persist());
+  if (F.laInchidere) F.laInchidere(salvatInainteDeInchidere);
   if ($("#root").value) open(); else $("#setup").hidden = false;
 })();
 }
