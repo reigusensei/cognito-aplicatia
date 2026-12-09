@@ -70,6 +70,15 @@ async function concurenta(scrie, runde, paralel) {
   ok("cheile care erau deja în lexic.json rămân neschimbate", Object.entries(vechi.elemente).every(([k, v]) => JSON.stringify(lex1.elemente[k]) === JSON.stringify(v)) && lex1.istoric.length === vechi.istoric.length + r.app.length + r.py.length);
   ok("după scrieri nu rămâne niciun lacăt sau fișier temporar", !straini().length, straini().join(", "));
 
+  // Același item: semnalarea dintr-o interfață veche păstrează răspunsul salvat între timp.
+  const item = "app:acelasi-item";
+  await fisiere.actualizeazaLexic(ROOT, {elemente: {[item]: {treapta: 2, ultima: "veche", greseli_t3: 4}}});
+  await fisiere.actualizeazaLexic(ROOT, {elemente: {[item]: {treapta: 3, ultima: "noua"}}, greseli_t3: {[item]: 1}});
+  await fisiere.actualizeazaLexic(ROOT, {elemente: {[item]: {glosa_neclara: "semnalat"}}, greseli_t3: {[item]: 2}});
+  const acelasi = citeste().elemente[item];
+  ok("același item: Neclar păstrează treapta și data noi", acelasi.treapta === 3 && acelasi.ultima === "noua" && acelasi.glosa_neclara === "semnalat");
+  ok("același item: incrementele se adună la valoarea de pe disc", acelasi.greseli_t3 === 7);
+
   // 2. proba de control: fără lacăt (scrierea veche), aceleași scrieri pierd date
   reface();
   r = await concurenta(faraLacat, 16, 2);
@@ -112,4 +121,5 @@ async function concurenta(scrie, runde, paralel) {
   reface();
   ok("niciun fișier străin rămas lângă lexic.json", !straini().length, straini().join(", "));
   console.log(results.join("\n"));
+  if (results.some(r => r.startsWith("FAIL"))) process.exitCode = 1;
 })().catch(e => { console.log(results.join("\n")); console.log("EXCEPȚIE:", e && e.stack); process.exit(1); });

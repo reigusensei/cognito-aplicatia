@@ -84,7 +84,16 @@ async function actualizeazaLexic(radacina, m) {
     let cur;
     try { const t = await fs.readFile(c, "utf8"); cur = String(t).trim() ? JSON.parse(t) : {}; } catch (e) { if (e.code !== "ENOENT") throw e; cur = {}; }
     cur.elemente = cur.elemente || {}; cur.istoric = cur.istoric || []; cur.loturi_inchise = cur.loturi_inchise || {};
-    for (const [k, v] of Object.entries(m.elemente || {})) if (v) cur.elemente[k] = v;
+    for (const [k, fields] of Object.entries(m.elemente || {})) {
+      if (fields) {
+        const initial = m.etichete?.[k] ? {element: m.etichete[k]} : {};
+        cur.elemente[k] = {...initial, ...cur.elemente[k], ...fields};
+      }
+    }
+    for (const [k, delta] of Object.entries(m.greseli_t3 || {})) {
+      const item = cur.elemente[k] ||= {};
+      item.greseli_t3 = (item.greseli_t3 || 0) + delta;
+    }
     for (const [k, v] of Object.entries(m.loturi_inchise || {})) { if (v) cur.loturi_inchise[k] = v; else delete cur.loturi_inchise[k]; }
     cur.istoric = cur.istoric.concat(m.istoric || []);
     await fs.writeFile(tmp, JSON.stringify(cur, null, 1), "utf8");

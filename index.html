@@ -364,29 +364,37 @@ async function readJSON(rel, empty) {
   catch (e) { if (String(e && e.message).startsWith("ENOENT") && empty !== undefined) return empty; throw e; }
 }
 let chain = Promise.resolve();
-const dirty = new Set(); let hist = []; const lotDirty = new Map();
-// fiecare schimbare a unei chei primește un număr: o cheie schimbată din nou în timpul scrierii rămâne de scris
-const ver = new Map(); let vseq = 0;
-function markDirty(k) { dirty.add(k); ver.set(k, ++vseq); }
+const pending = [];
+let vseq = 0;
+function aplicaModificarea(lex, m) {
+  for (const [k, fields] of Object.entries(m.elemente || {})) {
+    lex.elemente[k] = Object.assign(m.etichete?.[k] ? {element: m.etichete[k]} : {}, lex.elemente[k], fields);
+  }
+  for (const [k, delta] of Object.entries(m.greseli_t3 || {})) {
+    const item = lex.elemente[k] ||= {};
+    item.greseli_t3 = (item.greseli_t3 || 0) + delta;
+  }
+  for (const [k, v] of Object.entries(m.loturi_inchise || {})) {
+    if (v) lex.loturi_inchise[k] = v; else delete lex.loturi_inchise[k];
+  }
+}
+function modificaLexicul(m) {
+  aplicaModificarea(LEX, m);
+  pending.push(m);
+  ++vseq;
+}
 function markSaved(txt, bad) { ["#saved", "#saved0"].forEach(s => { const x = $(s); if (x) { x.textContent = txt; x.style.color = bad ? "var(--bad)" : ""; } }); }
-let saveErr = "";   // ultima eroare de salvare; goală după o salvare reușită
-const nesalvat = () => !!(dirty.size || hist.length || lotDirty.size);
+let saveErr = "";
+const nesalvat = () => pending.length > 0;
 function persist() {
   chain = chain.then(async () => {
-    if (!nesalvat()) return;
-    // doar ce s-a schimbat aici; modulul de fișiere recitește lexic.json sub lacătul comun cu tyto.py și le pune peste el
-    const schimbari = JSON.parse(JSON.stringify({
-      elemente: Object.fromEntries([...dirty].filter(k => LEX.elemente[k]).map(k => [k, LEX.elemente[k]])),
-      loturi_inchise: Object.fromEntries(lotDirty), istoric: hist}));
-    const nd = new Map([...dirty].map(k => [k, ver.get(k)])), nh = hist.length, nl = new Map(lotDirty);
-    const cur = await F.actualizeazaLexic(ROOT, schimbari);
-    cur.elemente = cur.elemente || {}; cur.loturi_inchise = cur.loturi_inchise || {};
-    nd.forEach((v, k) => { if (ver.get(k) === v) dirty.delete(k); }); hist = hist.slice(nh); nl.forEach((v, k) => { if (lotDirty.get(k) === v) lotDirty.delete(k); });
-    // ce a scris chatul între timp intră și în memoria aplicației
-    for (const [k, v] of Object.entries(cur.elemente)) if (!dirty.has(k)) LEX.elemente[k] = v;
-    LEX.loturi_inchise = Object.assign({}, cur.loturi_inchise);
-    for (const [k, v] of lotDirty) { if (v) LEX.loturi_inchise[k] = v; else delete LEX.loturi_inchise[k]; }
-    saveErr = ""; markSaved("salvat");
+    while (pending.length) {
+      const cur = await F.actualizeazaLexic(ROOT, pending[0]);
+      pending.shift();
+      LEX = {elemente: cur.elemente || {}, istoric: [], loturi_inchise: cur.loturi_inchise || {}};
+      for (const m of pending) aplicaModificarea(LEX, m);
+      saveErr = ""; markSaved("salvat");
+    }
   }).catch(err => { saveErr = String(err && err.message || err); markSaved("nesalvat: " + saveErr, true); });
   return chain;
 }
@@ -624,14 +632,14 @@ function checkAutoClose() {
     if (st[k] !== "deschis") return;
     const req = lotRequired(k);
     if (req && req.size && [...req].every(x => stapanit(x) || exclus(x.replace(/^fl:/, "")))) {
-      const t = localISO(); LEX.loturi_inchise = LEX.loturi_inchise || {}; LEX.loturi_inchise[k] = t; lotDirty.set(k, t); ++vseq; inchise.push(k);
+      modificaLexicul({loturi_inchise: {[k]: localISO()}}); inchise.push(k);
     }
   });
   if (inchise.length) persist();
   return inchise;
 }
-function closeLot(k) { const t = localISO(); LEX.loturi_inchise = LEX.loturi_inchise || {}; LEX.loturi_inchise[k] = t; lotDirty.set(k, t); ++vseq; persist(); }
-function reopenLot(k) { if (LEX.loturi_inchise) delete LEX.loturi_inchise[k]; lotDirty.set(k, null); ++vseq; persist(); }
+function closeLot(k) { modificaLexicul({loturi_inchise: {[k]: localISO()}}); persist(); }
+function reopenLot(k) { modificaLexicul({loturi_inchise: {[k]: null}}); persist(); }
 
 // ======================================================================= întinderea și itemii
 // scope: {k:"lot", lot} | {k:"tot", m?} | {k:"clasa", c, m?} | {k:"cat", c, m?} | {k:"parti", sub?, m?} | {k:"fara", m?}
@@ -868,12 +876,12 @@ function gradeDate(d, raw) {
   return {ok: false};
 }
 function apply(key, label, t, ok, fara2) {
-  const s = Object.assign({element: label, treapta: 1, stapanit: null, greseli_t3: 0}, stateOf(key) || {});
-  if (s.treapta == null) s.treapta = 1;
   const now = localISO();
-  if (ok) { if (t === 3) { s.treapta = 3; s.stapanit = now; } else { s.treapta = fara2 && t === 1 ? 3 : t + 1; s.stapanit = null; } }
-  else { s.treapta = fara2 && t === 3 ? 1 : Math.max(1, t - 1); s.stapanit = null; if (t === 3) s.greseli_t3 = (s.greseli_t3 || 0) + 1; }
-  s.ultima = now; LEX.elemente[key] = s; markDirty(key);
+  const treapta = ok ? (t === 3 || (fara2 && t === 1) ? 3 : t + 1) : (fara2 && t === 3 ? 1 : Math.max(1, t - 1));
+  modificaLexicul({
+    elemente: {[key]: {element: label, treapta, stapanit: ok && t === 3 ? now : null, ultima: now}},
+    ...(!ok && t === 3 ? {greseli_t3: {[key]: 1}} : {}),
+  });
 }
 const itemLabel = x => x.kind === "data" ? x.d.intrebare : x.kind === "fl" ? x.abbr : x.kind === "def" ? dn(x.e) : x.e.element;
 
@@ -1005,8 +1013,8 @@ function renderFeedback() {
   if (deVazut) $("#vezi").onclick = () => openDrawer(deVazut);
   const exKey = x.kind === "data" ? x.key : e.id;
   const marcheaza = (camp, btn, text, extra) => {
-    LEX.elemente[exKey] = Object.assign({element: itemLabel(x)}, stateOf(exKey) || {}, {[camp]: localISO()}, extra || {});
-    markDirty(exKey); persist(); btn.textContent = text; btn.disabled = true; $("#next").focus();
+    modificaLexicul({elemente: {[exKey]: {[camp]: localISO(), ...extra}}, etichete: {[exKey]: itemLabel(x)}});
+    persist(); btn.textContent = text; btn.disabled = true; $("#next").focus();
   };
   $("#neclar").onclick = () => {
     if ($("#motivf")) return;
@@ -1015,7 +1023,7 @@ function renderFeedback() {
     marcheaza("glosa_neclara", $("#neclar"), "Semnalat ✓", {raspuns_neclar: scris, verdict_neclar: res.ok ? (res.typo ? "corect, cu greșeală de tastare" : "corect") : "greșit", treapta_neclar: x.t, motiv_neclar: null, neclar_rezolvat: null});
     $("#act").insertAdjacentHTML("afterend", `<form id="motivf" class="motiv"><input type="text" id="motiv" autocomplete="off" spellcheck="false" placeholder="De ce? (opțional; Enter pentru a-l adăuga)" aria-label="Motivul"><button class="pri">Adaugă motivul</button></form>`);
     const f = $("#motivf"), inp = $("#motiv"); inp.focus();
-    f.onsubmit = ev => { ev.preventDefault(); const m = inp.value.trim(); if (m) { LEX.elemente[exKey] = Object.assign({}, stateOf(exKey) || {}, {motiv_neclar: m}); markDirty(exKey); persist(); } f.innerHTML = `<p class="small">Semnalat${m ? ": „" + esc(m) + "”" : ""}</p>`; $("#next").focus(); };
+    f.onsubmit = ev => { ev.preventDefault(); const m = inp.value.trim(); if (m) { modificaLexicul({elemente: {[exKey]: {motiv_neclar: m}}}); persist(); } f.innerHTML = `<p class="small">Semnalat${m ? ": „" + esc(m) + "”" : ""}</p>`; $("#next").focus(); };
   };
   $("#nuvoc").onclick = () => { marcheaza("exclus", $("#nuvoc"), "Scos din test ✓"); renderProgress(); };
   $("#next").focus();
@@ -1024,12 +1032,12 @@ function next() { if (!R || !R.answered) return; R.i++; R.answered = false; if (
 function endRound() {
   lastWrong = R.wrong.map(x => x.key);
   const lex = T.mod === "piese" || T.mod === "definitii", m = T.scope.k === "lot" ? (LOTS[T.scope.lot] || {}).materie : (T.scope.m || "");
-  hist.push(Object.assign({moment: localISO(), cheie: "aplicatie-" + SESSION + "-r" + roundNo}, lex ? {mod_lexic: T.mod} : {mod: T.mod},
+  modificaLexicul({istoric: [Object.assign({moment: localISO(), cheie: "aplicatie-" + SESSION + "-r" + roundNo}, lex ? {mod_lexic: T.mod} : {mod: T.mod},
     {materie: m || "", intindere: scopeLabel(T.scope), random: T.scope.k === "tot" && !T.scope.m, sursa: "aplicatie", reluare: R.reluare,
       t3_total: R.t3, t3_corecte: R.t3ok, t3_gresiti: R.t3bad,
       greseli: R.wrong.map(x => ({element: itemLabel(x), treapta: x.t, tip: x.opts ? "alegere" : x.t === 2 ? "completare" : "scriere",
         raspuns: x.res.chosen ? optText(x, x.res.chosen) : (x.raw || "(nu știu)")})),
-      acceptate_cu_greseala_de_tastare: R.tipo}));
+      acceptate_cu_greseala_de_tastare: R.tipo})]});
   const inchise = checkAutoClose();
   persist();
   const list = R.wrong.map(x => `<li><b>${esc(itemLabel(x))}</b>: ${esc(correctText(x) === itemLabel(x) ? (x.kind === "fl" ? x.e.forma_lunga : x.kind === "data" ? x.d.raspuns : x.e.glosa) : correctText(x))}</li>`).join("");
@@ -1448,11 +1456,11 @@ async function open() {
 $("#load").onclick = open;
 $("#root").addEventListener("keydown", ev => { if (ev.key === "Enter") open(); });
 window.addEventListener("focus", async () => { // ce a scris chatul (tyto.py) între timp: harta lexicului se citește din nou
-  if (!F || !REG.length || dirty.size || lotDirty.size) return;
+  if (!F || !REG.length || nesalvat()) return;
   const v0 = vseq;
   try {
     const lex = await readJSON("Sistem/lexic.json", {elemente: {}});
-    if (vseq !== v0 || dirty.size || lotDirty.size) return;   // un răspuns dat în timpul citirii are prioritate
+    if (vseq !== v0 || nesalvat()) return;   // un răspuns dat în timpul citirii are prioritate
     Object.assign(LEX.elemente, lex.elemente || {}); LEX.loturi_inchise = Object.assign({}, lex.loturi_inchise || {});
     if (!$("#start").hidden) showStart(true);
   } catch (e) {}
