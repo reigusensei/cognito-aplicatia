@@ -69,7 +69,7 @@ async function deschide(root, html, storage = {}) {
     ui.w.close();
 
     ui = await deschide(root, html);
-    ui.click("#continuaTest");
+    ui.click("#continua");
     assert.deepEqual(ui.intrebare(), prima);
     assert.equal(ui.$("#fb").textContent, "");
     console.log("OK reluare înainte de răspuns, cu aceleași variante în aceeași ordine");
@@ -86,7 +86,7 @@ async function deschide(root, html, storage = {}) {
     } finally { fs.rename = rename; ui.w.close(); }
 
     ui = await deschide(root, html);
-    ui.click("#continuaTest");
+    ui.click("#continua");
     assert.deepEqual(ui.intrebare(), prima);
     assert.equal(ui.$("#fb").textContent, feedback);
     assert.deepEqual([...ui.w.document.querySelectorAll(".opt")].map(b => b.className), alese);
@@ -98,7 +98,7 @@ async function deschide(root, html, storage = {}) {
     assert.equal(await ui.inchide(), true);
     ui.w.close();
     ui = await deschide(root, html);
-    ui.click("#continuaTest");
+    ui.click("#continua");
     assert.deepEqual(ui.intrebare(), aDoua);
     while (!ui.$("#again")) { ui.raspunde(); ui.click("#next"); }
     const total = Number(prima[1].match(/\/\s*(\d+)/)[1]);
@@ -110,8 +110,29 @@ async function deschide(root, html, storage = {}) {
     assert.equal(new Set(randuri.map(x => x.id)).size, total);
     assert.equal((await lexic()).tyto_app?.runda, undefined);
     ui = await deschide(root, html);
-    assert.equal(ui.$("#continuaTest").hidden, true);
+    assert.equal(ui.$("#continuaActivitate").hidden, true);
+    const butonLot = ui.$("[data-read]");
+    const lot = butonLot.dataset.read;
+    butonLot.click();
+    assert.equal(await ui.inchide(), true);
+    let storage = ui.storage();
     ui.w.close();
+    ui = await deschide(root, html, storage);
+    assert.match(ui.$("#continuaCe").textContent, /^Lectură/);
+    ui.click("#continua");
+    assert.equal(ui.$("#lotv").hidden, false);
+    assert.equal(ui.$("#lwhere").textContent.includes(lot.split("#")[0]), true);
+    ui.click("#lDict");
+    ui.$("#dl [data-sel]").click();
+    const id = ui.$("#det article").dataset.id;
+    storage = ui.storage();
+    ui.w.close();
+    ui = await deschide(root, html, storage);
+    assert.match(ui.$("#continuaCe").textContent, /^Dicționar/);
+    ui.click("#continua");
+    assert.equal(ui.$("#det article").dataset.id, id);
+    ui.w.close();
+    console.log("OK Continuă reia ultimul lot sau ultima intrare din Dicționar");
     console.log("OK reluare la întrebarea următoare și închidere definitivă a rundei");
   } finally { await fs.rm(root, {recursive: true, force: true}); }
 })().catch(err => { console.error(err); process.exitCode = 1; });

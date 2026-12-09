@@ -129,7 +129,10 @@ select{min-height:38px;border-radius:10px;border:1px solid var(--line2);backgrou
     <div class="skytip" id="skytip" hidden></div>
   </section>
   <main class="startm">
-    <button class="pri" id="continuaTest" hidden></button>
+    <div class="row" id="continuaActivitate" hidden>
+      <button class="pri" id="continua">Continuă</button>
+      <span class="small" id="continuaCe"></span>
+    </div>
     <h2>Materialele deschise</h2>
     <div class="lots" id="lots"></div>
     <div id="wait" class="wait"></div>
@@ -413,6 +416,7 @@ function persist() {
 // fereastra se închide doar după o salvare reușită; altfel rămâne deschisă, cu eroarea, „Încearcă din nou” și „Închide oricum”
 const INCHIDERE_ASTEPTARE_MS = 5000;
 async function salvatInainteDeInchidere() {
+  salveazaLoculDinLot();
   const r = await Promise.race([persist().then(() => "gata"), new Promise(ok => setTimeout(() => ok("intarzie"), INCHIDERE_ASTEPTARE_MS))]);
   if (r === "gata" && !nesalvat()) return true;
   arataInchiderea(r === "intarzie"
@@ -898,6 +902,11 @@ const itemLabel = x => x.kind === "data" ? x.d.intrebare : x.kind === "fl" ? x.a
 
 // ======================================================================= testul: ecranul
 function startTest(scope, mod) {
+  const veche = LEX.runda;
+  if (veche?.test.mod === mod && JSON.stringify(veche.test.scope) === JSON.stringify(scope)) {
+    reiaRunda(veche);
+    return;
+  }
   pushNav(); T = {scope, mod}; lastWrong = []; R = null;
   show("app"); window.scrollTo(0, 0); renderTestBar(); newRound();
 }
@@ -935,6 +944,7 @@ function newRound() {
     id: R.id, test: {...T}, numar: roundNo, i: 0, raspunsuri: {},
     itemi: JSON.parse(JSON.stringify(R.items)), reluare: R.reluare,
   }});
+  retineActivitatea({tip: "test", id: R.id});
   persist(); renderItem();
 }
 function noteazaRaspuns(x, res, raw) {
@@ -944,7 +954,7 @@ function noteazaRaspuns(x, res, raw) {
   if (x.t === 3) { R.t3++; if (res.ok) R.t3ok++; else R.t3bad.push(itemLabel(x)); }
 }
 function reiaRunda(runda) {
-  pushNav();
+  pushNav(); retineActivitatea({tip: "test", id: runda.id});
   T = {...runda.test}; roundNo = runda.numar; lastWrong = [];
   R = {id: runda.id, items: JSON.parse(JSON.stringify(runda.itemi)), i: runda.i, ok: 0, t3: 0,
     t3ok: 0, t3bad: [], wrong: [], tipo: [], answered: false, reluare: runda.reluare};
@@ -1196,10 +1206,11 @@ function show(name) { hideAll(); $("#" + name).hidden = false; setBack(); }
 // ---------- istoricul: „Înapoi” te duce unde erai înainte (Start, un lot, o intrare din Dicționar)
 let NAV = [];
 const snap = () => VIEW.name === "dict" ? {name: "dict", l: VIEW.l, id: VIEW.id, q: VIEW.q} : VIEW.name === "lot" ? {name: "lot", lot: VIEW.lot} : {name: "start"};
-function pushNav() { const s = snap(), t = NAV[NAV.length - 1]; if (!t || JSON.stringify(t) !== JSON.stringify(s)) NAV.push(s); if (NAV.length > 80) NAV.shift(); }
+function pushNav() { salveazaLoculDinLot(); const s = snap(), t = NAV[NAV.length - 1]; if (!t || JSON.stringify(t) !== JSON.stringify(s)) NAV.push(s); if (NAV.length > 80) NAV.shift(); }
 function navBack() {
   if (!$("#pop").hidden) { hidePop(); return; }
   if (!$("#drawer").hidden) { closeDrawer(); return; }
+  salveazaLoculDinLot();
   const s = NAV.pop() || {name: "start"};
   if (s.name === "lot" && LOTS[s.lot]) showLot(s.lot); else if (s.name === "dict") showDict(s); else showStart();
 }
@@ -1257,6 +1268,47 @@ $("#skyfig").addEventListener("mousemove", ev => {
 $("#skyfig").addEventListener("mouseleave", () => { $("#skytip").hidden = true; SKYHOT = null; });
 $("#skyfig").addEventListener("click", () => { if (SKYHOT) goEntry(SKYHOT); });
 
+function retineActivitatea(activitate) {
+  const vechi = store.get("activitati") || [];
+  store.set("activitati", [activitate, ...vechi.filter(x => x.tip !== activitate.tip)]);
+}
+function activitateDeReluat() {
+  const runda = LEX.runda;
+  const activitati = [...(store.get("activitati") || [])];
+  if (runda) activitati.push({tip: "test", id: runda.id});
+  for (const a of activitati) {
+    if (a.tip === "test" && runda?.id === a.id) return a;
+    if (a.tip === "lot" && LOTS[a.lot] && !LEX.loturi_inchise[a.lot]) return a;
+    if (a.tip === "dict" && BYID.has(a.id)) return a;
+  }
+  const id = store.get("dictsel");
+  return id && BYID.has(id) ? {tip: "dict", id} : null;
+}
+function arataContinuarea() {
+  const a = activitateDeReluat(), runda = LEX.runda;
+  $("#continuaActivitate").hidden = !a;
+  if (!a) return;
+  if (a.tip === "test") {
+    const mod = MODURI.find(([id]) => id === runda.test.mod)?.[1];
+    $("#continuaCe").textContent = `Test · ${scopeLabel(runda.test.scope)} · ${mod} · ${runda.i + 1} din ${runda.itemi.length}`;
+  } else if (a.tip === "lot") {
+    const e = BYID.get(store.get("lotpos:" + a.lot));
+    $("#continuaCe").textContent = `Lectură · ${lotName(a.lot)}${e ? " · " + dn(e) : ""}`;
+  } else {
+    $("#continuaCe").textContent = "Dicționar · " + dn(BYID.get(a.id));
+  }
+}
+$("#continua").onclick = () => {
+  const a = activitateDeReluat();
+  if (!a) return;
+  if (a.tip === "test") reiaRunda(LEX.runda);
+  else {
+    pushNav();
+    if (a.tip === "lot") showLot(a.lot, true);
+    else showDict({id: a.id});
+  }
+};
+
 function showStart(pastreaza) {
   VIEW = {name: "start"}; show("start"); TESTS.clear(); NT = 0;
   if (!pastreaza) window.scrollTo(0, 0);
@@ -1266,13 +1318,7 @@ function showStart(pastreaza) {
   $("#slegend").innerHTML = [[3, "stăpânite"], [2, "în lucru"], [1, "noi"], [0, "fără fișă"]].filter(([k]) => cnt[k]).map(([k, t]) => `<span><i class="dot d${k}" aria-hidden="true"></i><b>${cnt[k]}</b> ${t}</span>`).join("");
   $("#dictsub").textContent = "Caută după nume, abreviere sau sens; testează tot dicționarul sau o materie.";
   drawSky();
-  const runda = LEX.runda, continua = $("#continuaTest");
-  continua.hidden = !runda;
-  if (runda) {
-    const mod = MODURI.find(([id]) => id === runda.test.mod)?.[1];
-    continua.textContent = `Continuă testul (${scopeLabel(runda.test.scope)}, ${mod}, ${runda.i + 1} din ${runda.itemi.length})`;
-    continua.onclick = () => reiaRunda(LEX.runda);
-  }
+  arataContinuarea();
   const open = LOTORD.filter(k => st[k] === "deschis");
   $("#lots").innerHTML = open.length ? open.map(k => {
     const l = LOTS[k], s = {k: "lot", lot: k}, c = modeCounts(s);
@@ -1306,7 +1352,7 @@ $("#goDict").onclick = () => { pushNav(); showDict(); };
 
 // ---------- lotul deschis
 function showLot(k, resume) {
-  VIEW = {name: "lot", lot: k}; show("lotv"); TESTS.clear(); NT = 0; $("#lwhere").textContent = lotName(k);
+  VIEW = {name: "lot", lot: k}; retineActivitatea({tip: "lot", lot: k}); show("lotv"); TESTS.clear(); NT = 0; $("#lwhere").textContent = lotName(k);
   const l = LOTS[k] || {}, list = ELOT.get(k) || [], st = lotStates()[k];
   let h = `<p class="crumb">Material ${esc(st || "")}</p><h2>${esc(lotName(k))}</h2>`;
   if (l.surse || l.presupune) h += `<div class="intro">${l.surse ? `<p>${esc(l.surse)}</p>` : ""}${l.presupune ? `<p><span class="lbl">Presupune:</span>${linkify(l.presupune)}</p>` : ""}</div>`;
@@ -1323,12 +1369,14 @@ function showLot(k, resume) {
 }
 // locul din lot: primul element vizibil, ținut minte pe lot
 let lotT = null;
+function salveazaLoculDinLot() {
+  if ($("#lotv").hidden || VIEW.name !== "lot" || window.scrollY < 200) return;
+  const articol = [...document.querySelectorAll("#lread article.ent")].find(a => a.getBoundingClientRect().bottom > 120);
+  if (articol) store.set("lotpos:" + VIEW.lot, articol.dataset.id);
+}
 window.addEventListener("scroll", () => {
   if ($("#lotv").hidden || VIEW.name !== "lot") return;
-  clearTimeout(lotT); lotT = setTimeout(() => {
-    if (window.scrollY < 200) return;
-    for (const a of document.querySelectorAll("#lread article.ent")) { if (a.getBoundingClientRect().bottom > 120) { store.set("lotpos:" + VIEW.lot, a.dataset.id); break; } }
-  }, 250);
+  clearTimeout(lotT); lotT = setTimeout(salveazaLoculDinLot, 250);
 }, {passive: true});
 $("#lStart").onclick = () => navBack(); $("#lDict").onclick = () => { pushNav(); showDict(); };
 $("#lread").addEventListener("click", ev => onRead(ev, "lot"));
@@ -1395,6 +1443,7 @@ function renderEntry() {
     $("#det").innerHTML = `<div class="detempty"><b>${esc(VIEW.l)}</b><p>Alege un termen din listă sau caută-l după nume, abreviere, parte de cuvânt ori sens.</p><p class="small">Tasta / duce în căutare, iar Esc o golește.</p></div>`;
     return;
   }
+  retineActivitatea({tip: "dict", id: e.id});
   $("#det").innerHTML = `<button class="mini only-narrow" data-unsel>← Lista</button>` + card(e);
   $("#det").scrollTop = 0;
 }
