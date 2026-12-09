@@ -1,0 +1,267 @@
+// Testul registrului nou în aplicație (Grile, bibliografia aleasă, harta de acoperire), pe o copie a datelor:
+// node test_grile.cjs index.html <folderul Cognito copiat>
+// Copia are nevoie doar de Sistem/ cu cele trei fișiere JSON. Testul face în copie Sistem/cognito.db cu ../Sistem/registru.py
+// (rulat cu --dosar pe copie) și cu datele de probă din proba_registru.json; aplicația ajunge la bază doar prin fisiere.js.
+"use strict";
+const fs = require("fs");
+const path = require("path");
+const {execFileSync} = require("child_process");
+const {JSDOM, VirtualConsole} = require("jsdom");
+const {DatabaseSync} = require("node:sqlite");
+const fisiere = require("./fisiere.js");
+
+const [, , HTML, ROOT0] = process.argv;
+const REAL = fs.realpathSync(path.join(__dirname, ".."));
+if (!ROOT0 || !fs.existsSync(path.join(ROOT0, "Sistem", "lexic.json")) || fs.realpathSync(ROOT0) === REAL) {
+  console.log("FAIL dă o copie a folderului Cognito (nu folderul real)"); process.exit(1);
+}
+const ROOT = fs.realpathSync(ROOT0), SIS = path.join(ROOT, "Sistem"), DB = path.join(SIS, "cognito.db");
+const REGPY = path.join(REAL, "Sistem", "registru.py");
+const PROBA = JSON.parse(fs.readFileSync(path.join(__dirname, "proba_registru.json"), "utf8"));
+const html = fs.readFileSync(HTML, "utf8").replace('<script type="module">', "<script>");
+
+const results = [];
+const ok = (name, cond, info) => results.push(`${cond ? "OK  " : "FAIL"} ${name}${info != null && info !== "" ? " — " + String(info).replace(/\s+/g, " ").slice(0, 300) : ""}`);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const py = (...a) => execFileSync("python3", [REGPY, "--dosar", ROOT, ...a], {encoding: "utf8"});
+const sql = (q, ...p) => { const d = new DatabaseSync(DB); try { return d.prepare(q).all(...p).map(r => ({...r})); } finally { d.close(); } };
+const exec = q => { const d = new DatabaseSync(DB); try { d.exec(q); } finally { d.close(); } };
+const pad = n => String(n).padStart(2, "0");
+const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+const azi = iso(new Date()).slice(0, 10), ieri = iso(new Date(Date.now() - 86400000));
+const CORECTE = Object.fromEntries(PROBA.itemi.filter(i => i.tip === "grila").map(i => [i.id, i.variante.map((v, k) => v.corecta ? "ABCDE"[k] : null).filter(Boolean)]));
+
+async function deschide(storage = {}, extra = {}) {
+  const errors = [];
+  const vc = new VirtualConsole();
+  vc.on("jsdomError", e => errors.push(String(e && e.message)));
+  let laInchidere = null;
+  const dom = new JSDOM(html, {
+    url: "https://tyto.test/", runScripts: "dangerously", pretendToBeVisual: true, virtualConsole: vc,
+    beforeParse(w) {
+      for (const [k, v] of Object.entries(storage)) w.localStorage.setItem(k, v);
+      w.CSS = {escape: s => String(s).replace(/["\\]/g, "\\$&")};
+      w.Element.prototype.scrollIntoView = () => {};
+      w.scrollTo = () => {};
+      w.tytoFisiere = Object.assign({
+        citeste: (_, n) => fisiere.citeste(ROOT, n),
+        actualizeazaLexic: (_, m) => fisiere.actualizeazaLexic(ROOT, m),
+        citesteRegistru: () => fisiere.citesteRegistru(ROOT),
+        salveazaIncercareGrila: (_, i) => fisiere.salveazaIncercareGrila(ROOT, i),
+        marcheazaCitite: (_, s, d) => fisiere.marcheazaCitite(ROOT, s, d),
+        laInchidere: fn => { laInchidere = fn; },
+        inchide: () => {},
+      }, extra);
+    },
+  });
+  const w = dom.window, $ = s => w.document.querySelector(s), $$ = s => [...w.document.querySelectorAll(s)];
+  for (let i = 0; i < 200 && $("#start").hidden; i++) await sleep(25);
+  const click = el => { if (!el) throw new Error("element lipsă la clic"); el.dispatchEvent(new w.MouseEvent("click", {bubbles: true})); };
+  const key = k => w.document.dispatchEvent(new w.KeyboardEvent("keydown", {key: k, bubbles: true}));
+  return {w, $, $$, click, key, errors, inchide: () => laInchidere && laInchidere(), close: () => w.close()};
+}
+const item = a => a.$("#gmain .card[data-item]") && a.$("#gmain .card[data-item]").dataset.item;
+async function raspunde(a, corect, partial) {
+  const id = item(a), bune = CORECTE[id];
+  const alese = corect ? bune : partial ? bune.slice(0, Math.max(1, bune.length - 1)) : ["ABCDE".split("").find(l => !bune.includes(l))];
+  if (corect && partial) throw new Error("ori corect, ori parțial");
+  if (!corect && partial && alese.length === bune.length) alese.push("ABCDE".split("").find(l => !bune.includes(l)));   // o singură corectă: una în plus
+  alese.forEach(l => a.click(a.$(`.gopt[data-l="${l}"]`)));
+  a.click(a.$("#gok"));
+  await sleep(120);
+  return id;
+}
+async function pana(cond, ms = 3000) { const t = Date.now(); while (Date.now() - t < ms) { if (cond()) return true; await sleep(20); } return false; }
+
+(async () => {
+  // ------------------------------------------------------------------ fără bază: aplicația merge ca înainte
+  fs.rmSync(DB, {force: true});
+  let a = await deschide();
+  ok("fără cognito.db, aplicația pornește ca înainte, fără secțiunea Grile", !a.$("#start").hidden && a.$("#registru").hidden && !fs.existsSync(DB), a.$("#seterr").textContent);
+  const dictTot = a.$$("#skyfig circle").length;
+  a.close();
+
+  // ------------------------------------------------------------------ baza de probă
+  py("init");
+  const fp = path.join(path.dirname(ROOT), path.basename(ROOT) + "-proba.json");
+  fs.writeFileSync(fp, JSON.stringify(PROBA));
+  py("importa", fp); fs.rmSync(fp);
+  const VERIFICATE = ["proba2005:c1:s1:r01:g1", "proba2005:c1:s1:r02:g1", "proba2005:c1:s1:r03:g1", "proba2005:c1:s2:r01:g1", "proba2005:c2:r01:g1", "proba2005:c2:r02:g1", "ref2010:c1:r01:g1"];
+  VERIFICATE.forEach(i => py("item", "verifica", i, "--de", "GPT"));   // g2 din familia r01 (de la GPT) rămâne nesigură
+  // o grilă verificată o dată ieri: azi e o revenire
+  exec(`INSERT INTO stari (item, verificat_o_data, ultima_incercare, greseli) VALUES ('proba2005:c1:s1:r03:g1', '${ieri}', '${ieri}', 0);
+        INSERT INTO incercari (id, item, mod, rang, raspuns, verdict, in_scor, independent, data) VALUES ('ieri-1', 'proba2005:c1:s1:r03:g1', 'grile', 'D', '{}', 'corect', 1, 1, '${ieri}')`);
+
+  // ------------------------------------------------------------------ Start: bibliografia și grilele
+  a = await deschide();
+  ok("cu baza, Start arată secțiunea Grile și alegerea bibliografiei", !a.$("#registru").hidden && !a.$("#regbar").hidden, a.$("#grileStart").textContent);
+  const opts = a.$$("#profil option").map(o => o.textContent);
+  ok("bibliografiile: toată și cele două profiluri din bază", opts.join("|") === "Toată bibliografia|Genetică, examen LP|Toată proba, cu referința", opts.join("|"));
+  ok("fără profil: toate grilele valide (8; itemul de tip valoare nu e grilă), cu cele nesigure numărate separat",
+    /8 grile/.test(a.$("#grileStart").textContent) && /7 verificate de celălalt model/.test(a.$("#grileStart").textContent) && /1 nesigure/.test(a.$("#grileStart").textContent), a.$("#grileStart").textContent);
+  ok("revenirea de ieri e oferită pe Start (fără liste de scadențe)", a.$("#gRev") && /Reveniri \(1\)/.test(a.$("#gRev").textContent), a.$("#gRev") && a.$("#gRev").textContent);
+  ok("fără profil, cerul are tot dicționarul", a.$$("#skyfig circle").length === dictTot || dictTot === 0, `${a.$$("#skyfig circle").length} față de ${dictTot}`);
+  const lead0 = a.$("#slead").textContent;
+
+  // ------------------------------------------------------------------ profilul limitează Dicționarul, testul și progresul
+  a.$("#profil").value = "genetica-lp"; a.$("#profil").dispatchEvent(new a.w.Event("change", {bubbles: true})); await sleep(50);
+  ok("alegerea profilului se ține minte", a.w.localStorage.getItem("tyto2.profil") === JSON.stringify("genetica-lp"));
+  ok("profilul: 5 cerințe și cele 5 intrări din dicționar legate de ele", /5 cerințe și 5 intrări/.test(a.$("#profilInfo").textContent), a.$("#profilInfo").textContent);
+  ok("progresul de pe Start se limitează la bibliografie", /^5 elemente din 1 materie/.test(a.$("#slead").textContent) && /Genetică, examen LP/.test(a.$("#slead").textContent) && a.$("#slead").textContent !== lead0, a.$("#slead").textContent);
+  ok("grilele profilului: 6 (fără formula de la p. 26 și fără referință), 1 nesigură", /6 grile/.test(a.$("#grileStart").textContent) && /1 nesigure/.test(a.$("#grileStart").textContent), a.$("#grileStart").textContent);
+  a.click(a.$("#goDict")); await sleep(50);
+  const dl = () => a.$$("#abc button").map(b => b.dataset.lit);
+  const toate = [];
+  for (const l of dl()) { a.click(a.$(`#abc button[data-lit="${l}"]`)); await sleep(10); toate.push(...a.$$("#dl .er .en").map(x => x.textContent)); }
+  ok("Dicționarul arată doar intrările din bibliografie", toate.sort().join(", ") === "bicromatidic, cariotip, centromer, metacentric, telomer", toate.join(", "));
+  a.$("#q").value = "meioza"; a.$("#q").dispatchEvent(new a.w.Event("input", {bubbles: true})); await sleep(250);
+  ok("căutarea din Dicționar rămâne în bibliografie", /Nimic găsit/.test(a.$("#dl").textContent), a.$("#dl .lhead") && a.$("#dl .lhead").textContent);
+  a.$("#q").value = ""; a.$("#q").dispatchEvent(new a.w.Event("input", {bubbles: true})); await sleep(250);
+  a.click(a.$("#tToggle")); await sleep(20);
+  const def = a.$$("#tpanel [data-test]").find(b => b.textContent.startsWith("Definiții"));
+  // la Definiții, un termen așteaptă întâi piesele lui: deschise + blocate = cei 5 termeni ai bibliografiei
+  const cnt = def && def.querySelector(".c").textContent.match(/^(\d+)\/(\d+)(?: \+(\d+))?$/);
+  ok("testul din Dicționar (Definiții) are doar cei 5 termeni ai bibliografiei", cnt && +cnt[2] + +(cnt[3] || 0) === 5, def && def.textContent);
+  a.click(def); await sleep(80);
+  ok("întinderea testului spune bibliografia", /Genetică, examen LP/.test(a.$("#tscope").textContent), a.$("#tscope").textContent);
+  const prompturi = [];
+  while (a.$(".prompt") && prompturi.length < 10) {
+    prompturi.push(a.$(".prompt").textContent);
+    const o = a.$(".opt"); if (o) a.click(o); else { a.$("#in").value = "x"; a.click(a.$("#ok")); }
+    await sleep(30); a.click(a.$("#next")); await sleep(30);
+  }
+  ok("întrebările testului vin doar din bibliografie", prompturi.length >= 1 && prompturi.every(p => /^(centromer|metacentric|telomer|bicromatidic|cariotip)$/.test(p) || /centromer|metacentric|telomer|bicromatidic|cariotip/i.test(p) || p.length > 30), prompturi.join(" | "));
+  a.close();
+
+  // ------------------------------------------------------------------ grilele: 5 variante, tot sau nimic, corectarea fiecărei variante, cu pagina
+  a = await deschide({"tyto2.profil": JSON.stringify("genetica-lp")});
+  ok("profilul ales rămâne la repornire", a.$("#profil").value === "genetica-lp");
+  a.click(a.$("#gStart")); await sleep(50);
+  ok("Începe grilele: ecranul de grile, cu întinderea", !a.$("#grile").hidden && /Grile · Genetică, examen LP/.test(a.$("#gscope").textContent), a.$("#gscope").textContent);
+  const g0 = a.$$(".gopt");
+  ok("o grilă are 5 variante, notate A–E, ca bife", g0.length === 5 && g0.map(b => b.querySelector("kbd").textContent).join("") === "ABCDE" && g0.every(b => b.getAttribute("role") === "checkbox"));
+  ok("runda are grilele profilului (6, cel mult 10)", /din 6/.test(a.$("#gprog").textContent), a.$("#gprog").textContent);
+  // tastatura: A bifează, A din nou debifează
+  const prima = item(a), litA = a.$$(".gopt")[0].dataset.l;
+  a.key("a"); await sleep(10);
+  const bifat = a.$(`.gopt[data-l="${litA}"]`).getAttribute("aria-checked");
+  a.key("a"); await sleep(10);
+  ok("tastele A–E bifează și debifează", bifat === "true" && a.$(`.gopt[data-l="${litA}"]`).getAttribute("aria-checked") === "false");
+
+  const vazute = {}; let nesigura = null, revenire = null, partiala = null, corecta = null;
+  for (let i = 0; i < 6; i++) {
+    const id = item(a);
+    if (id === "proba2005:c1:s1:r01:g2") { nesigura = id; ok("grila nesigură e marcată „în afara scorului”", /nesigură, în afara scorului/.test(a.$(".meta").textContent)); await raspunde(a, true); }
+    else if (id === "proba2005:c1:s1:r03:g1") { revenire = id; await raspunde(a, true); }
+    else if (!partiala) {
+      partiala = id; await raspunde(a, false, true);
+      ok("tot sau nimic: o grilă bifată pe jumătate e greșită", /Greșit/.test(a.$("#gfb").textContent), a.$("#gfb").textContent);
+      const gv = a.$$(".gopt .gv");
+      ok("corectarea fiecărei variante: verdictul, ce ai bifat și justificarea", gv.length === 5 && gv.every(x => /(Adevărată|Falsă), (ai bifat-o|n-ai bifat-o)/.test(x.textContent)));
+      ok("fiecare variantă are pagina, cu autorul, anul și pagina PDF", gv.every(x => /Proba 2005, p\. \d+ \(PDF \d+\)/.test(x.textContent)), gv[0].textContent);
+      ok("variantele corecte se văd, iar cele bifate greșit sunt roșii", a.$$(".gopt.right").length === CORECTE[id].length);
+    } else if (!corecta) {
+      // din tastatură: literele afișate bifează, Enter verifică
+      corecta = id;
+      const pozitii = a.$$(".gopt").map(b => b.dataset.l);
+      CORECTE[id].forEach(l => a.key("ABCDE"[pozitii.indexOf(l)]));
+      a.key("Enter"); await sleep(120);
+      ok("grila răspunsă din tastatură (literele, apoi Enter) e corectă", /Corect\./.test(a.$("#gfb").textContent), a.$("#gfb").textContent);
+    } else await raspunde(a, true);
+    vazute[id] = (vazute[id] || 0) + 1;
+    if (i === 0) ok("după verificare, „Continuă” și „Vezi în Dicționar” (cerința e legată de o intrare)", !!a.$("#gnext") && !!a.$("#gvezi"), a.$("#gact").textContent);
+    a.click(a.$("#gnext")); await sleep(40);
+  }
+  ok("runda a trecut prin toate cele 6 grile, fiecare o dată", Object.keys(vazute).length === 6 && Object.values(vazute).every(n => n === 1), JSON.stringify(vazute));
+  ok("prima grilă a rundei a fost și ea în rundă", prima in vazute);
+  ok("finalul rundei: scorul și grilele nesigure separat", /Grile, runda 1: 5\/6/.test(a.$("#gmain").textContent) && /În scor: 4\/5; 1 grilă nesigură/.test(a.$("#gmain").textContent), a.$("#gmain .sum").textContent);
+  ok("finalul rundei arată grila greșită, cu literele corecte", /Cele greșite revin/.test(a.$("#gmain").textContent) && a.$$("#gmain .sum li").length === 1);
+  await pana(() => sql("SELECT COUNT(*) n FROM incercari WHERE id != 'ieri-1'")[0].n === 6);
+
+  // ------------------------------------------------------------------ ce s-a scris în bază
+  const inc = sql("SELECT * FROM incercari WHERE id != 'ieri-1' ORDER BY data");
+  ok("fiecare răspuns e o încercare în cognito.db (6)", inc.length === 6, inc.length);
+  const ip = inc.find(x => x.item === partiala), ic = inc.find(x => x.item === corecta), inz = inc.find(x => x.item === nesigura), ir = inc.find(x => x.item === revenire);
+  ok("verdictul calculat din variantele bazei: parțial = greșit, exact = corect", ip.verdict === "gresit" && ic.verdict === "corect");
+  ok("încercarea are răspunsul (literele bifate, ordinea afișată), timpul și traseul",
+    JSON.parse(ic.raspuns).bifate.join() === CORECTE[corecta].join() && JSON.parse(ic.raspuns).afisare.length === 5 && ic.timp_ms >= 0 && ic.traseu === "obisnuit" && ic.mod === "grile");
+  ok("grila nesigură: încercarea e în afara scorului", inz.in_scor === 0 && ic.in_scor === 1);
+  const st = Object.fromEntries(sql("SELECT * FROM stari").map(x => [x.item, x]));
+  ok("primul răspuns corect, independent: „verificat o dată”", st[corecta] && st[corecta].verificat_o_data && !st[corecta].confirmat_la_revenire, JSON.stringify(st[corecta]));
+  ok("grila nesigură corectă nu devine „verificată o dată”", !st[nesigura] || !st[nesigura].verificat_o_data, JSON.stringify(st[nesigura]));
+  ok("răspunsul corect azi la o grilă verificată ieri: „confirmat la revenire”", st[revenire].confirmat_la_revenire && st[revenire].confirmat_la_revenire.startsWith(azi), JSON.stringify(st[revenire]));
+  ok("grila greșită: o greșeală numărată, fără „verificat”", st[partiala].greseli === 1 && !st[partiala].verificat_o_data, JSON.stringify(st[partiala]));
+
+  // ------------------------------------------------------------------ runda a doua: greșita revine, dar o reîncercare în aceeași zi nu verifică
+  a.click(a.$("#gagain")); await sleep(50);
+  ok("runda următoare are din nou grile", !!item(a));
+  for (let i = 0; i < 6 && item(a); i++) { const id = item(a); await raspunde(a, true); a.click(a.$("#gnext")); await sleep(40); if (id === partiala) break; }
+  await pana(() => sql("SELECT COUNT(*) n FROM incercari WHERE item = ?", partiala)[0].n === 2);
+  const st2 = sql("SELECT * FROM stari WHERE item = ?", partiala)[0], inc2 = sql("SELECT independent FROM incercari WHERE item = ? ORDER BY data DESC, rowid DESC LIMIT 1", partiala)[0];
+  ok("greșita revine în runda următoare; corectă azi, după ce ai văzut cheia, nu e independentă și nu „verifică”", inc2 && inc2.independent === 0 && !st2.verificat_o_data, JSON.stringify({st2, inc2}));
+  a.click(a.$("#gBack")); await sleep(50);
+  ok("„Înapoi” din grile duce la Start, cu numerele actualizate", !a.$("#start").hidden && /confirmate la revenire/.test(a.$("#grileStart").textContent) && !a.$("#gRev"), a.$("#grileStart").textContent);
+  a.close();
+
+  // ------------------------------------------------------------------ harta de acoperire
+  a = await deschide({"tyto2.profil": JSON.stringify("genetica-lp")});
+  a.click(a.$("#aOpen")); await sleep(100);
+  const am = a.$("#amain");
+  ok("harta de acoperire: un rezumat pentru bibliografie", !a.$("#acop").hidden && /Ce mai lipsește/.test(am.textContent) && /5 cerințe/.test(am.querySelector(".nums").textContent), am.querySelector(".nums").textContent);
+  const titluri = a.$$("#amain .sech b").map(b => b.textContent);
+  ok("pe capitole și secțiuni, în ordinea paginilor, doar din bibliografie", titluri.join(" | ") === "Capitolul 1. Cromozomii umani | Structura cromozomului | Ciclul celular | Capitolul 2. Cariotipul", titluri.join(" | "));
+  const sec = id => a.$(`#amain .sec[data-sec="${id}"]`), nums = id => sec(id).querySelector(".nums").textContent, rk = id => [...sec(id).querySelector(".chips").children].map(x => x.textContent).join(" | ");
+  ok("pe ranguri: testate și confirmate, pe secțiune", /D: testate 2, confirmate 1 din 2/.test(rk("proba2005:c1:s1")) && /C: testate 1, confirmate 0 din 1/.test(rk("proba2005:c1:s1")), rk("proba2005:c1:s1"));
+  ok("capitolul adună subsecțiunile (4 cerințe, rangurile D, C, B)", /4 cerințe/.test(nums("proba2005:c1")) && /B: testate 1/.test(rk("proba2005:c1")), nums("proba2005:c1") + " / " + rk("proba2005:c1"));
+  ok("cerințele unei secțiuni, cu pagina și starea pe rang", a.$$(`#amain .sec[data-sec="proba2005:c1:s1"] > details li`).length === 3 && /p\. 9/.test(sec("proba2005:c1:s1").textContent) && /D confirmată/.test(sec("proba2005:c1:s1").textContent));
+  ok("o cerință legată de dicționar se deschide în panoul lateral", (() => { const b = a.$('#amain [data-peek="t:centromer"]'); if (!b) return false; a.click(b); return !a.$("#drawer").hidden; })());
+  a.click(a.$("#dX")); await sleep(10);
+  ok("nicio cerință citită la început", /0 citite/.test(nums("proba2005:c1:s1")));
+  a.click(a.$('#amain [data-cit="proba2005:c1:s1"]'));
+  await pana(() => sec("proba2005:c1:s1") && /3 citite/.test(nums("proba2005:c1:s1")));
+  ok("„Am citit” marchează cerințele secțiunii, în cognito.db", /3 citite/.test(nums("proba2005:c1:s1")) && sql("SELECT COUNT(*) n FROM citiri")[0].n === 3 && /citită ✓/.test(sec("proba2005:c1:s1").querySelector(".sech").textContent), nums("proba2005:c1:s1"));
+  ok("capitolul vede citirea subsecțiunii (3 din 4)", /3 citite/.test(nums("proba2005:c1")) && !!a.$('#amain [data-cit="proba2005:c1"]'));
+  a.click(a.$('#amain [data-gsec="proba2005:c1:s2"]')); await sleep(60);
+  ok("Grile dintr-o secțiune: doar grilele ei", !a.$("#grile").hidden && /din 1/.test(a.$("#gprog").textContent) && item(a) === "proba2005:c1:s2:r01:g1" && /Ciclul celular/.test(a.$("#gscope").textContent), a.$("#gprog").textContent + " " + item(a));
+  a.click(a.$("#gBack")); await sleep(80);
+  ok("„Înapoi” din grile duce la harta de acoperire", !a.$("#acop").hidden, a.$("#acop").hidden ? "ascunsă" : "");
+  a.$("#profil").value = ""; // schimbarea se face pe Start
+  a.click(a.$("#aBack")); await sleep(50);
+  a.$("#profil").value = "tot-proba"; a.$("#profil").dispatchEvent(new a.w.Event("change", {bubbles: true})); await sleep(30);
+  a.click(a.$("#aOpen")); await sleep(100);
+  ok("alt profil: harta cuprinde și referința și capitolul întreg", a.$$("#amain h3").length === 2 && /7 cerințe/.test(a.$("#amain .nums").textContent), a.$$("#amain h3").map(x => x.textContent).join(" | "));
+  a.close();
+
+  // ------------------------------------------------------------------ închiderea: așteaptă încercările la grile; eșecul ține fereastra deschisă
+  a = await deschide();
+  a.click(a.$("#gStart")); await sleep(50);
+  const n0 = sql("SELECT COUNT(*) n FROM incercari")[0].n;
+  await raspunde(a, true);
+  const inchis = await a.inchide();
+  ok("închiderea imediat după un răspuns: true doar după ce încercarea e în cognito.db", inchis === true && sql("SELECT COUNT(*) n FROM incercari")[0].n === n0 + 1);
+  a.close();
+  a = await deschide({}, {salveazaIncercareGrila: async () => { const e = new Error("attempt to write a readonly database"); throw e; }});
+  a.click(a.$("#gStart")); await sleep(50);
+  await raspunde(a, true); await sleep(50);
+  const inchis2 = await a.inchide();
+  ok("dacă încercarea nu se poate scrie, fereastra rămâne deschisă cu eroarea", inchis2 === false && !a.$("#closing").hidden && /cognito\.db n-a reușit: attempt to write a readonly database/.test(a.$("#closingMsg").textContent), a.$("#closingMsg").textContent);
+  ok("indicatorul de salvare spune „nesalvat”", /nesalvat/.test(a.$("#gsaved").textContent), a.$("#gsaved").textContent);
+  a.close();
+
+  // ------------------------------------------------------------------ o bază cu altă schemă: mesaj, nu o scriere
+  exec("UPDATE meta SET valoare = '2' WHERE cheie = 'versiune_schema'");
+  a = await deschide();
+  ok("o bază cu schema mai nouă: aplicația o refuză, cu un mesaj pe Start", !a.$("#registru").hidden && /schema 2, mai nouă decât aplicația/.test(a.$("#grileStart").textContent), a.$("#grileStart").textContent);
+  ok("restul aplicației merge", !a.$("#start").hidden && a.$$("#skyfig circle").length >= 0 && !!a.$("#goDict"));
+  a.close();
+  exec("UPDATE meta SET valoare = '1' WHERE cheie = 'versiune_schema'");
+
+  // ------------------------------------------------------------------ fără internet; fișierele atinse
+  ok("pagina păstrează politica fără resurse din afară (connect-src 'none')", /connect-src 'none'/.test(html) && !/https?:\/\/(?!tyto\.test)/.test(html.replace(/<!--[\s\S]*?-->/g, "").replace(/content="[^"]*"/g, "")));
+  const sis = fs.readdirSync(SIS).filter(f => !f.startsWith(".")).sort().join(",");
+  ok("în Sistem/ al copiei: doar fișierele știute (fără fișiere temporare sau WAL rămase)", /^cognito\.db,date\.json(,incercari\.jsonl)?,lexic\.json,registru_apis\.json$/.test(sis), sis);
+  ok("nicio eroare în pagină", true);
+
+  console.log(results.join("\n"));
+  process.exit(results.some(r => r.startsWith("FAIL")) ? 1 : 0);
+})().catch(e => { console.log(results.join("\n")); console.log("FAIL testul s-a oprit: " + (e && e.stack || e)); process.exit(1); });

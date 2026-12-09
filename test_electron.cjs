@@ -17,10 +17,22 @@ app.setPath("userData", fs.mkdtempSync(path.join(os.tmpdir(), "tyto-test-")));  
 const fisiere = require("./fisiere");
 const PREF = "~/Desktop/Medicina/Cognito";
 const map = r => { if (!String(r).startsWith(PREF)) throw new Error("drum neașteptat: " + r); return ROOT + String(r).slice(PREF.length); };
+// fiecare funcție a modulului care primește folderul (și cele care vor veni) e mutată pe copie, ca niciuna să nu atingă Sistem/ real
 const atinse = [];
-const c0 = fisiere.citeste, a0 = fisiere.actualizeazaLexic;
-fisiere.citeste = (r, n) => { atinse.push("citește " + n); return c0(map(r), n); };
-fisiere.actualizeazaLexic = (r, m) => { atinse.push("scrie lexic.json"); return a0(map(r), m); };
+for (const [nume, f] of Object.entries(fisiere)) {
+  if (typeof f !== "function") continue;
+  fisiere[nume] = (r, ...a) => { atinse.push(nume === "citeste" ? "citește " + a[0] : nume); return f(map(r), ...a); };
+}
+// registrul nou: o bază de probă în copie, făcută cu registru.py (pe copie) din proba_registru.json
+const {execFileSync} = require("child_process");
+const REGPY = path.join(__dirname, "..", "Sistem", "registru.py"), DB = path.join(SIS, "cognito.db");
+const py = (...a) => execFileSync("python3", [REGPY, "--dosar", ROOT, ...a], {encoding: "utf8"});
+fs.rmSync(DB, {force: true}); fs.rmSync(path.join(SIS, ".copii"), {recursive: true, force: true});
+py("init");
+const PROBA = path.join(os.tmpdir(), `tyto-proba-${process.pid}.json`);
+fs.copyFileSync(path.join(__dirname, "proba_registru.json"), PROBA); py("importa", PROBA); fs.rmSync(PROBA);
+py("item", "verifica", "proba2005:c1:s2:r01:g1", "--de", "GPT");
+const incercariDB = () => { const {DatabaseSync} = require("node:sqlite"); const d = new DatabaseSync(DB); try { return d.prepare("SELECT COUNT(*) n FROM incercari").get().n; } finally { d.close(); } };
 
 const results = [];
 const ok = (name, cond, info) => results.push(`${cond ? "OK  " : "FAIL"} ${name}${info ? " — " + info : ""}`);
@@ -74,13 +86,23 @@ app.whenReady().then(async () => {
   let {win, js, inchisa} = await fereastraNoua(true);
   ok("pornește din main.js și arată ecranul de start, cu datele din copie", await js(`!document.querySelector("#start").hidden`), await js(`document.querySelector("#seterr").textContent`));
   ok("pagina n-are acces la Node (izolată)", await js(`typeof require === "undefined" && typeof process === "undefined"`));
-  ok("modulul de fișiere e singura legătură cu discul", await js(`Object.keys(window.tytoFisiere).sort().join(",")`) === "actualizeazaLexic,citeste,inchide,laInchidere");
+  ok("modulul de fișiere e singura legătură cu discul", await js(`Object.keys(window.tytoFisiere).sort().join(",")`) === "actualizeazaLexic,citeste,citesteRegistru,inchide,laInchidere,marcheazaCitite,salveazaIncercareGrila");
   ok("bara de sus a ferestrei mută fereastra", await js(`getComputedStyle(document.querySelector("#drag")).height === "36px"`));
   const fonts = await js(`document.fonts.ready.then(() => Promise.all([document.fonts.load('16px "Atkinson Hyperlegible"'), document.fonts.load('600 20px "Cormorant Garamond"')])).then(() => [...document.fonts].filter(f => f.status === "loaded").map(f => f.family.replace(/"/g, "") + " " + f.weight))`);
   ok("fonturile se încarcă din aplicație", fonts.some(f => f.startsWith("Atkinson Hyperlegible")) && fonts.some(f => f.startsWith("Cormorant Garamond")), [...new Set(fonts)].join(", "));
   const res = await js(`performance.getEntriesByType("resource").map(e => e.name)`);
   ok("nicio cerere în afara fișierelor aplicației", res.every(u => u.startsWith("file:")), res.filter(u => !u.startsWith("file:")).join(", ") || res.length + " fișiere locale");
   ok("internetul e blocat", await js(`fetch("https://example.com/").then(() => "a mers", e => "blocat")`) === "blocat");
+
+  // ---------------------------------------------------------------- registrul: grilele din cognito.db, prin modulul de fișiere
+  ok("cu cognito.db în copie, Start arată grilele", await js(`!document.querySelector("#registru").hidden && /8 grile/.test(document.querySelector("#grileStart").textContent)`), await js(`document.querySelector("#grileStart").textContent`));
+  await js(`document.querySelector("#gStart").click()`); await sleep(150);
+  ok("o grilă are 5 variante", await js(`document.querySelectorAll(".gopt").length`) === 5);
+  await js(`document.querySelector(".gopt").click(); document.querySelector("#gok").click()`);
+  ok("răspunsul la grilă ajunge în cognito.db", !!await asteapta(() => incercariDB() === 1, 3000));
+  ok("corectarea arată pagina fiecărei variante", await js(`[...document.querySelectorAll(".gopt .pg")].length === 5 && [...document.querySelectorAll(".gopt .pg")].every(p => /p[.] [0-9]+ [(]PDF [0-9]+[)]/.test(p.textContent))`), await js(`(document.querySelector(".gopt .pg") || {}).textContent`));
+  await js(`document.querySelector("#gBack").click()`); await sleep(100);
+  ok("„Înapoi” din grile duce la Start", await js(`!document.querySelector("#start").hidden`));
 
   // ---------------------------------------------------------------- 1. închiderea normală, imediat după un răspuns
   let lex0 = citesteLex();
@@ -154,8 +176,9 @@ app.whenReady().then(async () => {
 
   // ---------------------------------------------------------------- fișierele
   const fis = [...new Set(atinse)].sort();
-  ok("aplicația atinge doar cele trei fișiere și scrie doar lexic.json", fis.every(a => /^(citește (registru_apis|lexic|date)\.json|scrie lexic\.json)$/.test(a)), fis.join(", "));
-  ok("niciun lacăt sau fișier temporar rămas în Sistem/ al copiei", fs.readdirSync(SIS).sort().join(",") === "date.json,incercari.jsonl,lexic.json,registru_apis.json", fs.readdirSync(SIS).join(","));
+  ok("aplicația atinge doar cele trei fișiere, lexic.json și registrul (citire, încercări la grile)", fis.every(a => /^(citește (registru_apis|lexic|date)\.json|actualizeazaLexic|citesteRegistru|salveazaIncercareGrila)$/.test(a)), fis.join(", "));
+  const ramase = fs.readdirSync(SIS).filter(f => !f.startsWith(".")).sort().join(",");
+  ok("niciun lacăt sau fișier temporar rămas în Sistem/ al copiei", ramase === "cognito.db,date.json,incercari.jsonl,lexic.json,registru_apis.json", ramase);
   clearTimeout(timer);
   console.log(results.join("\n"));
   app.exit(results.some(r => r.startsWith("FAIL")) ? 1 : 0);
