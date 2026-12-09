@@ -13,7 +13,7 @@ contextBridge.exposeInMainWorld("tytoFisiere", {
   // registrul nou (Sistem/cognito.db): citirea, încercările la grile, „Am citit”
   citesteRegistru: radacina => apel("fisiere:citesteRegistru", radacina),
   salveazaIncercareGrila: (radacina, incercare) => apel("fisiere:salveazaIncercareGrila", radacina, incercare),
-  marcheazaCitite: (radacina, sectiune, data) => apel("fisiere:marcheazaCitite", radacina, sectiune, data),
+  marcheazaCitite: (radacina, sectiune, data, profil) => apel("fisiere:marcheazaCitite", radacina, sectiune, data, profil),
   // la închiderea ferestrei: fn() întoarce true doar după o salvare reușită; altfel fereastra rămâne deschisă
   laInchidere: fn => {
     ipcRenderer.on("inchidere", async () => {

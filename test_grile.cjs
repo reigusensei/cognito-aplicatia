@@ -48,7 +48,7 @@ async function deschide(storage = {}, extra = {}) {
         actualizeazaLexic: (_, m) => fisiere.actualizeazaLexic(ROOT, m),
         citesteRegistru: () => fisiere.citesteRegistru(ROOT),
         salveazaIncercareGrila: (_, i) => fisiere.salveazaIncercareGrila(ROOT, i),
-        marcheazaCitite: (_, s, d) => fisiere.marcheazaCitite(ROOT, s, d),
+        marcheazaCitite: (_, s, d, p) => fisiere.marcheazaCitite(ROOT, s, d, p),
         laInchidere: fn => { laInchidere = fn; },
         inchide: () => {},
       }, extra);
@@ -221,6 +221,13 @@ async function pana(cond, ms = 3000) { const t = Date.now(); while (Date.now() -
   await pana(() => sec("proba2005:c1:s1") && /3 citite/.test(nums("proba2005:c1:s1")));
   ok("„Am citit” marchează cerințele secțiunii, în cognito.db", /3 citite/.test(nums("proba2005:c1:s1")) && sql("SELECT COUNT(*) n FROM citiri")[0].n === 3 && /citită ✓/.test(sec("proba2005:c1:s1").querySelector(".sech").textContent), nums("proba2005:c1:s1"));
   ok("capitolul vede citirea subsecțiunii (3 din 4)", /3 citite/.test(nums("proba2005:c1")) && !!a.$('#amain [data-cit="proba2005:c1"]'));
+  // revizia GPT, problema 1: profilul arată din capitolul 2 doar p. 21–23; „Am citit” nu marchează și cerința de la p. 26
+  ok("capitolul 2 din profil arată doar cerința de la p. 22", /1 cerință/.test(nums("proba2005:c2")) && !/p\. 26/.test(sec("proba2005:c2").textContent), nums("proba2005:c2"));
+  a.click(a.$('#amain [data-cit="proba2005:c2"]'));
+  await pana(() => sql("SELECT COUNT(*) n FROM citiri")[0].n > 3);
+  const cit2 = sql("SELECT cerinta FROM citiri WHERE cerinta LIKE 'proba2005:c2:%' ORDER BY cerinta").map(r => r.cerinta);
+  ok("„Am citit” cu un profil marchează doar intersecția secțiunii cu bibliografia (p. 22, nu și p. 26)", cit2.join() === "proba2005:c2:r01", cit2.join(", "));
+  ok("după „Am citit”, capitolul 2 din profil apare citit", !!sec("proba2005:c2") && /citită ✓/.test(sec("proba2005:c2").querySelector(".sech").textContent));
   a.click(a.$('#amain [data-gsec="proba2005:c1:s2"]')); await sleep(60);
   ok("Grile dintr-o secțiune: doar grilele ei", !a.$("#grile").hidden && /din 1/.test(a.$("#gprog").textContent) && item(a) === "proba2005:c1:s2:r01:g1" && /Ciclul celular/.test(a.$("#gscope").textContent), a.$("#gprog").textContent + " " + item(a));
   a.click(a.$("#gBack")); await sleep(80);
@@ -230,6 +237,7 @@ async function pana(cond, ms = 3000) { const t = Date.now(); while (Date.now() -
   a.$("#profil").value = "tot-proba"; a.$("#profil").dispatchEvent(new a.w.Event("change", {bubbles: true})); await sleep(30);
   a.click(a.$("#aOpen")); await sleep(100);
   ok("alt profil: harta cuprinde și referința și capitolul întreg", a.$$("#amain h3").length === 2 && /7 cerințe/.test(a.$("#amain .nums").textContent), a.$$("#amain h3").map(x => x.textContent).join(" | "));
+  ok("în profilul cu tot capitolul 2, cerința de la p. 26 rămâne necitită", /1 citite/.test(nums("proba2005:c2")) && !!a.$('#amain [data-cit="proba2005:c2"]'), nums("proba2005:c2"));
   a.close();
 
   // ------------------------------------------------------------------ închiderea: așteaptă încercările la grile; eșecul ține fereastra deschisă

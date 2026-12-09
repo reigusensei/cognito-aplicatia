@@ -17,7 +17,7 @@ ipcMain.handle("fisiere:citeste", (_ev, radacina, nume) => raspuns(() => fisiere
 ipcMain.handle("fisiere:actualizeazaLexic", (_ev, radacina, schimbari) => raspuns(() => fisiere.actualizeazaLexic(radacina, schimbari)));
 ipcMain.handle("fisiere:citesteRegistru", (_ev, radacina) => raspuns(() => fisiere.citesteRegistru(radacina)));
 ipcMain.handle("fisiere:salveazaIncercareGrila", (_ev, radacina, incercare) => raspuns(() => fisiere.salveazaIncercareGrila(radacina, incercare)));
-ipcMain.handle("fisiere:marcheazaCitite", (_ev, radacina, sectiune, data) => raspuns(() => fisiere.marcheazaCitite(radacina, sectiune, data)));
+ipcMain.handle("fisiere:marcheazaCitite", (_ev, radacina, sectiune, data, profil) => raspuns(() => fisiere.marcheazaCitite(radacina, sectiune, data, profil)));
 
 function fereastra() {
   pornitaLa ??= Date.now();

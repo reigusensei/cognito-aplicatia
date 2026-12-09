@@ -312,14 +312,18 @@ async function salveazaIncercareGrila(radacina, inc) {
   return r;
 }
 
-// „Am citit”: toate cerințele (neexcluse) ale secțiunii și ale subsecțiunilor ei; o citire veche rămâne cu data ei.
-async function marcheazaCitite(radacina, sectiune, data) {
+// „Am citit”: cerințele (neexcluse) ale secțiunii și ale subsecțiunilor ei; cu un profil, doar cele din bibliografia lui
+// (intersecția cu profil_cerinte, ce vede studentul pe hartă). O citire veche rămâne cu data ei.
+async function marcheazaCitite(radacina, sectiune, data, profil) {
   if (typeof sectiune !== "string" || !sectiune) throw new Error("Lipsește secțiunea.");
   if (!/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d/.test(String(data || ""))) throw new Error("Lipsește data citirii.");
   const r = await cuBaza(radacina, db => {
     if (!db.prepare("SELECT 1 FROM sectiuni WHERE id = ?").get(sectiune)) throw new Error("Secțiunea " + sectiune + " nu există.");
-    const rez = db.prepare("INSERT OR IGNORE INTO citiri (cerinta, data) SELECT c.id, ? FROM cerinte c " +
-      "JOIN sectiuni_stramosi st ON st.sectiune = c.sectiune WHERE st.stramos = ? AND c.exclusa IS NULL").run(data, sectiune);
+    if (profil != null && !db.prepare("SELECT 1 FROM profiluri WHERE id = ?").get(String(profil))) throw new Error("Profilul " + profil + " nu există.");
+    const sql = "INSERT OR IGNORE INTO citiri (cerinta, data) SELECT c.id, ? FROM cerinte c " +
+      "JOIN sectiuni_stramosi st ON st.sectiune = c.sectiune WHERE st.stramos = ? AND c.exclusa IS NULL";
+    const rez = profil == null ? db.prepare(sql).run(data, sectiune)
+      : db.prepare(sql + " AND c.id IN (SELECT pc.cerinta FROM profil_cerinte pc WHERE pc.profil = ?)").run(data, sectiune, String(profil));
     return {noi: Number(rez.changes)};
   });
   if (!r) throw new Error("Sistem/cognito.db nu există.");

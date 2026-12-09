@@ -1900,7 +1900,7 @@ $("#amain").addEventListener("click", async ev => {
   const ct = ev.target.closest("[data-cit]");
   if (ct) {
     ct.disabled = true;
-    try { await F.marcheazaCitite(ROOT, ct.dataset.cit, localISO()); await incarcaRegistrul(); showAcoperire(true); }
+    try { await F.marcheazaCitite(ROOT, ct.dataset.cit, localISO(), PROFIL ? PROFIL.id : null); await incarcaRegistrul(); showAcoperire(true); }
     catch (e) { ct.disabled = false; ct.insertAdjacentHTML("afterend", `<span class="err">${esc(e && e.message)}</span>`); }
     return;
   }
