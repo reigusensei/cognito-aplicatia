@@ -1,0 +1,1456 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tyto</title>
+<meta name="claude:search" content="Aplicație desktop de studiu pentru terminologia medicală, într-o temă de noapte negru-violet: un dicționar comun al tuturor materiilor, cu listă alfabetică în stânga, intrarea aleasă în dreapta și căutare, și un test în cinci moduri (piese de cuvânt, definiții, cifre, nume, liste), cu trepte de la recunoaștere la scriere. Pe ecranul de start, dicționarul e desenat ca un cer: fiecare termen e o stea, aurie când e stăpânit. Seamănă cu o aplicație de vocabular pentru o limbă străină.">
+<script type="application/json" id="claude-artifacts-manifest">{"permissions": ["full-access"]}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday study at night: calm, unhurried, every second spent on the word
+   IDEA Tyto, the barn owl: a night observatory where each learned term lights up like a star
+   PICTURE the dictionary drawn as a sky on the start screen, one star per element, lit by its state
+   COLOUR violet-black ground, plum panels, amethyst for actions, champagne for what is mastered; jade and rose only for verdicts
+   TYPE Cormorant Garamond for words and titles + Atkinson Hyperlegible for reading
+   LAYOUT a strip on top that drags the window (nothing to click in it), tools under it; start: sky band, then the open materials; dictionary: list left, entry right; test: one card */
+:root{color-scheme:dark;--bg:#0c0a11;--panel:#110d18;--card:#17121f;--card2:#1f1829;--line:#28202f;--line2:#392e4b;--ink:#efeaf6;--mute:#a89fb9;--dim:#716885;--acc:#bfaaff;--acchi:#d3c4ff;--accink:#170f26;--accbg:rgba(191,170,255,.12);--gold:#e9d4a3;--goldbg:rgba(233,212,163,.12);--ok:#8fdcba;--okbg:rgba(143,220,186,.1);--bad:#f5a5ba;--badbg:rgba(245,165,186,.1);--t1:#4a3d66;--t2:#7a64b1;--t3:#bfaaff;--serif:"Cormorant Garamond",Georgia,serif}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Atkinson Hyperlegible",system-ui,sans-serif;font-variant-numeric:lining-nums;overflow-x:clip;-webkit-font-smoothing:antialiased}
+::selection{background:rgba(191,170,255,.3)}
+button,select,input{font:inherit;color:inherit}
+button{min-height:40px;padding:0 16px;border-radius:12px;border:1px solid var(--line2);background:var(--card);cursor:pointer;transition:background-color .15s,border-color .15s,color .15s}
+button:hover{border-color:#5b4a7c;background:var(--card2)}
+button:disabled{cursor:default;opacity:.45}
+button:disabled:hover{border-color:var(--line2);background:var(--card)}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+button.pri{background:var(--acc);border-color:var(--acc);color:var(--accink);font-weight:700}
+button.pri:hover{background:var(--acchi);border-color:var(--acchi)}
+input[type=text]{width:100%;min-height:50px;padding:0 16px;font-size:18px;border-radius:14px;border:1px solid var(--line2);background:var(--panel)}
+input[type=text]::placeholder{color:var(--dim)}
+select{min-height:38px;border-radius:10px;border:1px solid var(--line2);background:var(--panel);padding:0 10px;max-width:240px}
+[hidden]{display:none!important}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-thumb{background:#2c2440;border-radius:10px;border:2px solid var(--bg)}
+::-webkit-scrollbar-track{background:transparent}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{position:sticky;top:0;z-index:10;background:rgba(12,10,17,.88);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.chrome{height:38px;display:flex;align-items:center;gap:12px;padding:0 max(3vw,16px) 0 86px;app-region:drag;user-select:none}
+.brand{font:600 20px/1 var(--serif);color:var(--ink)}
+.where{font-size:13px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:2px max(3vw,16px) 10px}
+.navb{min-height:36px;padding:0 14px;font-size:14px;border-radius:10px}
+.back{max-width:300px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sp{flex:1}
+.small{font-size:14px;color:var(--mute)}
+.mini{min-height:34px;padding:0 12px;font-size:14px;color:var(--mute);background:transparent;border-color:var(--line)}
+.err{color:var(--bad);font-size:14px;margin:8px 0 0}
+.empty{color:var(--mute);background:var(--card);border:1px dashed var(--line2);border-radius:14px;padding:14px 18px}
+.setup{max-width:560px;margin:14vh auto;padding:0 20px}
+.setup h1{font:600 56px/1 var(--serif);margin:0 0 14px}
+.setup p{color:var(--mute)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.seg{display:flex;flex-wrap:wrap;gap:4px}
+.seg button{min-height:34px;padding:0 12px;font-size:14px;border-radius:999px;background:transparent;border-color:var(--line)}
+.seg button.on{background:var(--accbg);border-color:var(--acc);color:var(--acc);font-weight:700}
+.modes{display:flex;flex-wrap:wrap;gap:6px}
+.modes button{min-height:36px;padding:0 14px;font-size:14px;border-radius:999px}
+.modes button .c{color:var(--mute);font-weight:400;margin-left:8px;font-variant-numeric:tabular-nums}
+</style>
+<div id="nodesk" class="setup" hidden>
+  <h1>Tyto</h1>
+  <p>Aplicația citește registrul Apis, harta lexicului și banca de date direct din folderul Cognito, așa că merge doar instalată ca aplicație desktop, din aplicația Claude pentru desktop.</p>
+  <button id="install" class="pri" hidden>Instalează aplicația</button>
+  <p id="nodeskmsg" class="small"></p>
+</div>
+<div id="setup" class="setup" hidden>
+  <h1>Tyto</h1>
+  <p>Dicționarul comun al terminologiei și testul în cinci moduri: piese, definiții, cifre, nume, liste. Progresul se scrie în harta lexicului, aceeași pe care o folosește Tyto în chat.</p>
+  <label class="small" for="root">Folderul Cognito</label>
+  <input type="text" id="root" style="font-size:16px;margin:6px 0 12px">
+  <button id="load" class="pri">Deschide</button>
+  <p id="seterr" class="err"></p>
+</div>
+
+<style>
+.sky{position:relative;display:grid;grid-template-columns:minmax(280px,380px) minmax(0,1fr);min-height:clamp(300px,42vh,400px);background:radial-gradient(120% 140% at 70% 0%,#241640 0%,#120c1d 55%,var(--bg) 100%);border-bottom:1px solid var(--line)}
+.skytxt{align-self:end;padding:28px 0 32px max(4vw,20px);display:flex;flex-direction:column;align-items:flex-start;gap:10px;position:relative;z-index:1}
+.skytxt h1{font:600 clamp(60px,8vw,84px)/.9 var(--serif);letter-spacing:-.02em;margin:0}
+.lead{color:var(--mute);margin:0;max-width:34ch}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin:2px 0 8px;font-size:14px;color:var(--mute)}
+.legend span{display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+.legend b{color:var(--ink);font-variant-numeric:tabular-nums}
+.skyfig{position:relative;min-height:260px}
+.skyfig svg{position:absolute;inset:0;width:100%;height:100%}
+.skyfig circle{cursor:pointer}
+.skytip{position:absolute;z-index:3;pointer-events:none;max-width:280px;background:rgba(23,18,31,.96);border:1px solid var(--line2);border-radius:12px;padding:8px 12px;font-size:14px;box-shadow:0 12px 30px rgba(0,0,0,.4)}
+.skytip b{display:block;font:600 19px/1.2 var(--serif)}
+.skytip span{display:block;color:var(--mute)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;flex:none}
+.d0{background:#3b3250}.d1{background:#9b90b4}.d2{background:var(--acc)}.d3{background:var(--gold);box-shadow:0 0 8px rgba(233,212,163,.7)}
+.startm{max-width:1180px;margin:0 auto;padding:30px max(4vw,20px) 70px}
+.startm h2{font:600 28px/1.1 var(--serif);margin:12px 0 16px}
+.lots{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:18px}
+.lotc{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line2);border-radius:22px;padding:22px 24px;display:flex;flex-direction:column;gap:6px}
+.lotc h3{margin:0;font:600 30px/1.05 var(--serif)}
+.lotc .src{color:var(--mute);font-size:14px;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.bars{display:flex;flex-direction:column;gap:2px;margin:10px 0 4px}
+.brow{display:grid;grid-template-columns:84px minmax(0,1fr) auto 14px;gap:12px;align-items:center;min-height:40px;padding:0 12px;font-size:14px;font-weight:600;text-align:left;border-radius:12px;background:transparent;border-color:transparent}
+.brow:hover{background:rgba(255,255,255,.03);border-color:var(--line2)}
+.brow .go{color:var(--dim)}.brow:hover .go{color:var(--acc)}
+.mbar{height:6px;border-radius:9px;background:#2a2238;overflow:hidden}
+.mbar i{display:block;height:100%;background:linear-gradient(90deg,#b99c62,var(--gold))}
+.bars b{font-weight:400;font-size:13px;font-variant-numeric:tabular-nums;color:var(--mute)}
+.row{display:flex;gap:10px;align-items:center;margin-top:14px;flex-wrap:wrap}
+.lotc:hover{border-color:#4d3f68}
+.wait h2,.closed summary{margin-top:34px}
+.wait li,.closed li{margin:6px 0}
+.wait ul,.closed ul{padding-left:18px;margin:6px 0}
+.confirm{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:14px;background:var(--badbg);border:1px solid rgba(245,165,186,.25);border-radius:12px;padding:8px 12px}
+@media(max-width:760px){.sky{grid-template-columns:minmax(0,1fr)}.skyfig{order:-1;min-height:220px}.skytxt{padding-top:0}}
+</style>
+<div id="start" hidden>
+  <header class="top"><div class="chrome"><span class="brand">Tyto</span><span class="sp"></span><span id="saved0" class="small"></span></div></header>
+  <section class="sky">
+    <div class="skytxt">
+      <h1>Tyto</h1>
+      <p class="lead" id="slead"></p>
+      <p class="legend" id="slegend"></p>
+      <button class="pri" id="goDict">Deschide dicționarul</button>
+      <span class="small" id="dictsub"></span>
+    </div>
+    <div class="skyfig" id="skyfig"></div>
+    <div class="skytip" id="skytip" hidden></div>
+  </section>
+  <main class="startm">
+    <h2>Materialele deschise</h2>
+    <div class="lots" id="lots"></div>
+    <div id="wait" class="wait"></div>
+    <details class="closed" id="closed"></details>
+  </main>
+</div>
+
+<style>
+#dict{height:100%;display:flex;flex-direction:column}
+#dict .top{flex:none}
+.srch{flex:1;max-width:520px}
+.srch input{min-height:40px;font-size:16px;border-radius:12px}
+.dwrap{flex:1;min-height:0;display:grid;grid-template-columns:minmax(250px,330px) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+.tline{grid-column:1/-1;grid-row:1;display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:12px max(3vw,16px);border-bottom:1px solid var(--line);background:var(--panel);font-size:14px}
+.dlist{grid-column:1;grid-row:2;overflow:auto;border-right:1px solid var(--line);background:var(--panel);padding:0 8px 60px 14px}
+.det{grid-column:2;grid-row:2;overflow:auto;padding:clamp(22px,4vh,44px) clamp(20px,5vw,72px) 90px}
+.abc{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;gap:2px;margin:0 -8px 8px -14px;padding:12px 8px 10px 14px;background:var(--panel);border-bottom:1px solid var(--line)}
+.abc button,.abc span{min-height:28px;min-width:26px;padding:0 5px;font-size:13px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;background:transparent;border:0;color:var(--mute)}
+.abc span{color:#3a3149}
+.abc button:hover{color:var(--ink);background:var(--card)}
+.abc button.on{color:var(--accink);background:var(--gold);font-weight:700}
+.abc.dim button.on{color:var(--gold);background:var(--goldbg)}
+.lhead{display:flex;align-items:baseline;gap:10px;margin:4px 8px 8px;color:var(--dim);font-size:13px}
+.lhead b{font:600 30px/1 var(--serif);color:var(--ink)}
+.rows,.hits{list-style:none;padding:0;margin:0}
+.er{display:grid;grid-template-columns:8px minmax(0,1fr);column-gap:12px;align-items:center;width:100%;min-height:0;text-align:left;border:0;border-radius:12px;background:transparent;padding:7px 10px}
+.er .dot{grid-row:1 / span 2}
+.er .en{font:600 19px/1.2 var(--serif);color:var(--ink);overflow:hidden;text-overflow:ellipsis}
+.er .eg{grid-column:2;font-size:13px;line-height:1.35;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.er:hover{background:var(--card)}
+.er.on{background:var(--card2)}
+.er.on .en{color:var(--acc)}
+.dsec{font-size:13px;color:var(--dim);margin:16px 10px 4px}
+.er.dh .en{font:700 15px/1.35 "Atkinson Hyperlegible",system-ui,sans-serif}
+.er.dh .eg{white-space:normal}
+.er.dh .dot{visibility:hidden}
+.detempty{max-width:520px;margin:12vh auto 0;text-align:center;color:var(--mute)}
+.detempty b{display:block;font:600 96px/1 var(--serif);color:var(--gold);margin-bottom:10px}
+.only-narrow{display:none}
+#lread .ent,.det .ent,#drawer .ent{scroll-margin-top:120px}
+.det .ent{background:transparent;border:0;padding:0;margin:0;max-width:760px}
+.det .ent h4{font:600 clamp(36px,4.4vw,50px)/1.02 var(--serif);letter-spacing:-.01em}
+.det .ent header{gap:8px 14px;margin-bottom:10px}
+.det .ent .bd{margin-left:0;flex-basis:100%}
+.det .ent>p,.det .ent .dec{font-size:17px}
+@media(max-width:760px){.dwrap{grid-template-columns:minmax(0,1fr)}.dlist{border-right:0}.det{grid-column:1}.dwrap.has-sel .dlist{display:none}.dwrap:not(.has-sel) .det{display:none}.only-narrow{display:inline-flex;margin-bottom:14px}.srch{flex-basis:100%;max-width:none;order:5}}
+.read{max-width:800px;margin:0 auto}
+.crumb{font-size:13px;color:var(--dim);margin:0 0 6px}
+.read h2{font:600 clamp(34px,4vw,46px)/1.05 var(--serif);margin:0 0 8px}
+.pag{color:var(--mute);font-size:14px;margin:0 0 16px}
+.intro{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 20px;margin:0 0 18px;font-size:15px}
+.intro p{margin:4px 0}
+.read h3{font:600 22px/1.2 var(--serif);margin:28px 0 8px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+.ent{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:18px;padding:18px 22px;margin:12px 0;content-visibility:auto;contain-intrinsic-size:auto 170px}
+.ent.flash{animation:flash 1.6s ease-out}
+@keyframes flash{0%,40%{border-color:var(--gold);box-shadow:0 0 0 3px var(--goldbg)}}
+.ent header{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px}
+.ent h4{margin:0;font:600 27px/1.15 var(--serif)}
+.ent .tip{font-size:13px;color:var(--dim)}
+.ent .bd{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+.tr{font-size:12px;border-radius:999px;padding:2px 10px;border:1px solid var(--line2);color:var(--mute);white-space:nowrap}
+.tr.t1{border-color:var(--t1)}.tr.t2{border-color:var(--t2);color:var(--ink)}.tr.t3{border-color:var(--t3);color:var(--acc)}
+.tr.ok{border-color:rgba(233,212,163,.6);color:var(--gold);background:var(--goldbg)}
+.ent p{margin:8px 0}
+.ent .dec,.ent .orig,.dec{font-size:15px;color:var(--mute)}
+.lbl{font-size:13px;color:var(--mute);font-weight:700;margin-right:6px}
+.compl{font-size:12px;font-weight:700;color:var(--acc);background:var(--accbg);border-radius:6px;padding:1px 6px;margin:0 2px}
+.caps,.datel,.rel{margin-top:12px;padding-top:10px;border-top:1px solid var(--line);font-size:15px}
+.caps p,.datel p,.rel p{margin:5px 0}
+.datel .q{color:var(--mute)}
+.datel b{color:var(--gold);font-weight:700}
+.ln{color:inherit;text-decoration:underline dotted rgba(191,170,255,.65);text-underline-offset:3px;cursor:pointer}
+.ln:hover{color:var(--acc)}
+.go{border:0;background:none;padding:0;min-height:0;color:var(--acc);font:inherit;cursor:pointer;text-decoration:underline;text-decoration-color:rgba(191,170,255,.4);text-underline-offset:3px}
+.go:hover{background:none;color:var(--acchi)}
+#resume{margin:0 0 12px}
+</style>
+<div id="dict" hidden>
+  <header class="top">
+    <div class="chrome"><span class="brand">Tyto</span><span class="where">Dicționar</span><span class="sp"></span></div>
+    <div class="tools">
+      <button class="navb back" id="dStart">← Start</button>
+      <div class="srch"><input type="text" id="q" placeholder="Caută: termen, abreviere, parte de cuvânt, sens" autocomplete="off" spellcheck="false" aria-label="Caută în dicționar"></div>
+      <span class="sp"></span>
+      <button class="navb" id="tToggle" aria-expanded="false" aria-controls="tpanel">Testează</button>
+    </div>
+  </header>
+  <div id="read" class="dwrap">
+    <div id="tpanel" class="tline" hidden></div>
+    <aside id="cont" class="dlist" aria-label="Lista"><div class="abc" id="abc" role="group" aria-label="Literele"></div><div id="dl"></div></aside>
+    <section id="det" class="det" aria-live="polite"></section>
+  </div>
+</div>
+
+<div id="lotv" hidden>
+  <header class="top">
+    <div class="chrome"><span class="brand">Tyto</span><span class="where" id="lwhere"></span><span class="sp"></span></div>
+    <div class="tools"><button class="navb back" id="lStart">← Start</button><span class="sp"></span><button class="navb" id="lDict">Dicționar</button></div>
+  </header>
+  <div style="padding:clamp(22px,4vh,40px) max(4vw,16px) 90px"><div class="read" id="lread"></div></div>
+</div>
+
+<style>
+#app{min-height:100%;display:flex;flex-direction:column}
+.prog{margin-left:auto;display:flex;align-items:center;gap:12px;font-size:13px;color:var(--mute)}
+.bar{display:flex;width:180px;height:6px;border-radius:6px;overflow:hidden;background:#2a2238}
+.bar i{display:block;height:100%}
+main.tm{width:100%;max-width:800px;margin:0 auto;padding:clamp(24px,6vh,64px) 20px 60px}
+.card{background:linear-gradient(180deg,#1c1527,#140f1c);border:1px solid var(--line2);border-radius:26px;padding:clamp(24px,4vw,46px);box-shadow:0 40px 90px -50px rgba(140,100,240,.45)}
+.meta{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:14px;color:var(--mute);margin-bottom:22px}
+.badge{padding:3px 12px;border-radius:999px;background:var(--accbg);color:var(--acc);font-weight:700;font-size:13px}
+.prompt{font:600 clamp(36px,5vw,52px)/1.05 var(--serif);letter-spacing:-.01em;margin:0 0 10px;text-wrap:balance}
+.prompt.long{font:400 22px/1.45 "Atkinson Hyperlegible",system-ui,sans-serif;letter-spacing:0}
+.ask{color:var(--mute);margin:0 0 24px}
+.hint{font-size:22px;letter-spacing:.14em;color:var(--gold);margin:0 0 14px;word-break:break-word}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.opt{display:flex;gap:12px;align-items:flex-start;text-align:left;padding:14px 16px;min-height:68px;font-size:17px;line-height:1.35;border-radius:16px;background:rgba(255,255,255,.02)}
+.opt:hover{border-color:var(--acc);background:var(--accbg)}
+.opt kbd{flex:none;font:700 12px/1 system-ui;border:1px solid var(--line2);border-radius:7px;padding:5px 7px;color:var(--mute)}
+.opt.right{background:var(--okbg);border-color:var(--ok)}
+.opt.wrong{background:var(--badbg);border-color:var(--bad)}
+.opt:disabled{cursor:default;opacity:1}
+.opt:disabled:hover{background:rgba(255,255,255,.02);border-color:var(--line2)}
+.opt.right:disabled:hover{background:var(--okbg);border-color:var(--ok)}
+.opt.wrong:disabled:hover{background:var(--badbg);border-color:var(--bad)}
+#f input{font-size:20px}
+.fb{margin-top:20px;padding:16px 18px;border-radius:16px;font-size:17px;border:1px solid transparent}
+.fb.ok{background:var(--okbg);border-color:rgba(143,220,186,.3);color:var(--ok)}
+.fb.bad{background:var(--badbg);border-color:rgba(245,165,186,.3);color:var(--bad)}
+.fb p{margin:5px 0;color:var(--ink)}
+.fb .v{font-weight:700}
+.fam{margin-top:.7em;padding-top:.6em;border-top:1px solid var(--line)}
+.fam ul{margin:.3em 0 0;padding-left:1.1em}
+.fam li{margin:.15em 0}
+.ctx{font-size:14px;line-height:1.5;color:var(--ink);background:rgba(0,0,0,.25);border-left:2px solid var(--gold);padding:8px 12px;border-radius:8px;margin-top:10px}
+.motiv{display:flex;gap:10px;margin-top:12px}
+.motiv input{flex:1;min-height:44px;font-size:16px}
+.sum h2{font:600 clamp(34px,4vw,46px)/1.05 var(--serif);margin:0 0 6px}
+.sum ul{padding-left:18px;margin:14px 0}
+.sum li{margin:6px 0}
+.note{background:var(--goldbg);color:var(--ink);border:1px solid rgba(233,212,163,.3);border-radius:12px;padding:8px 12px;margin:10px 0;font-size:15px}
+@media(max-width:600px){.opts{grid-template-columns:1fr}.prog{margin-left:0;width:100%}.chrome{padding-left:16px}}
+@media(prefers-reduced-motion:no-preference){.card{animation:in .22s ease-out}@keyframes in{from{opacity:.3;transform:translateY(6px)}}}
+</style>
+<div id="app" hidden>
+  <header class="top">
+    <div class="chrome"><span class="brand">Tyto</span><span class="where" id="tscope"></span><span class="sp"></span><span id="saved" class="small"></span></div>
+    <div class="tools">
+      <button class="navb back" id="tBack">← Înapoi</button>
+      <div class="seg" role="group" aria-label="Modul" id="tmodes"></div>
+      <div class="prog"><span id="progtxt"></span><span class="bar" id="bar"></span></div>
+    </div>
+  </header>
+  <main class="tm" id="main"></main>
+</div>
+
+<style>
+#drawer{position:fixed;top:0;right:0;bottom:0;width:min(580px,94vw);background:var(--panel);border-left:1px solid var(--line2);box-shadow:-30px 0 60px rgba(0,0,0,.45);overflow:auto;padding:46px 24px 40px;z-index:20}
+#drawer .dh{display:flex;align-items:center;gap:10px;margin:0 0 10px}
+#drawer .dh b{font-size:13px;color:var(--dim);font-weight:400}
+#pop{position:fixed;z-index:30;max-width:380px;background:rgba(23,18,31,.98);border:1px solid var(--line2);border-radius:14px;padding:12px 16px;box-shadow:0 18px 40px rgba(0,0,0,.45);font-size:15px}
+#pop p{margin:4px 0}
+#pop b{font:600 21px/1.2 var(--serif)}
+</style>
+<aside id="drawer" hidden aria-label="Intrarea din dicționar"></aside>
+<div id="pop" hidden></div>
+
+<script type="module">
+{
+// ======================================================================= utilitare
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const norm = s => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[.,;:!?„”"«»]/g, " ").replace(/\s+/g, " ").trim();
+const pad = n => String(n).padStart(2, "0");
+const localISO = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const store = {get(k) { try { return JSON.parse(localStorage.getItem("tyto2." + k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem("tyto2." + k, JSON.stringify(v)); } catch (e) {} }};
+const cut = (t, n) => { t = String(t || ""); return t.length > n ? t.slice(0, n).replace(/\s+\S*$/, "") + " …" : t; };
+const noPar = x => String(x || "").replace(/\s*\([^)]*\)/g, "").trim();
+function lev(a, b) {
+  const m = a.length, n = b.length; if (!m) return n; if (!n) return m;
+  let p = Array.from({length: n + 1}, (_, j) => j);
+  for (let i = 1; i <= m; i++) { const c = [i]; for (let j = 1; j <= n; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); p = c; }
+  return p[n];
+}
+const SESSION = localISO();
+const CLASE = ["structură", "substanță endogenă", "substanță exogenă", "material genetic", "proces normal", "anomalie și proces patologic",
+  "boală și sindrom", "semn, simptom, efect", "metodă", "organism", "calificativ", "noțiune și mărime"];
+const MODURI = [["piese", "Piese"], ["definitii", "Definiții"], ["cifre", "Cifre"], ["nume", "Nume"], ["liste", "Liste"]];
+const MODNUME = Object.fromEntries(MODURI);
+const GRUP_DATE = {cifre: ["valoare", "formula"], nume: ["nume"], liste: ["lista", "ordine"]};
+const STEP = {
+  piese: {1: "piesă → sens, alegere", 2: "sens → piesă, cu indicii", 3: "sens → piesă, scris"},
+  definitii: {1: "cuvânt → glosă, alegere", 2: "definiție → cuvânt, cu indicii", 3: "definiție → cuvânt, scris"},
+  date: {1: "alegere", 2: "scris, cu indicii", 3: "scris"},
+};
+const stepName = (mod, t) => (STEP[mod] || STEP.date)[t];
+// formulele și valorile numerice n-au treapta cu indicii: de la alegere direct la scris
+const FARA_INDICII = new Set(["valoare", "formula"]);
+
+// ======================================================================= starea
+let D = null, ROOT = "";
+let REG = [], BYID = new Map(), LOTS = {}, LOTORD = [], ELOT = new Map();
+let LEX = {elemente: {}, istoric: [], loturi_inchise: {}};
+let DATA = [], DATABYID = new Map(), LEGIDX = new Map(), DATAERR = "";
+let PARTS_OF = {}, PARTIN = new Map(), CAPOF = {}, CONF = {}, BYFORM = new Map();
+let NAMEMAP = new Map(), ABRMAP = new Map(), SHORTABR = new Map(), BACK = new Map(), PBK = new Map();
+let VIEW = {name: "start"};
+let T = null, R = null, lastWrong = [], roundNo = 0;
+const stateOf = k => LEX.elemente[k];
+const isTN = e => e.tip === "termen" || e.tip === "notiune";
+const dn = e => e.nume_lexic || e.element;
+const hasFisa = e => e.tip !== "capcana" && e.lexic !== false && !!e.glosa;
+const exclus = id => !!(LEX.elemente[id] || {}).exclus;
+const stapanit = k => !!(LEX.elemente[k] || {}).stapanit || exclus(k);
+
+// ======================================================================= fișierele
+const P = rel => ROOT.replace(/\/+$/, "") + "/" + rel;
+async function readJSON(rel, empty) {
+  try { const t = await D.fs.readFile(P(rel), "utf8"); if (!String(t).trim() && empty !== undefined) return empty; return JSON.parse(t); }
+  catch (e) { if (String(e && e.message).startsWith("ENOENT") && empty !== undefined) return empty; throw e; }
+}
+let chain = Promise.resolve();
+const dirty = new Set(); let hist = []; const lotDirty = new Map();
+// fiecare schimbare a unei chei primește un număr: o cheie schimbată din nou în timpul scrierii rămâne de scris
+const ver = new Map(); let vseq = 0;
+function markDirty(k) { dirty.add(k); ver.set(k, ++vseq); }
+function markSaved(txt, bad) { ["#saved", "#saved0"].forEach(s => { const x = $(s); if (x) { x.textContent = txt; x.style.color = bad ? "var(--bad)" : ""; } }); }
+function persist() {
+  chain = chain.then(async () => {
+    if (!dirty.size && !hist.length && !lotDirty.size) return;
+    // se citește din nou fișierul și se scriu doar cheile schimbate aici: tyto.py poate scrie între timp în același fișier
+    const cur = await readJSON("Sistem/lexic.json", {elemente: {}, istoric: []});
+    cur.elemente = cur.elemente || {}; cur.istoric = cur.istoric || []; cur.loturi_inchise = cur.loturi_inchise || {};
+    for (const k of dirty) { if (LEX.elemente[k]) cur.elemente[k] = LEX.elemente[k]; }
+    for (const [k, v] of lotDirty) { if (v) cur.loturi_inchise[k] = v; else delete cur.loturi_inchise[k]; }
+    cur.istoric = cur.istoric.concat(hist);
+    const nd = new Map([...dirty].map(k => [k, ver.get(k)])), nh = hist.length, nl = new Map(lotDirty);
+    await D.fs.mkdir(P("Sistem"), {recursive: true});
+    await D.fs.writeFile(P("Sistem/lexic.json.tmp"), JSON.stringify(cur, null, 1), "utf8");
+    await D.fs.rename(P("Sistem/lexic.json.tmp"), P("Sistem/lexic.json"));
+    nd.forEach((v, k) => { if (ver.get(k) === v) dirty.delete(k); }); hist = hist.slice(nh); nl.forEach((v, k) => { if (lotDirty.get(k) === v) lotDirty.delete(k); });
+    // ce a scris chatul între timp intră și în memoria aplicației
+    for (const [k, v] of Object.entries(cur.elemente)) if (!dirty.has(k)) LEX.elemente[k] = v;
+    LEX.loturi_inchise = Object.assign({}, cur.loturi_inchise);
+    for (const [k, v] of lotDirty) { if (v) LEX.loturi_inchise[k] = v; else delete LEX.loturi_inchise[k]; }
+    markSaved("salvat");
+  }).catch(err => { markSaved("nesalvat: " + (err && err.message || err), true); });
+  return chain;
+}
+
+// ======================================================================= registrul: indexurile
+const partKey = p => norm(p).replace(/[^a-z-]/g, "");
+// formele unei părți, ca în apis.forme_parte: „sub- (sus-, sup-)” → sub-, sus-, sup-; „hem(at)-/-emie” → hem-, hemat-, -emie (cratima arată poziția)
+function partForms(e) {
+  const out = new Set(), add = x => { const k = partKey(x); if (k.replace(/-/g, "")) out.add(k); };
+  (e.element.match(/\s\(([^)]*)\)/g) || []).forEach(p => p.trim().slice(1, -1).split(",").forEach(v => { if (v.includes("-")) add(v); }));
+  e.element.replace(/\s+\([^)]*\)/g, "").split("/").forEach(f => { f = f.trim(); if (f) { add(f.replace(/[()]/g, "")); add(f.replace(/\([^)]*\)/g, "")); } });
+  return out;
+}
+// părțile din stânga săgeții unei descompuneri: „co- (con- „împreună”) + …”, „di(a)- „prin””, „-om „tumoră””
+const TOK_PARTE = /(?:^|[\s+])(-?[\p{L}()]+-(?![\p{L}])|-[\p{L}()]+)/gu;
+function partCands(tok) { const t = tok.replace(/^\(+/, "").replace(/\)+$/, ""); return t.includes("(") ? [t.replace(/[()]/g, ""), t.replace(/\([^)]*\)/g, "")] : [t]; }
+function forms(e) {
+  const out = new Set(), add = x => { const v = norm(x); if (v) out.add(v); };
+  add(e.element); add(dn(e)); add(noPar(e.element)); add(e.element.replace(/[()]/g, " ")); add(dn(e).replace(/[()]/g, " "));
+  const b = noPar(dn(e)); add(b); b.split("/").forEach(add);
+  [...(e.element.match(/\(([^)]*)\)/g) || []), ...(dn(e).match(/\(([^)]*)\)/g) || [])].forEach(p => { const inner = p.slice(1, -1); if (e.tip !== "parte" || inner.includes("-")) inner.split(",").forEach(add); });
+  if (e.tip === "parte") [...out].forEach(f => out.add(f.replace(/-/g, "").trim()));
+  return out;
+}
+// sigla: fără spații, cel mult 8 litere, cel mult 3 mici, cel puțin o majusculă (sau cel mult 3 litere): SNC, 5-HIAA, mGluR, GABA-T, bp
+function pareSigla(x) { const lit = [...x].filter(c => /\p{L}/u.test(c)), mici = lit.filter(c => c !== c.toUpperCase()).length; return lit.length > 0 && !/\s/.test(x) && lit.length <= 8 && mici <= 3 && (lit.length - mici >= 1 || lit.length <= 3); }
+// abrevierea unui termen cu formă lungă (ca tyto.abreviere): numele, dacă e siglă; altfel sigla din paranteză sau din nume
+function abreviere(e) {
+  const baza = noPar(e.element);
+  if (pareSigla(baza)) return baza;
+  for (const g of (e.element.match(/\(([^)]*)\)/g) || [])) for (const x of g.slice(1, -1).split(/[,;]/)) if (pareSigla(x.trim())) return x.trim();
+  const w = baza.split(/\s+/);
+  return w.find(x => pareSigla(x) && /\p{Lu}/u.test(x)) || w.find(pareSigla) || baza;
+}
+function abrForms(e) {
+  const f = new Set([abreviere(e)]);
+  (e.element.match(/\(([^)]*)\)/g) || []).forEach(p => p.slice(1, -1).split(/[,;]/).forEach(x => { x = x.trim(); if ((x.match(/[A-Z]/g) || []).length >= 2) f.add(x); }));
+  return new Set([...f].map(x => x.toLowerCase().replace(/[\s.\-–]/g, "")));
+}
+function decLit(e) {
+  const d = e.descompunere || ""; if (!d.includes("→")) return null;
+  const m = d.split("→")[1].match(/„([^”]+)”/); return m ? m[1] : null;
+}
+function lotsOfMaterie(m) { return LOTORD.filter(k => LOTS[k].materie === m); }
+function buildIndexes(reg) {
+  REG = (reg.elemente || []).filter(e => e && typeof e.id === "string" && typeof e.element === "string" && typeof e.tip === "string");
+  BYID = new Map(REG.map(e => [e.id, e]));
+  const CN = new Map(CLASE.map(c => [norm(c), c])); REG.forEach(e => { if (e.clasa) e.clasa = CN.get(norm(e.clasa)) || null; });
+  LOTS = {};
+  Object.entries(reg.loturi || {}).forEach(([k, v]) => { if (!v || typeof v !== "object") return; const m = k.match(/^(.*)#(\d+)$/); LOTS[k] = Object.assign({}, v, {materie: String(v.materie || (m ? m[1] : k)), nr: v.nr ?? (m ? +m[2] : 1)}); });
+  if (!Object.keys(LOTS).length) { // registru vechi, fără loturi: un lot pe materie
+    [...new Set(REG.map(e => e.materie))].forEach(m => { LOTS[m + "#1"] = {materie: m, nr: 1, data: "", creat: "", surse: "", presupune: ""}; });
+    REG.forEach(e => { if (!e.lot) e.lot = e.materie + "#1"; });
+  }
+  LOTORD = Object.keys(LOTS).sort((a, b) => String(LOTS[a].creat || LOTS[a].data || "").localeCompare(String(LOTS[b].creat || LOTS[b].data || "")) || LOTS[a].materie.localeCompare(LOTS[b].materie) || LOTS[a].nr - LOTS[b].nr);
+  ELOT = new Map(LOTORD.map(k => [k, []]));
+  REG.forEach(e => {
+    if (e.lot && ELOT.has(e.lot)) ELOT.get(e.lot).push({e, ord: e.ordine ?? 1e6, comp: null});
+    (e.aparitii || []).forEach(a => { if (a.lot && ELOT.has(a.lot)) ELOT.get(a.lot).push({e, ord: a.ordine ?? 1e6, comp: a.adaos || ""}); });
+  });
+  ELOT.forEach(v => v.sort((a, b) => a.ord - b.ord));
+  // părțile, după formele lor
+  PBK = new Map(); REG.filter(e => e.tip === "parte").forEach(e => partForms(e).forEach(k => { if (!PBK.has(k)) PBK.set(k, e); }));
+  PARTS_OF = {}; PARTIN = new Map();
+  REG.filter(e => isTN(e) && e.descompunere && e.descompunere.includes("→")).forEach(e => {
+    const st = e.descompunere.split("→")[0];
+    const ps = [...new Set([...st.matchAll(TOK_PARTE)].map(m => partCands(m[1]).map(c => PBK.get(partKey(c))).find(Boolean)).filter(Boolean))];
+    PARTS_OF[e.id] = ps;
+    ps.forEach(q => { if (!PARTIN.has(q.id)) PARTIN.set(q.id, []); PARTIN.get(q.id).push(e); });
+  });
+  // capcanele
+  const byName = new Map();
+  REG.filter(e => e.tip !== "capcana").forEach(e => [e.element, noPar(e.element), e.nume_lexic, noPar(e.nume_lexic), ...(e.sinonime || [])].forEach(n => { const k = norm(n); if (k && !byName.has(k)) byName.set(k, e); }));
+  CAPOF = {}; CONF = {};
+  REG.filter(e => e.tip === "capcana").forEach(c => {
+    const sides = c.element.split("↔").map(x => x.trim());
+    c._sides = sides.map((x, i) => {
+      let el = byName.get(norm(x)) || byName.get(norm(noPar(x)));
+      const o = noPar(sides[1 - i] || "").split(/\s+/);
+      if (!el && !/\s/.test(noPar(x)) && o.length > 1) el = byName.get(norm(o.slice(0, -1).join(" ") + " " + noPar(x)));
+      return el || null;
+    });
+    const ss = [...new Set(c._sides.filter(Boolean))];
+    ss.forEach(el => { (CAPOF[el.id] = CAPOF[el.id] || []).push(c); ss.forEach(o => { if (o !== el) { CONF[el.id] = CONF[el.id] || []; if (!CONF[el.id].includes(o)) CONF[el.id].push(o); } }); });
+  });
+  BYFORM = new Map(); REG.filter(e => hasFisa(e)).forEach(e => forms(e).forEach(f => { if (!BYFORM.has(f)) BYFORM.set(f, e); }));
+  // și elementele fără fișă sau scoase din test: un alt termen real nu e o greșeală de tastare
+  REG.filter(e => e.tip !== "capcana" && !hasFisa(e)).forEach(e => forms(e).forEach(f => { if (!BYFORM.has(f)) BYFORM.set(f, e); }));
+  buildLinks();
+}
+function buildData(bank) {
+  DATA = []; DATABYID = new Map(); LEGIDX = new Map();
+  const banci = (bank && bank.banci) || [];
+  const canon = new Map();
+  banci.forEach(b => (b.itemi || []).forEach(x => { if (x && !x.ref && x.id) canon.set(x.id, {x, b}); }));
+  banci.forEach(b => (b.itemi || []).forEach(x => {
+    if (!x || !x.id) return;
+    const src = x.ref ? canon.get(x.ref) : {x, b}; if (!src) return;
+    const y = src.x, id = y.id;
+    let it = DATABYID.get(id);
+    if (!it) {
+      if (!y.intrebare || y.raspuns == null || !Array.isArray(y.variante)) return;
+      it = {key: "date:" + id, id, d: y, leg: String(y.leg || ""), materii: new Set(), module: [], kind: "data"};
+      DATABYID.set(id, it); DATA.push(it);
+      const k = it.leg; if (k) { if (!LEGIDX.has(k)) LEGIDX.set(k, []); LEGIDX.get(k).push(it); }
+    }
+    it.materii.add(b.materie); it.module.push({materie: b.materie, modul: x.modul, titlu: (b.module || {})[x.modul] || ""});
+  }));
+}
+function buildLinks() {
+  // numele termenilor, recunoscute în text cu terminațiile românești: căutare pe cuvinte, nu un regex uriaș (rămâne rapidă și la mii de termeni)
+  const ABR = /^[A-Z0-9][A-Za-z0-9]{1,5}$/, SCURT = /^[A-Z][A-Za-z0-9]{0,2}$/;
+  NAMEMAP = new Map(); ABRMAP = new Map(); SHORTABR = new Map(); BACK = new Map();
+  REG.filter(isTN).forEach(e => {
+    [e.element, e.nume_lexic, ...(e.sinonime || [])].filter(Boolean).forEach(n => {
+      const b = noPar(n);
+      if (ABR.test(b) && /[A-Z]{2}/.test(b)) { if (!ABRMAP.has(b)) ABRMAP.set(b, e); }
+      else if (b.length >= 4) { const k = norm(b); if (k && !NAMEMAP.has(k)) NAMEMAP.set(k, e); }
+      (n.match(/\(([^)]*)\)/g) || []).map(x => x.slice(1, -1).trim()).forEach(a => {
+        if (ABR.test(a) && /[A-Z]{2}/.test(a)) { if (!ABRMAP.has(a)) ABRMAP.set(a, e); }
+        // abrevierile scurte (L, R, Lr, Ic, Im): link doar în textele din același lot și doar dacă sunt ale unui singur element
+        else if (SCURT.test(a)) { const l = SHORTABR.get(a) || []; if (!l.includes(e)) l.push(e); SHORTABR.set(a, l); }
+      });
+    });
+  });
+  // „Apare în”: intrările care pomenesc un termen în sensul, definiția sau glosa lor
+  REG.filter(isTN).forEach(x => {
+    const ids = new Set();
+    [x.sens, x.definitie, x.glosa].forEach(t => scanLinks(t, x.id).forEach(h => ids.add(h.hit.id)));
+    ids.forEach(id => { if (id === x.id) return; if (!BACK.has(id)) BACK.set(id, []); BACK.get(id).push(x); });
+  });
+}
+function findName(p) {
+  const e = NAMEMAP.get(p); if (e) return e;
+  for (let k = 1; k <= 5 && p.length - k >= 4; k++) {
+    const q = p.slice(0, -k);
+    for (const c of [q, q + "a", q + "e"]) { const x = NAMEMAP.get(c); if (x && c.length >= 5) return x; }
+  }
+  return null;
+}
+// termenii din registru pomeniți într-un text: [{st, en, hit}]
+function scanLinks(text, self) {
+  text = String(text || ""); const out = [];
+  if (!text || (!NAMEMAP.size && !ABRMAP.size && !SHORTABR.size)) return out;
+  const me = self ? BYID.get(self) : null;
+  const toks = [...text.matchAll(/[\p{L}\d][\p{L}\d\-–]*/gu)];
+  for (let i = 0; i < toks.length; i++) {
+    let hit = null, end = i;
+    const t0 = toks[i];
+    if (ABRMAP.has(t0[0])) hit = ABRMAP.get(t0[0]);
+    else {
+      if (SHORTABR.has(t0[0]) && me && me.lot) {
+        // o literă singură (L, R) e link doar lângă altă abreviere din lot („L, Lr, R, Ic”), nu în „benzile R”
+        const c = SHORTABR.get(t0[0]).filter(x => x.lot === me.lot), vecin = j => !!toks[j] && SHORTABR.has(toks[j][0]);
+        if (c.length === 1 && (t0[0].length > 1 || vecin(i - 1) || vecin(i + 1))) hit = c[0];
+      }
+      for (let len = Math.min(3, toks.length - i); len >= 1 && !hit; len--) {
+        const a = toks[i], b = toks[i + len - 1];
+        const span = text.slice(a.index, b.index + b[0].length);
+        if (len > 1 && /[^\p{L}\d\s\-–]/u.test(span)) continue;
+        const e = findName(norm(span));
+        if (e) { hit = e; end = i + len - 1; }
+      }
+    }
+    if (!hit || hit.id === self) continue;
+    out.push({st: t0.index, en: toks[end].index + toks[end][0].length, hit});
+    i = end;
+  }
+  return out;
+}
+function linkify(text, self, seen) {
+  text = String(text || "");
+  let out = "", last = 0;
+  for (const {st, en, hit} of scanLinks(text, self)) {
+    if (seen && seen.has(hit.id)) continue;
+    if (seen) seen.add(hit.id);
+    out += esc(text.slice(last, st)) + `<span class="ln" data-id="${esc(hit.id)}" title="${esc(hit.glosa || cut(hit.sens, 120))}">${esc(text.slice(st, en))}</span>`;
+    last = en;
+  }
+  return out + esc(text.slice(last));
+}
+
+// ======================================================================= loturile
+function lotStates() {
+  const st = {}; let open = 0;
+  LOTORD.forEach(k => {
+    if (!(ELOT.get(k) || []).length) st[k] = "gol";
+    else if ((LEX.loturi_inchise || {})[k]) st[k] = "închis";
+    else if (open < 2) { st[k] = "deschis"; open++; }
+    else st[k] = "în așteptare";
+  });
+  return st;
+}
+const lotName = k => { const l = LOTS[k] || {}; return `${l.materie || "?"} · lotul ${l.nr ?? "?"}`; };
+function lotRequired(k) {
+  // cheile care trebuie stăpânite ca lotul să se închidă; null dacă lotul are elemente fără fișă (Apis tyto n-a terminat)
+  const keys = new Set(); let incomplet = false;
+  (ELOT.get(k) || []).forEach(({e}) => {
+    if (e.tip === "capcana" || e.lexic === false) return;
+    if (!e.glosa) { incomplet = true; return; }
+    if (e.tip === "parte") keys.add(e.id);
+    else {
+      if (e.forma_lunga) keys.add("fl:" + e.id);
+      if (e.definitie) keys.add(e.id); else incomplet = true;
+    }
+  });
+  return incomplet ? null : keys;
+}
+function checkAutoClose() {
+  const st = lotStates(), inchise = [];
+  LOTORD.forEach(k => {
+    if (st[k] !== "deschis") return;
+    const req = lotRequired(k);
+    if (req && req.size && [...req].every(x => stapanit(x) || exclus(x.replace(/^fl:/, "")))) {
+      const t = localISO(); LEX.loturi_inchise = LEX.loturi_inchise || {}; LEX.loturi_inchise[k] = t; lotDirty.set(k, t); ++vseq; inchise.push(k);
+    }
+  });
+  if (inchise.length) persist();
+  return inchise;
+}
+function closeLot(k) { const t = localISO(); LEX.loturi_inchise = LEX.loturi_inchise || {}; LEX.loturi_inchise[k] = t; lotDirty.set(k, t); ++vseq; persist(); }
+function reopenLot(k) { if (LEX.loturi_inchise) delete LEX.loturi_inchise[k]; lotDirty.set(k, null); ++vseq; persist(); }
+
+// ======================================================================= întinderea și itemii
+// scope: {k:"lot", lot} | {k:"tot", m?} | {k:"clasa", c, m?} | {k:"cat", c, m?} | {k:"parti", sub?, m?} | {k:"fara", m?}
+const inMat = (e, m) => !m || e.materie === m || (e.aparitii || []).some(a => String(a.lot || "").replace(/#\d+$/, "") === m);
+const subKey = e => { const t = norm(e.subtip); return t === "prefix" ? "prefix" : t === "sufix" ? "sufix" : t === "radacina" ? "rădăcină" : "altele"; };
+function scopeEls(s) {
+  if (s.k === "lot") return (ELOT.get(s.lot) || []).map(x => x.e);
+  return REG.filter(e => inMat(e, s.m) && (
+    s.k === "tot" ? true :
+    s.k === "clasa" ? isTN(e) && e.clasa === s.c :
+    s.k === "cat" ? isTN(e) && e.categorie === s.c && (!s.cl || e.clasa === s.cl) :
+    s.k === "parti" ? e.tip === "parte" && (!s.sub || subKey(e) === s.sub) :
+    s.k === "fara" ? isTN(e) && !e.clasa : false));
+}
+function scopeLabel(s) {
+  const m = s.m ? ` · ${s.m}` : "";
+  if (s.k === "lot") return lotName(s.lot);
+  if (s.k === "tot") return "Tot dicționarul" + m;
+  if (s.k === "clasa") return s.c[0].toUpperCase() + s.c.slice(1) + m;
+  if (s.k === "cat") return s.c + m;
+  if (s.k === "parti") return "Părți de cuvânt" + (s.sub ? ": " + SUBNUME[s.sub] : "") + m;
+  return "Fără clasă" + m;
+}
+function scopeData(s, els) {
+  const ids = new Set(els.map(e => e.id)), cats = new Set(els.filter(e => e.categorie).map(e => e.categorie));
+  const lotM = s.k === "lot" ? (LOTS[s.lot] || {}).materie : null;
+  return DATA.filter(it => {
+    if (exclus(it.key)) return false;
+    if (s.m && !it.materii.has(s.m)) return false;
+    if (lotM && !it.materii.has(lotM)) return false;
+    if (s.k === "tot") return true;
+    if (it.leg.startsWith("cat:")) { const c = it.leg.slice(4); return [...cats].some(x => norm(x) === norm(c)) && (!lotM || it.materii.has(lotM)); }
+    return ids.has(it.leg);
+  });
+}
+function itemsFor(mod, s) {
+  const els = scopeEls(s).filter(e => !exclus(e.id));
+  if (mod === "piese") {
+    const out = [], seen = new Set(), add = it => { if (!seen.has(it.key)) { seen.add(it.key); out.push(it); } };
+    els.forEach(e => {
+      if (e.tip === "parte" && hasFisa(e)) add({key: e.id, kind: "parte", e});
+      if (isTN(e) && e.forma_lunga && e.lexic !== false) add({key: "fl:" + e.id, kind: "fl", e, abbr: abreviere(e)});
+    });
+    els.filter(isTN).forEach(e => (PARTS_OF[e.id] || []).forEach(q => { if (hasFisa(q) && !exclus(q.id) && !stapanit(q.id)) add({key: q.id, kind: "parte", e: q, nevoie: true}); }));
+    return {items: out, blocate: []};
+  }
+  if (mod === "definitii") {
+    const items = [], blocate = [];
+    els.forEach(e => {
+      if (!isTN(e) || !hasFisa(e) || !e.definitie) return;
+      const lipsa = (PARTS_OF[e.id] || []).filter(q => hasFisa(q) && !stapanit(q.id)).map(q => q.element);
+      if (e.forma_lunga && !stapanit("fl:" + e.id)) lipsa.push("forma lungă " + abreviere(e));
+      (lipsa.length ? blocate : items).push(lipsa.length ? {e, lipsa} : {key: e.id, kind: "def", e});
+    });
+    return {items, blocate};
+  }
+  const tipuri = GRUP_DATE[mod] || [];
+  return {items: scopeData(s, els).filter(it => tipuri.includes(it.d.tip)), blocate: []};
+}
+function modeCounts(s) {
+  const out = {};
+  MODURI.forEach(([m]) => { const {items, blocate} = itemsFor(m, s); out[m] = {n: items.length, st: items.filter(it => stapanit(it.key)).length, bl: blocate.length}; });
+  return out;
+}
+const TESTS = new Map(); let NT = 0;
+function modeButtons(s, from) {
+  const c = modeCounts(s);
+  return `<div class="modes">` + MODURI.map(([m, n]) => {
+    const x = c[m]; if (!x.n && !x.bl) return "";
+    const k = "t" + (++NT); TESTS.set(k, {scope: s, mod: m, from});
+    return `<button data-test="${k}" title="${x.n ? `${x.st} din ${x.n} stăpânite` : `${x.bl} așteaptă piesele lor`}">${n}<span class="c">${x.st}/${x.n}${x.bl ? ` +${x.bl}` : ""}</span></button>`;
+  }).join("") + `</div>`;
+}
+
+// ======================================================================= runda
+function stepOf(k) { const s = stateOf(k); return !s || s.treapta == null ? 1 : (s.stapanit ? 3 : s.treapta); }
+function pick(items) {
+  const g = {lucru: [], noi: [], vechi: [], acum: []};
+  items.forEach(it => { const s = stateOf(it.key); if (!s || s.treapta == null) g.noi.push(it); else if (s.stapanit) (s.stapanit >= SESSION ? g.acum : g.vechi).push(it); else g.lucru.push(it); });
+  Object.values(g).forEach(shuffle);
+  const gr = it => (stateOf(it.key) || {}).greseli_t3 || 0;
+  g.lucru.sort((a, b) => (lastWrong.includes(b.key) - lastWrong.includes(a.key)) || (gr(b) - gr(a)));
+  const out = [], take = (arr, n) => { for (const x of arr) { if (n <= 0) break; if (!out.includes(x)) { out.push(x); n--; } } };
+  take(g.lucru, 6); take(g.noi, 10 - out.length); take(g.lucru, 10 - out.length); take(g.vechi, 10 - out.length);
+  let reluare = false;
+  if (!out.length) { g.acum.sort((a, b) => gr(b) - gr(a)); take(g.acum, 10); reluare = !!out.length; }
+  return {sel: shuffle(out), reluare};
+}
+// ---------- variantele greșite
+const sinDecl = (a, b) => (a.sinonime || []).includes(b.element) || (b.sinonime || []).includes(a.element);
+const sensuri = e => new Set(String(e.glosa || "").replace(/\((gr|lat)\.?\)|\(la [^)]*\)/g, "").split(/[,;]/).map(x => norm(x)).filter(Boolean));
+const GOL = new Set("de la a al ale in din pe cu si sau mai un o cel cea care are este".split(" "));
+const cuvSens = e => new Set([...sensuri(e)].flatMap(x => x.split(" ")).filter(w => w.length > 2 && !GOL.has(w)));
+function apropiat(a, b) {
+  if (a.tip !== "parte" || b.tip !== "parte") return false;
+  const A = sensuri(a), B = sensuri(b); for (const x of A) if (B.has(x)) return true;
+  const CA = cuvSens(a), CB = cuvSens(b); for (const w of CA) if (CB.has(w) || [...CB].some(v => v.length > 4 && w.length > 4 && v.slice(0, 5) === w.slice(0, 5))) return true;
+  return false;
+}
+const omonim = (a, b) => norm(noPar(a.element)) === norm(noPar(b.element));
+function distractors(it, n) {
+  const e = it.e, text = x => it.kind === "fl" ? x.forma_lunga : x.glosa;
+  let pools, ok;
+  if (it.kind === "parte") {
+    const parts = REG.filter(x => x.tip === "parte" && hasFisa(x) && x.id !== e.id && !exclus(x.id));
+    pools = [(CONF[e.id] || []).filter(x => x.tip === "parte"), parts.filter(x => subKey(x) === subKey(e)), parts];
+    ok = (x, out) => !apropiat(x, e) && !out.some(o => apropiat(o, x));
+  } else if (it.kind === "fl") {
+    const ab = REG.filter(x => isTN(x) && x.forma_lunga && x.id !== e.id && !exclus(x.id));
+    pools = [ab.filter(x => x.categorie && x.categorie === e.categorie), ab.filter(x => x.clasa && x.clasa === e.clasa), ab];
+    ok = () => true;
+  } else {
+    const defs = REG.filter(x => isTN(x) && hasFisa(x) && x.id !== e.id && !exclus(x.id));
+    pools = [(CONF[e.id] || []).filter(x => isTN(x) && hasFisa(x)), defs.filter(x => x.categorie && x.categorie === e.categorie), defs.filter(x => x.clasa && x.clasa === e.clasa), defs];
+    ok = () => true;
+  }
+  const out = [], seen = new Set([norm(text(e))]);
+  for (const p of pools) {
+    for (const x of shuffle(p.slice())) {
+      if (out.length >= n) break;
+      const t = norm(text(x));
+      if (!t || seen.has(t) || out.includes(x) || omonim(x, e) || sinDecl(x, e) || out.some(o => sinDecl(o, x)) || !ok(x, out)) continue;
+      out.push(x); seen.add(t);
+    }
+    if (out.length >= n) break;
+  }
+  return out;
+}
+const hintOf = word => { let k = 0; return [...String(word)].map(ch => /\p{L}/u.test(ch) ? (k++ % 2 === 0 ? ch : "_") : ch).join(" "); };
+function hintDate(d) {
+  const r = String(d.raspuns), lit = r.replace(/\s/g, "");
+  if (lit.length <= 3) return `răspuns scurt: ${lit.length === 1 ? "un singur caracter" : lit.length + " caractere"}`;
+  if (d.tip === "lista" || d.tip === "ordine") { const n = itemsOf(r).length; return `${n} elemente${d.tip === "ordine" ? ", în ordine" : ", în orice ordine"}`; }
+  if (/[a-zăâîșț]/i.test(r) && !/\d/.test(r)) return hintOf(r);
+  return [...r].map(ch => /[\d<>≤≥]/.test(ch) ? "_" : ch).join(" ");
+}
+function makeItem(it, mod) {
+  const t = stepOf(it.key), x = Object.assign({}, it, {t, mod});
+  if (it.kind === "data") {
+    if (t === 1) {
+      const bune = [it.d.raspuns, ...(it.d.accepta || [])].map(a => nd(a));
+      const v = [...new Set((it.d.variante || []).map(String))].filter(s => s.trim() && !bune.includes(nd(s))).slice(0, 3);
+      if (v.length >= 2) x.opts = shuffle([{txt: String(it.d.raspuns), right: true}, ...v.map(txt => ({txt}))]); else x.t = 2;
+    }
+    if (x.t === 2 && FARA_INDICII.has(it.d.tip)) x.t = 3;
+    if (x.t === 2) x.hint = hintDate(it.d);
+    return x;
+  }
+  if (t === 1) { const d = distractors(it, 3); if (d.length >= 2) x.opts = shuffle([{el: it.e, right: true}, ...d.map(el => ({el}))]); else x.t = 2; }
+  if (x.t === 2) x.hint = hintOf(it.kind === "fl" ? it.abbr : noPar(it.kind === "def" ? dn(it.e) : it.e.element));
+  return x;
+}
+function optText(x, o) { return o.txt != null ? o.txt : x.kind === "fl" ? o.el.forma_lunga : o.el.glosa; }
+
+// ---------- evaluarea
+const SUF = ["i", "e", "ii", "uri", "ul", "le", "lor", "a", "ele"];
+function wordEq(x, y) {
+  if (x === y) return true;
+  const [l, s2] = x.length >= y.length ? [x, y] : [y, x];
+  if (s2.length >= 4 && l.startsWith(s2) && SUF.includes(l.slice(s2.length))) return true;
+  const st = w => w.replace(/(ele|ile|uri|ul|ii|le|a|e|i)$/, "");
+  return x.length >= 5 && y.length >= 5 && st(x) === st(y);
+}
+function flexEq(a, f) { const A = a.split(/\s+/).filter(Boolean), B = f.split(/\s+/).filter(Boolean); return A.length === B.length && B.some(w => w.length >= 4) && A.every((w, k) => wordEq(w, B[k])); }
+function gradeTerm(e, ans) {
+  const a = norm(ans), ah = a.replace(/-/g, "").trim(), F = forms(e);
+  if (!a) return {ok: false};
+  if (F.has(a) || F.has(ah)) return {ok: true};
+  for (const s2 of (e.sinonime || [])) { const o = REG.find(x => x.element === s2); const fs = o ? forms(o) : new Set([norm(s2), norm(noPar(s2))]); if ([...fs].some(f => f === a || flexEq(a, f))) return {ok: true, sinonim: o || {element: s2}}; }
+  for (const f of F) if (flexEq(a, f)) return {ok: true, typo: true};
+  const other = BYFORM.get(a) || BYFORM.get(ah);
+  if (other && other.id !== e.id && !F.has(norm(other.element))) return {ok: false, other};
+  for (const f of F) { if (f.length >= 8 && lev(a, f) <= 1) return {ok: true, typo: true}; }
+  if (e.tip === "parte") {
+    const orig = (String(e.origine || "").match(/(?:gr|lat)\.\s*[^\s,;„”()+]+/g) || []).map(x => norm(x.replace(/^(gr|lat)\.\s*/, "")).replace(/-/g, ""));
+    // cuvântul-sursă, exact cum îl scrie originea (gr. kardia, gr. neuron): se acceptă, cu forma părții afișată
+    if (orig.includes(ah)) return {ok: true, sursa: true};
+  }
+  return {ok: false};
+}
+function gradeAbbr(e, ans) {
+  const a = String(ans || "").toLowerCase().replace(/[\s.\-–]/g, "");
+  if (!a) return {ok: false};
+  if (abrForms(e).has(a)) return {ok: true};
+  const o = REG.find(x => x !== e && isTN(x) && x.forma_lunga && abrForms(x).has(a));
+  return o ? {ok: false, other: o} : {ok: false};
+}
+// cifrele: 150.000 = 150000; virgula sau punctul zecimal rămâne un semn (1,5 ≠ 15); 3:1 rămâne raport (≠ 31)
+const nd = s => norm(String(s || "").replace(/[–—−]/g, "-").replace(/[×·]/g, "*").replace(/²³/g, "^23")
+  .replace(/(\d)\.(?=\d{3}(?!\d))/g, "$1").replace(/(\d)[.,](?=\d)/g, "$1§").replace(/(\d)\s*:\s*(\d)/g, "$1÷$2")).replace(/\s+/g, "").replace(/([)\d])x([(\d])/g, "$1*$2");
+const ndf = s => nd(s).replace(/[()]/g, "").replace(/autozomi/g, "");
+function itemsOf(s) {
+  s = String(s || "");
+  if (!/[,;]/.test(s) && /^[\s\dxy\-–—]+$/i.test(s.trim()) && /\s/.test(s.trim())) s = s.trim().split(/\s+/).join(", ");
+  return s.split(/[,;]|\s+(?:si|și|sau)\s+/i).map(x => x.trim()).filter(Boolean).flatMap(x => {
+    const m = x.match(/^(\d+)\s*[-–—]\s*(\d+)$/);
+    if (m && +m[2] > +m[1] && +m[2] - +m[1] < 30) return Array.from({length: +m[2] - +m[1] + 1}, (_, k) => String(+m[1] + k));
+    return [x];
+  });
+}
+const cifre = s => s.replace(/[^\d§÷]/g, "");
+// o literă greșită se iartă doar în cuvinte, niciodată într-o cifră (2–9 mg/zi ≠ 2–8 mg/zi)
+const egal = (a, b) => { const x = nd(a), y = nd(b); if (x === y) return true; const l = Math.max(x.length, y.length); return /[a-z]/.test(y) && l >= 8 && cifre(x) === cifre(y) && lev(x, y) <= 1; };
+function gradeDate(d, raw) {
+  const bune = [d.raspuns, ...(d.accepta || [])].map(String);
+  if (!norm(raw)) return {ok: false};
+  if (d.tip === "lista" || d.tip === "ordine") {
+    const A = itemsOf(raw);
+    for (const b of bune) {
+      const B = itemsOf(b);
+      if (A.length !== B.length) continue;
+      if (d.tip === "ordine" ? A.every((x, k) => egal(x, B[k])) : B.every(y => A.some(x => egal(x, y))) && A.every(x => B.some(y => egal(x, y)))) return {ok: true};
+    }
+    if (bune.some(b => egal(raw, b))) return {ok: true};
+    // altă despărțire (cu „și”, fără virgule) sau alte terminații: fiecare cuvânt al răspunsului se caută întreg
+    const W = norm(raw).split(/[^a-z0-9]+/).filter(w => w.length >= 4), same = (w, k) => wordEq(w, k) || (Math.min(w.length, k.length) >= 8 && lev(w, k) <= 1);
+    for (const b of bune) {
+      const B = itemsOf(b).map(x => norm(x).split(/[^a-z0-9]+/).filter(w => w.length >= 4));
+      if (!B.length || B.some(k => !k.length)) continue;
+      const poz = B.map(k => k.every(w => W.some(x => same(x, w))) ? W.findIndex(x => same(x, k[0])) : -1);
+      const total = B.reduce((n, k) => n + k.length, 0);
+      if (poz.every(x => x >= 0) && W.length <= total + 2 && (d.tip !== "ordine" || poz.every((x, k) => !k || x > poz[k - 1]))) return {ok: true, typo: true};
+    }
+    return {ok: false};
+  }
+  if (d.tip === "formula") return {ok: bune.some(b => ndf(b) === ndf(raw))};
+  const fara = x => nd(x).replace(/[()]/g, "");
+  const sp = String(raw).replace(/(\d)\s+(\d)/g, "$1-$2");
+  for (const b of bune) {
+    if (nd(b) === nd(raw) || fara(b) === fara(raw)) return {ok: true};
+    if (d.tip === "valoare" && /[–—-]/.test(b) && nd(b) === nd(sp)) return {ok: true, typo: true};
+    if (egal(raw, b) || (/[a-z]/i.test(b) && flexEq(norm(raw), norm(b)))) return {ok: true, typo: true};
+  }
+  return {ok: false};
+}
+function apply(key, label, t, ok, fara2) {
+  const s = Object.assign({element: label, treapta: 1, stapanit: null, greseli_t3: 0}, stateOf(key) || {});
+  if (s.treapta == null) s.treapta = 1;
+  const now = localISO();
+  if (ok) { if (t === 3) { s.treapta = 3; s.stapanit = now; } else { s.treapta = fara2 && t === 1 ? 3 : t + 1; s.stapanit = null; } }
+  else { s.treapta = fara2 && t === 3 ? 1 : Math.max(1, t - 1); s.stapanit = null; if (t === 3) s.greseli_t3 = (s.greseli_t3 || 0) + 1; }
+  s.ultima = now; LEX.elemente[key] = s; markDirty(key);
+}
+const itemLabel = x => x.kind === "data" ? x.d.intrebare : x.kind === "fl" ? x.abbr : x.kind === "def" ? dn(x.e) : x.e.element;
+
+// ======================================================================= testul: ecranul
+function startTest(scope, mod) {
+  pushNav(); T = {scope, mod}; lastWrong = []; R = null;
+  show("app"); window.scrollTo(0, 0); renderTestBar(); newRound();
+}
+function renderTestBar() {
+  $("#tscope").textContent = scopeLabel(T.scope);
+  const c = modeCounts(T.scope);
+  $("#tmodes").innerHTML = MODURI.map(([m, n]) => `<button data-m="${m}" class="${m === T.mod ? "on" : ""}" ${c[m].n || c[m].bl ? "" : "disabled"}>${n}</button>`).join("");
+  renderProgress();
+}
+function renderProgress() {
+  if (!T) return;
+  const {items, blocate} = itemsFor(T.mod, T.scope);
+  let st = 0, t = {1: 0, 2: 0, 3: 0}, nou = 0;
+  items.forEach(it => { const s = stateOf(it.key); if (!s || s.treapta == null) nou++; else if (s.stapanit) st++; else t[s.treapta] = (t[s.treapta] || 0) + 1; });
+  const n = items.length || 1, w = x => (100 * x / n).toFixed(1) + "%";
+  $("#progtxt").textContent = `Stăpânite ${st}/${items.length} · t1 ${t[1]} · t2 ${t[2]} · t3 ${t[3]} · nevăzute ${nou}${blocate.length ? ` · așteaptă piesele ${blocate.length}` : ""}`;
+  $("#bar").innerHTML = `<i style="width:${w(st)};background:var(--gold)"></i><i style="width:${w(t[3])};background:var(--t3)"></i><i style="width:${w(t[2])};background:var(--t2)"></i><i style="width:${w(t[1])};background:var(--t1)"></i>`;
+}
+function newRound() {
+  const {items, blocate} = itemsFor(T.mod, T.scope);
+  const {sel, reluare} = pick(items);
+  roundNo++;
+  R = {items: sel.map(it => makeItem(it, T.mod)), i: 0, ok: 0, t3: 0, t3ok: 0, t3bad: [], wrong: [], tipo: [], answered: false, reluare};
+  if (!R.items.length) {
+    const msg = T.mod === "definitii" && blocate.length ? `Nicio definiție deblocată aici: ${blocate.length} ${blocate.length === 1 ? "termen așteaptă" : "termeni așteaptă"} întâi piesele lor, la Piese.`
+      : ["cifre", "nume", "liste"].includes(T.mod) ? "Nicio dată de acest tip aici. Datele intră în bancă din casetele Corvus, cu `Tyto date banca`."
+      : "Nimic de întrebat aici: elementele n-au încă fișă (glosă, definiție), pe care o scrie Apis tyto, sau sunt scoase din test.";
+    $("#main").innerHTML = `<div class="card sum"><h2>Nimic de întrebat aici</h2><p>${esc(msg)}</p><div class="row">${T.mod === "definitii" && blocate.length ? `<button class="pri" id="toPiese">Treci la Piese</button>` : ""}<span class="sp"></span><button id="back2">Înapoi</button></div></div>`;
+    $("#back2").onclick = goBack;
+    if ($("#toPiese")) $("#toPiese").onclick = () => { T.mod = "piese"; renderTestBar(); newRound(); };
+    return;
+  }
+  renderItem();
+}
+function renderItem() {
+  const x = R.items[R.i];
+  let prompt, ask, input = "termenul";
+  if (x.kind === "data") {
+    prompt = x.d.intrebare;
+    ask = x.t === 1 ? "Alege răspunsul:" : x.d.tip === "lista" ? "Scrie toate elementele, separate prin virgulă:" : x.d.tip === "ordine" ? "Scrie-le în ordine, separate prin virgulă:" : "Scrie răspunsul:";
+    input = "răspunsul";
+  } else if (x.kind === "parte") {
+    if (x.t === 1) { prompt = x.e.element; ask = "Ce înseamnă această parte de cuvânt?"; } else { prompt = x.e.glosa; ask = "Ce parte de cuvânt are acest sens?"; input = "partea de cuvânt"; }
+  } else if (x.kind === "fl") {
+    if (x.t === 1) { prompt = x.abbr; ask = "Ce înseamnă literele?"; } else { prompt = x.e.forma_lunga; ask = "Ce abreviere are această formă lungă?"; input = "abrevierea"; }
+  } else {
+    if (x.t === 1) { prompt = dn(x.e); ask = "Ce este?"; } else { prompt = x.e.definitie; ask = "Al cui e definiția?"; }
+  }
+  const body = x.opts
+    ? `<div class="opts">` + x.opts.map((o, k) => `<button class="opt" data-i="${k}"><kbd>${k + 1}</kbd><span>${esc(optText(x, o))}</span></button>`).join("") + `</div>`
+    : (x.hint ? `<p class="hint">${esc(x.hint)}</p>` : "") + `<form id="f"><input type="text" id="in" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${esc(input)}" aria-label="${esc(input)}"><p id="inerr" class="err"></p></form>`;
+  $("#main").innerHTML = `<div class="card">
+    <div class="meta"><span><span class="badge">treapta ${x.t} · ${esc(stepName(x.mod, x.t))}</span></span><span>${R.i + 1} / ${R.items.length}</span></div>
+    <p class="prompt${String(prompt).length > 48 ? " long" : ""}">${esc(prompt)}</p><p class="ask">${esc(ask)}</p>${body}
+    <div id="fb"></div><div class="row" id="act">${x.opts ? "" : `<button id="dk">Nu știu</button><span class="sp"></span><button class="pri" id="ok">Verifică ↵</button>`}</div></div>`;
+  if (x.opts) document.querySelectorAll(".opt").forEach(b => b.onclick = () => answer("", x.opts[+b.dataset.i]));
+  else {
+    const inp = $("#in"); inp.focus(); inp.oninput = () => { $("#inerr").textContent = ""; };
+    $("#f").onsubmit = ev => { ev.preventDefault(); answer(inp.value); };
+    $("#ok").onclick = () => answer(inp.value);
+    $("#dk").onclick = () => answer(null);
+  }
+}
+function answer(raw, chosen) {
+  if (R.answered) return;
+  const x = R.items[R.i];
+  let res;
+  if (raw === null) res = {ok: false, nustiu: true};
+  else if (x.opts) res = {ok: !!chosen.right, chosen};
+  else if (x.kind === "data") res = gradeDate(x.d, raw);
+  else if (x.kind === "fl") res = gradeAbbr(x.e, raw);
+  else res = gradeTerm(x.e, raw);
+  if (raw !== null && !x.opts && !res.ok && !norm(raw)) { $("#inerr").textContent = "Scrie un răspuns sau apasă „Nu știu”."; return; }
+  R.answered = true; x.res = res; x.raw = raw;
+  if (res.ok) R.ok++; else R.wrong.push(x);
+  if (res.ok && res.typo) R.tipo.push({element: itemLabel(x), treapta: x.t, raspuns: raw});
+  if (x.t === 3) { R.t3++; if (res.ok) R.t3ok++; else R.t3bad.push(itemLabel(x)); }
+  apply(x.key, itemLabel(x), x.t, res.ok, x.kind === "data" && FARA_INDICII.has(x.d.tip)); persist(); renderProgress();
+  renderFeedback();
+}
+function correctText(x) {
+  if (x.kind === "data") return String(x.d.raspuns);
+  if (x.t === 1) return x.kind === "fl" ? x.e.forma_lunga : x.e.glosa;
+  return x.kind === "fl" ? x.abbr : x.kind === "def" ? dn(x.e) : x.e.element;
+}
+function famHTML(e, deja) {
+  const f = (CONF[e.id] || []).filter(o => o !== deja && hasFisa(o) && !exclus(o.id)).slice(0, 4);
+  if (!f.length) return "";
+  const rand = o => `<li><span class="v">${esc(dn(o))}</span>: ${esc(o.glosa)}</li>`;
+  return `<div class="fam"><b>Nu le confunda:</b><ul>${rand(e)}${f.map(rand).join("")}</ul></div>`;
+}
+function renderFeedback() {
+  const x = R.items[R.i], res = x.res, e = x.e;
+  if (x.opts) document.querySelectorAll(".opt").forEach(b => { const o = x.opts[+b.dataset.i]; b.disabled = true; if (o.right) b.classList.add("right"); else if (o === res.chosen) b.classList.add("wrong"); });
+  let h;
+  if (res.ok) {
+    h = `<div class="fb ok"><b>Corect.</b>`;
+    if (res.sinonim) h += `<p>Ai scris sinonimul <span class="v">${esc(res.sinonim.element)}</span>; aici se cerea <span class="v">${esc(correctText(x))}</span>.</p>`;
+    else if (res.sursa) h += `<p>Ai scris cuvântul din care vine; ca parte de cuvânt se scrie <span class="v">${esc(e.element)}</span>.</p>`;
+    else if (res.typo) h += `<p>Se scrie: <span class="v">${esc(correctText(x))}</span></p>`;
+  } else {
+    h = `<div class="fb bad"><b>${res.nustiu ? "Răspunsul" : "Greșit."}</b><p>Corect: <span class="v">${esc(correctText(x))}</span>`;
+    if (x.kind !== "data") h += x.t === 1 ? ` <span class="small">(${esc(x.kind === "fl" ? x.abbr : x.kind === "def" ? dn(e) : e.element)})</span>` : ` <span class="small">= ${esc(x.kind === "fl" ? e.forma_lunga : e.glosa)}</span>`;
+    h += `</p>`;
+    const o = res.chosen && !res.chosen.right ? res.chosen : null;
+    if (o && o.el) h += `<p>Ai ales ce înseamnă <span class="v">${esc(o.el ? (x.kind === "fl" ? abreviere(o.el) : dn(o.el)) : "")}</span>.</p>`;
+    else if (o) h += `<p>Ai ales: „${esc(o.txt)}”.</p>`;
+    else if (res.other) h += `<p>Ai scris <span class="v">${esc(x.kind === "fl" ? abreviere(res.other) : dn(res.other))}</span>, care înseamnă „${esc(x.kind === "fl" ? res.other.forma_lunga : res.other.glosa)}”.</p>`;
+    else if (x.raw) h += `<p>Ai scris: „${esc(x.raw)}”.</p>`;
+    if (x.kind === "def" && e.descompunere) h += `<p class="dec">${esc(e.descompunere)}</p>`;
+    if (x.kind === "def" || x.kind === "parte") h += famHTML(e, (o && o.el) || res.other);
+  }
+  if (x.kind === "parte" && PARTIN.get(e.id)) h += `<p class="dec">Apare în: ${esc([...new Set(PARTIN.get(e.id).map(t => dn(t)))].slice(0, 6).join(", "))}</p>`;
+  if (x.kind === "data") {
+    if (x.d.nota) h += `<p class="dec">${esc(x.d.nota)}</p>`;
+    if (x.d.context) h += `<p class="ctx"><b>Din casetă:</b> ${esc(x.d.context)}</p>`;
+  }
+  h += `</div>`;
+  $("#fb").innerHTML = h;
+  const lbl = x.kind === "data" ? ["Dată greșită sau neclară", "Nu e de examen"] : x.kind === "fl" ? ["Formă lungă greșită", "Nu e vocabular"] : x.kind === "def" ? ["Glosă sau definiție neclară", "Nu e vocabular"] : ["Sens neclar", "Nu e vocabular"];
+  const deVazut = x.kind === "data" ? (BYID.get(x.leg) || null) : e;
+  $("#act").innerHTML = (deVazut ? `<button id="vezi" class="mini">Vezi în Dicționar</button>` : "") + `<button id="neclar" class="mini">${lbl[0]}</button><button id="nuvoc" class="mini">${lbl[1]}</button><span class="sp"></span><button class="pri" id="next">${R.i + 1 < R.items.length ? "Continuă" : "Vezi runda"} ↵</button>`;
+  $("#next").onclick = next;
+  if (deVazut) $("#vezi").onclick = () => openDrawer(deVazut);
+  const exKey = x.kind === "data" ? x.key : e.id;
+  const marcheaza = (camp, btn, text, extra) => {
+    LEX.elemente[exKey] = Object.assign({element: itemLabel(x)}, stateOf(exKey) || {}, {[camp]: localISO()}, extra || {});
+    markDirty(exKey); persist(); btn.textContent = text; btn.disabled = true; $("#next").focus();
+  };
+  $("#neclar").onclick = () => {
+    if ($("#motivf")) return;
+    // semnalarea e salvată acum, cu ce ai răspuns și ce a spus aplicația, ca Octopus s-o poată reproduce; motivul e opțional
+    const scris = res.chosen ? optText(x, res.chosen) : (x.raw == null ? "(nu știu)" : String(x.raw));
+    marcheaza("glosa_neclara", $("#neclar"), "Semnalat ✓", {raspuns_neclar: scris, verdict_neclar: res.ok ? (res.typo ? "corect, cu greșeală de tastare" : "corect") : "greșit", treapta_neclar: x.t, motiv_neclar: null, neclar_rezolvat: null});
+    $("#act").insertAdjacentHTML("afterend", `<form id="motivf" class="motiv"><input type="text" id="motiv" autocomplete="off" spellcheck="false" placeholder="De ce? (opțional; Enter pentru a-l adăuga)" aria-label="Motivul"><button class="pri">Adaugă motivul</button></form>`);
+    const f = $("#motivf"), inp = $("#motiv"); inp.focus();
+    f.onsubmit = ev => { ev.preventDefault(); const m = inp.value.trim(); if (m) { LEX.elemente[exKey] = Object.assign({}, stateOf(exKey) || {}, {motiv_neclar: m}); markDirty(exKey); persist(); } f.innerHTML = `<p class="small">Semnalat${m ? ": „" + esc(m) + "”" : ""}</p>`; $("#next").focus(); };
+  };
+  $("#nuvoc").onclick = () => { marcheaza("exclus", $("#nuvoc"), "Scos din test ✓"); renderProgress(); };
+  $("#next").focus();
+}
+function next() { if (!R || !R.answered) return; R.i++; R.answered = false; if (R.i < R.items.length) renderItem(); else endRound(); }
+function endRound() {
+  lastWrong = R.wrong.map(x => x.key);
+  const lex = T.mod === "piese" || T.mod === "definitii", m = T.scope.k === "lot" ? (LOTS[T.scope.lot] || {}).materie : (T.scope.m || "");
+  hist.push(Object.assign({moment: localISO(), cheie: "aplicatie-" + SESSION + "-r" + roundNo}, lex ? {mod_lexic: T.mod} : {mod: T.mod},
+    {materie: m || "", intindere: scopeLabel(T.scope), random: T.scope.k === "tot" && !T.scope.m, sursa: "aplicatie", reluare: R.reluare,
+      t3_total: R.t3, t3_corecte: R.t3ok, t3_gresiti: R.t3bad,
+      greseli: R.wrong.map(x => ({element: itemLabel(x), treapta: x.t, tip: x.opts ? "alegere" : x.t === 2 ? "completare" : "scriere",
+        raspuns: x.res.chosen ? optText(x, x.res.chosen) : (x.raw || "(nu știu)")})),
+      acceptate_cu_greseala_de_tastare: R.tipo}));
+  const inchise = checkAutoClose();
+  persist();
+  const list = R.wrong.map(x => `<li><b>${esc(itemLabel(x))}</b>: ${esc(correctText(x) === itemLabel(x) ? (x.kind === "fl" ? x.e.forma_lunga : x.kind === "data" ? x.d.raspuns : x.e.glosa) : correctText(x))}</li>`).join("");
+  $("#main").innerHTML = `<div class="card sum"><h2>Runda ${roundNo}: ${R.ok}/${R.items.length}</h2>
+    ${inchise.map(k => `<p class="note">${esc(lotName(k))} s-a închis: toate elementele lui sunt stăpânite. De acum e în Dicționar.</p>`).join("")}
+    <p class="small">${R.t3 ? `Scriere liberă: ${R.t3ok}/${R.t3}. ` : ""}${R.wrong.length ? "Cele greșite revin în runda următoare, cu o treaptă mai jos." : "Nicio greșeală."}</p>
+    ${list ? `<ul>${list}</ul>` : ""}
+    <div class="row"><button id="back3">Înapoi</button><span class="sp"></span><button class="pri" id="again">Runda următoare ↵</button></div></div>`;
+  $("#again").onclick = newRound; $("#back3").onclick = goBack; $("#again").focus();
+}
+function goBack() { navBack(); }
+$("#tBack").onclick = () => navBack();
+$("#tmodes").onclick = ev => { const b = ev.target.closest("button[data-m]"); if (!b || b.disabled || b.dataset.m === T.mod) return; T.mod = b.dataset.m; lastWrong = []; renderTestBar(); newRound(); };
+document.addEventListener("keydown", ev => {
+  if ($("#app").hidden || !$("#drawer").hidden || !R) return;
+  const x = R.items && R.items[R.i];
+  if (ev.key === "Enter" && !ev.isComposing) {
+    const tag = document.activeElement && document.activeElement.tagName;
+    if (tag === "BUTTON" || tag === "INPUT" || tag === "SELECT") return;
+    if ($("#again")) { ev.preventDefault(); newRound(); return; }
+    if (R.answered) { ev.preventDefault(); next(); }
+    return;
+  }
+  if (x && x.opts && !R.answered && /^[1-4]$/.test(ev.key) && x.opts[+ev.key - 1] && (document.activeElement || {}).tagName !== "INPUT") answer("", x.opts[+ev.key - 1]);
+});
+
+// ======================================================================= intrarea (dicționar, lot, panou)
+const SUBNUME = {"prefix": "Prefixe", "rădăcină": "Rădăcini", "sufix": "Sufixe", "altele": "Alte părți"};
+const TIPL = e => e.tip === "parte" ? (e.subtip || "parte de cuvânt") : e.tip === "capcana" ? "capcană" : ([e.clasa, e.categorie].filter(Boolean).join(" · ") || (e.tip === "termen" ? "termen" : "noțiune")) + (e.alt_sens ? ` · alt sens, la ${e.materie}` : "");
+function stLabel(k) { const s = LEX.elemente[k]; if (!s) return null; if (s.exclus) return ["scos", ""]; if (s.stapanit) return ["✓", "ok"]; if (s.treapta == null) return null; return ["T" + s.treapta, "t" + s.treapta]; }
+function badges(e) {
+  if (e.tip === "capcana") return "";
+  if (e.lexic === false) return `<span class="tr" title="Nu se întreabă la test">în afara testului</span>`;
+  if (!hasFisa(e)) return `<span class="tr" title="Fără glosă: nu se întreabă încă (fișa o scrie Apis tyto)">fără fișă</span>`;
+  const b = (nume, k, impl) => { const v = stLabel(k) || [impl || "nou", ""]; return `<span class="tr ${v[1]}">${nume} ${esc(v[0])}</span>`; };
+  let h = "";
+  if (e.tip === "parte") h += b("Piese", e.id);
+  if (isTN(e) && e.forma_lunga) h += b("Forma lungă", "fl:" + e.id);
+  if (isTN(e) && e.definitie) h += b("Definiții", e.id, (PARTS_OF[e.id] || []).some(q => hasFisa(q) && !stapanit(q.id)) || (e.forma_lunga && !stapanit("fl:" + e.id)) ? "după piese" : "nou");
+  return h;
+}
+const goBtn = (t, txt) => `<button class="go" data-go="${esc(t.id)}">${esc(txt || t.element)}</button>`;
+// deschide intrarea în panoul lateral, fără să pierzi locul (în lot, în Dicționar sau în test)
+const peekBtn = (t, txt) => `<button class="go" data-peek="${esc(t.id)}" title="${esc(t.glosa || cut(t.sens, 120))}">${esc(txt || dn(t))}</button>`;
+function capTitle(c, self) { return c.element.split("↔").map(x => x.trim()).map((x, i) => { const el = (c._sides || [])[i]; return el && el.id !== self ? peekBtn(el, x) : esc(x); }).join(" ↔ "); }
+// descompunerea, cu fiecare parte de cuvânt care se deschide cu un clic
+function decHTML(e) {
+  const d = String(e.descompunere || ""); if (!d) return "";
+  const i = d.indexOf("→"), st = i < 0 ? d : d.slice(0, i), rest = i < 0 ? "" : d.slice(i);
+  let out = "", last = 0;
+  for (const m of st.matchAll(TOK_PARTE)) {
+    const tok = m[1], s0 = m.index + m[0].length - tok.length;
+    const p = partCands(tok).map(c => PBK.get(partKey(c))).find(Boolean);
+    if (!p || p.id === e.id || s0 < last) continue;
+    out += esc(st.slice(last, s0)) + peekBtn(p, tok);
+    last = s0 + tok.length;
+  }
+  return `<p class="dec">${out + esc(st.slice(last)) + esc(rest)}</p>`;
+}
+// „Apare în” (intrările care o pomenesc) și „Înrudite” (aceeași categorie, folosită doar aici și la variantele greșite)
+function relHTML(e) {
+  const back = [...new Set(BACK.get(e.id) || [])].sort(alpha), bs = new Set(back.map(x => x.id));
+  const inr = e.categorie ? REG.filter(x => x !== e && isTN(x) && x.categorie === e.categorie && x.clasa === e.clasa && !bs.has(x.id)).sort(alpha) : [];
+  const lista = a => a.slice(0, 12).map(x => peekBtn(x)).join(", ") + (a.length > 12 ? ` <span class="small">și încă ${a.length - 12}</span>` : "");
+  if (!back.length && !inr.length) return "";
+  return `<div class="rel">${back.length ? `<p><span class="lbl">Apare în:</span>${lista(back)}</p>` : ""}${inr.length ? `<p><span class="lbl">Înrudite:</span>${lista(inr)}</p>` : ""}</div>`;
+}
+function lotsOf(e) { return [e.lot, ...(e.aparitii || []).map(a => a.lot)].filter(k => k && LOTS[k]).map(lotName); }
+function dataHTML(list) {
+  if (!list.length) return "";
+  return `<div class="datel"><span class="lbl">Date de examen:</span>` + list.map(it => { const v = stLabel(it.key); return `<p><span class="q">${esc(it.d.intrebare)}</span> → <b>${esc(it.d.raspuns)}</b> ${v ? `<span class="tr ${v[1]}">${esc(v[0])}</span>` : ""}</p>`; }).join("") + `</div>`;
+}
+function card(e, comp) {
+  const seen = new Set([e.id]), lk = t => linkify(t, e.id, seen);
+  const P_ = (lbl, txt) => txt ? `<p><span class="lbl">${lbl}</span>${txt}</p>` : "";
+  let h = `<article class="ent" data-id="${esc(e.id)}"><header><h4>${e.tip === "capcana" ? capTitle(e) : esc(e.element)}</h4><span class="tip">${esc(TIPL(e))}${comp != null ? " · completare" : ""}</span><span class="bd">${badges(e)}</span></header>`;
+  if (e.tip === "capcana") return h + `<p>${lk(e.sens)}</p></article>`;
+  if (comp != null) {
+    h += P_("Ce aduce acest material:", lk(String(comp).replace(/^\s*\[[^\]]*\]\s*/, "") || e.sens));
+    return h + `<p class="small">${goBtn(e, "Vezi intrarea întreagă în Dicționar")}</p></article>`;
+  }
+  if (e.descompunere) h += decHTML(e);
+  if (e.glosa && norm(e.glosa) !== norm(e.sens)) h += P_("Pe scurt:", e.tip === "parte" ? esc(e.glosa) : lk(e.glosa));
+  h += `<p>${e.tip === "parte" ? esc(e.sens) : lk(e.sens)}</p>`;
+  if (e.definitie && norm(e.definitie) !== norm(e.sens)) h += P_("Definiție:", lk(e.definitie));
+  if (e.forma_lunga) h += P_("Forma lungă:", esc(e.forma_lunga));
+  if (e.origine) h += `<p class="orig"><span class="lbl">Origine:</span>${esc(e.origine)}</p>`;
+  if ((e.sinonime || []).length) h += P_("Sinonime:", esc(e.sinonime.join(", ")));
+  if (e.tip === "parte" && PARTIN.get(e.id)) { const pi = [...new Set(PARTIN.get(e.id))].sort(alpha); h += P_("Apare în:", pi.slice(0, 20).map(t => peekBtn(t)).join(", ") + (pi.length > 20 ? ` <span class="small">și încă ${pi.length - 20}</span>` : "")); }
+  if (isTN(e)) h += relHTML(e);
+  const caps = CAPOF[e.id] || [];
+  if (caps.length) h += `<div class="caps"><span class="lbl">Nu le confunda:</span>${caps.map(c => `<p>${capTitle(c, e.id)}: ${lk(c.sens)}</p>`).join("")}</div>`;
+  h += dataHTML((LEGIDX.get(e.id) || []).filter(it => !exclus(it.key)));
+  const l = lotsOf(e); if (l.length) h += `<p class="small">${esc(l.join(" · "))}</p>`;
+  return h + `</article>`;
+}
+
+// ======================================================================= ecranele
+function hideAll() { ["#start", "#dict", "#lotv", "#app", "#setup", "#nodesk"].forEach(x => { $(x).hidden = true; }); closeDrawer(); hidePop(); }
+function show(name) { hideAll(); $("#" + name).hidden = false; setBack(); }
+
+// ---------- istoricul: „Înapoi” te duce unde erai înainte (Start, un lot, o intrare din Dicționar)
+let NAV = [];
+const snap = () => VIEW.name === "dict" ? {name: "dict", l: VIEW.l, id: VIEW.id, q: VIEW.q} : VIEW.name === "lot" ? {name: "lot", lot: VIEW.lot} : {name: "start"};
+function pushNav() { const s = snap(), t = NAV[NAV.length - 1]; if (!t || JSON.stringify(t) !== JSON.stringify(s)) NAV.push(s); if (NAV.length > 80) NAV.shift(); }
+function navBack() {
+  if (!$("#pop").hidden) { hidePop(); return; }
+  if (!$("#drawer").hidden) { closeDrawer(); return; }
+  const s = NAV.pop() || {name: "start"};
+  if (s.name === "lot" && LOTS[s.lot]) showLot(s.lot); else if (s.name === "dict") showDict(s); else showStart();
+}
+function backLabel() {
+  const s = NAV[NAV.length - 1];
+  if (!s || s.name === "start") return "Start";
+  if (s.name === "lot") return lotName(s.lot);
+  const e = s.id && BYID.get(s.id); return e ? dn(e) : "Dicționar";
+}
+function setBack() { const b = backLabel(); document.querySelectorAll(".back").forEach(x => { x.textContent = "← " + b; x.title = "Înapoi la " + b + " (⌘[)"; }); }
+
+// ---------- cerul: fiecare element din dicționar e o stea, aurie când e stăpânit
+let STARS = [], SKYHOT = null, skyRO = null;
+const hsh = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return (h >>> 0) / 4294967296; };
+function drawSky() {
+  const fig = $("#skyfig");
+  if (!skyRO && window.ResizeObserver) { skyRO = new ResizeObserver(() => { if (!$("#start").hidden) drawSky(); }); skyRO.observe(fig); }
+  const W = fig.clientWidth, H = fig.clientHeight; STARS = [];
+  if (!W || !H) return;
+  const groups = new Map(); dictEls().forEach(e => { const m = e.materie || "?"; if (!groups.has(m)) groups.set(m, []); groups.get(m).push(e); });
+  const mats = [...groups.keys()].sort((a, b) => groups.get(b).length - groups.get(a).length);
+  const padX = 28, padT = 30, padB = 58, gap = 48, tot = mats.reduce((n, m) => n + groups.get(m).length, 0) || 1;
+  const usable = W - 2 * padX - gap * Math.max(0, mats.length - 1), hh = H - padT - padB;
+  const R = [.9, 1.25, 1.9, 2.5], C = ["#4c4363", "#a196ba", "#bfaaff", "#e9d4a3"], A = [.6, .75, .95, 1];
+  let x0 = padX, svg = "";
+  mats.forEach(m => {
+    const list = groups.get(m).slice().sort((a, b) => hsh(a.id) - hsh(b.id)), w = Math.max(150, usable * list.length / tot);
+    const cols = Math.max(1, Math.round(Math.sqrt(list.length * w / hh))), rows = Math.ceil(list.length / cols), cw = w / cols, ch = hh / rows;
+    const by = [[], [], [], []]; let nst = 0;
+    list.forEach((e, i) => {
+      const s = elState(e), x = x0 + ((i % cols) + .1 + .8 * hsh(e.id + "x")) * cw, y = padT + (Math.floor(i / cols) + .1 + .8 * hsh(e.id + "y")) * ch;
+      if (s === 3) nst++;
+      STARS.push({x, y, id: e.id});
+      by[s].push(`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(R[s] * (.75 + .5 * hsh(e.id + "r"))).toFixed(2)}"/>`);
+    });
+    svg += by.map((c, s) => c.length ? `<g fill="${C[s]}" fill-opacity="${A[s]}"${s === 3 ? ' filter="url(#glow)"' : ""}>${c.join("")}</g>` : "").join("");
+    svg += `<text x="${x0.toFixed(1)}" y="${H - 32}" fill="#d9d1e6" font-size="14" font-family="Atkinson Hyperlegible, system-ui, sans-serif">${esc(m)}</text><text x="${x0.toFixed(1)}" y="${H - 14}" fill="#a89fb9" font-size="13" font-family="Atkinson Hyperlegible, system-ui, sans-serif">${nst} din ${list.length} stăpânite</text>`;
+    x0 += w + gap;
+  });
+  fig.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Cerul dicționarului: ${tot} elemente, câte o stea"><defs><filter id="glow" x="-300%" y="-300%" width="700%" height="700%"><feGaussianBlur stdDeviation="2.4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>${svg}</svg>`;
+}
+$("#skyfig").addEventListener("mousemove", ev => {
+  const fig = $("#skyfig"), r = fig.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top, tip = $("#skytip");
+  let best = null, bd = 196;
+  for (const s of STARS) { const d = (s.x - x) ** 2 + (s.y - y) ** 2; if (d < bd) { bd = d; best = s; } }
+  fig.style.cursor = best ? "pointer" : ""; SKYHOT = best ? best.id : null;
+  const e = best && BYID.get(best.id);
+  if (!e) { tip.hidden = true; return; }
+  tip.innerHTML = `<b>${esc(e.element)}</b><span>${esc(e.glosa || TIPL(e))}</span>`;
+  tip.hidden = false;
+  const sky = $(".sky").getBoundingClientRect(), px = r.left - sky.left + best.x, py = r.top - sky.top + best.y;
+  tip.style.left = Math.max(8, Math.min(px + 14, sky.width - tip.offsetWidth - 12)) + "px";
+  tip.style.top = (py - tip.offsetHeight - 12 < 8 ? py + 16 : py - tip.offsetHeight - 12) + "px";
+});
+$("#skyfig").addEventListener("mouseleave", () => { $("#skytip").hidden = true; SKYHOT = null; });
+$("#skyfig").addEventListener("click", () => { if (SKYHOT) goEntry(SKYHOT); });
+
+function showStart(pastreaza) {
+  VIEW = {name: "start"}; show("start"); TESTS.clear(); NT = 0;
+  if (!pastreaza) window.scrollTo(0, 0);
+  const st = lotStates(), mats = [...new Set(REG.map(e => e.materie))], els = dictEls(), cnt = [0, 0, 0, 0];
+  els.forEach(e => cnt[elState(e)]++);
+  $("#slead").textContent = `${els.length} elemente din ${mats.length} ${mats.length === 1 ? "materie" : "materii"} și ${DATA.length} date de examen. Fiecare stea e un element din dicționar.` + (DATAERR ? " " + DATAERR : "");
+  $("#slegend").innerHTML = [[3, "stăpânite"], [2, "în lucru"], [1, "noi"], [0, "fără fișă"]].filter(([k]) => cnt[k]).map(([k, t]) => `<span><i class="dot d${k}" aria-hidden="true"></i><b>${cnt[k]}</b> ${t}</span>`).join("");
+  $("#dictsub").textContent = "Caută după nume, abreviere sau sens; testează tot dicționarul sau o materie.";
+  drawSky();
+  const open = LOTORD.filter(k => st[k] === "deschis");
+  $("#lots").innerHTML = open.length ? open.map(k => {
+    const l = LOTS[k], s = {k: "lot", lot: k}, c = modeCounts(s);
+    // fiecare mod: un rând cu progresul, care pornește testul (fără un al doilea rând de butoane cu aceleași cifre)
+    const bars = MODURI.filter(([m]) => c[m].n || c[m].bl).map(([m, n]) => { const t = "t" + (++NT); TESTS.set(t, {scope: s, mod: m});
+      return `<button class="brow" data-test="${t}" title="Testează lotul la ${n}"><span>${n}</span><span class="mbar"><i style="width:${c[m].n ? Math.round(100 * c[m].st / c[m].n) : 0}%"></i></span><b>${c[m].st}/${c[m].n}${c[m].bl ? `, +${c[m].bl} după piese` : ""}</b><svg class="go" aria-hidden="true" width="14" height="14" viewBox="0 0 14 14"><path d="M5 3l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`; }).join("");
+    return `<div class="lotc" data-lot="${esc(k)}"><h3>${esc(l.materie)}</h3><p class="small">Lotul ${esc(l.nr)}, ${(ELOT.get(k) || []).length} elemente${lotRequired(k) ? "" : "; unele n-au încă fișă (Apis tyto)"}</p>${l.surse ? `<p class="src" title="${esc(l.surse)}">${esc(l.surse)}</p>` : ""}
+      <div class="bars">${bars}</div>
+      <div class="row"><button class="pri" data-read="${esc(k)}">${store.get("lotpos:" + k) ? "Continuă lectura" : "Citește lotul"}</button><span class="sp"></span><button class="mini" data-close="${esc(k)}">Închide lotul</button></div></div>`;
+  }).join("") : `<p class="empty">Niciun material deschis. Un lot nou apare aici după ce Apis îl scrie (apis.py lot, apoi adauga).</p>`;
+  const wait = LOTORD.filter(k => st[k] === "în așteptare");
+  $("#wait").innerHTML = wait.length ? `<h2>În așteptare</h2><p class="small">Se deschid singure, în ordine, când se închide un material deschis.</p><ul>${wait.map(k => `<li>${esc(lotName(k))}${LOTS[k].surse ? ` <span class="small">(${esc(cut(LOTS[k].surse, 90))})</span>` : ""}</li>`).join("")}</ul>` : "";
+  const inch = LOTORD.filter(k => st[k] === "închis");
+  $("#closed").innerHTML = inch.length ? `<summary class="small" style="cursor:pointer">Loturi închise (${inch.length})</summary><ul>${inch.map(k => `<li>${esc(lotName(k))} <span class="small">închis la ${esc(String(LEX.loturi_inchise[k]).slice(0, 10))}</span> <button class="mini" data-reopen="${esc(k)}">Redeschide</button></li>`).join("")}</ul>` : "";
+}
+$("#start").addEventListener("click", ev => {
+  const t = ev.target.closest("[data-test]"); if (t && TESTS.has(t.dataset.test)) { const x = TESTS.get(t.dataset.test); startTest(x.scope, x.mod); return; }
+  const r = ev.target.closest("[data-read]"); if (r) { pushNav(); showLot(r.dataset.read, true); return; }
+  const c = ev.target.closest("[data-close]");
+  if (c) {
+    const k = c.dataset.close, row = c.parentElement;
+    if (row.querySelector(".confirm")) return;
+    row.insertAdjacentHTML("beforeend", `<div class="confirm">Închizi ${esc(lotName(k))}? Rămâne în Dicționar și îl poți redeschide. <button class="mini" data-yes="${esc(k)}">Da, închide</button><button class="mini" data-no>Nu</button></div>`);
+    return;
+  }
+  const y = ev.target.closest("[data-yes]"); if (y) { closeLot(y.dataset.yes); showStart(true); return; }
+  if (ev.target.closest("[data-no]")) { ev.target.closest(".confirm").remove(); return; }
+  const o = ev.target.closest("[data-reopen]"); if (o) { reopenLot(o.dataset.reopen); showStart(true); return; }
+});
+$("#goDict").onclick = () => { pushNav(); showDict(); };
+
+// ---------- lotul deschis
+function showLot(k, resume) {
+  VIEW = {name: "lot", lot: k}; show("lotv"); TESTS.clear(); NT = 0; $("#lwhere").textContent = lotName(k);
+  const l = LOTS[k] || {}, list = ELOT.get(k) || [], st = lotStates()[k];
+  let h = `<p class="crumb">Material ${esc(st || "")}</p><h2>${esc(lotName(k))}</h2>`;
+  if (l.surse || l.presupune) h += `<div class="intro">${l.surse ? `<p>${esc(l.surse)}</p>` : ""}${l.presupune ? `<p><span class="lbl">Presupune:</span>${linkify(l.presupune)}</p>` : ""}</div>`;
+  h += `<p class="pag">${list.length} elemente, în ordinea în care le-a scris Apis. Testul din lot include și părțile de cuvânt de care au nevoie termenii lui.</p>`;
+  const pos = store.get("lotpos:" + k), pe = pos ? list.find(x => x.e.id === pos) : null;
+  h += modeButtons({k: "lot", lot: k}, VIEW);
+  if (pe) h += `<button class="pri" id="resume">Continuă de unde ai rămas: ${esc(dn(pe.e))}</button>`;
+  h += list.map(x => card(x.e, x.comp)).join("") || `<p class="empty">Lotul e gol.</p>`;
+  $("#lread").innerHTML = h;
+  const go = () => { const el = pe && document.querySelector(`#lread article.ent[data-id="${CSS.escape(pe.e.id)}"]`); if (el) el.scrollIntoView({block: "start"}); };
+  if ($("#resume")) $("#resume").onclick = go;
+  window.scrollTo(0, 0);
+  if (resume) go();
+}
+// locul din lot: primul element vizibil, ținut minte pe lot
+let lotT = null;
+window.addEventListener("scroll", () => {
+  if ($("#lotv").hidden || VIEW.name !== "lot") return;
+  clearTimeout(lotT); lotT = setTimeout(() => {
+    if (window.scrollY < 200) return;
+    for (const a of document.querySelectorAll("#lread article.ent")) { if (a.getBoundingClientRect().bottom > 120) { store.set("lotpos:" + VIEW.lot, a.dataset.id); break; } }
+  }, 250);
+}, {passive: true});
+$("#lStart").onclick = () => navBack(); $("#lDict").onclick = () => { pushNav(); showDict(); };
+$("#lread").addEventListener("click", ev => onRead(ev, "lot"));
+
+// ---------- dicționarul: lista (o literă sau căutarea) în stânga, intrarea aleasă în dreapta
+let DLIM = 400, TMAT = "";
+const alpha = (a, b) => norm(a.element).replace(/^-/, "").localeCompare(norm(b.element).replace(/^-/, ""), "ro");
+const LITERE = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ", "#"];
+const litOf = e => { const c = norm(e.element).replace(/^[^a-z0-9]+/, "").charAt(0); return /[a-z]/.test(c) ? c.toUpperCase() : "#"; };
+const dictEls = () => REG.filter(e => e.tip !== "capcana");
+const ingust = () => !!(window.matchMedia && window.matchMedia("(max-width:760px)").matches);
+const cauta = () => String(VIEW.q || "").trim().length >= 2;
+function showDict(st) {
+  st = Object.assign({}, st);
+  const prev = store.get("dictsel");
+  // pe un ecran lat, Dicționarul se deschide la ultima intrare citită
+  if (!st.id && !st.l && !ingust() && prev && BYID.has(prev)) st.id = prev;
+  const e = st.id && BYID.get(st.id);
+  VIEW = {name: "dict", l: st.l || (e ? litOf(e) : (store.get("dictlit") || {}).l) || "", id: e ? e.id : null, q: st.q || ""};
+  show("dict");
+  $("#q").value = VIEW.q;
+  renderDict(); renderEntry();
+}
+function renderDict() {
+  hidePop(); TESTS.clear(); NT = 0;
+  const all = dictEls(), have = new Set(all.map(litOf));
+  if (!have.has(VIEW.l)) VIEW.l = LITERE.find(c => have.has(c)) || "A";
+  store.set("dictlit", {k: "lit", l: VIEW.l});
+  renderTestPanel(); markRail(have);
+  if (cauta()) { renderSearch(String(VIEW.q).trim()); return; }
+  const a = all.filter(e => litOf(e) === VIEW.l).sort(alpha);
+  let h = `<p class="lhead"><b>${esc(VIEW.l)}</b><span>${a.length} ${a.length === 1 ? "intrare" : "intrări"}</span></p><ul class="rows">${a.slice(0, DLIM).map(e => rowHTML(e)).join("")}</ul>`;
+  if (a.length > DLIM) h += `<div class="row"><button id="more" class="mini">Arată încă ${a.length - DLIM}</button></div>`;
+  if (!a.length) h += `<p class="empty">Dicționarul e gol.</p>`;
+  $("#dl").innerHTML = h;
+  if ($("#more")) $("#more").onclick = () => { const y = $("#cont").scrollTop; DLIM += 400; renderDict(); $("#cont").scrollTop = y; };
+  $("#cont").scrollTop = 0;
+  seeRow();
+}
+function markRail(have) {
+  have = have || new Set(dictEls().map(litOf));
+  $("#abc").innerHTML = LITERE.map(c => have.has(c) ? `<button data-lit="${c}" class="${c === VIEW.l ? "on" : ""}" aria-pressed="${c === VIEW.l}">${c}</button>` : `<span aria-hidden="true">${c}</span>`).join("");
+  $("#abc").classList.toggle("dim", cauta());
+}
+// starea unei intrări, pentru punctul din listă și steaua de pe cer: 0 fără fișă, 1 nouă, 2 în lucru, 3 stăpânită
+function elState(e) {
+  if (!hasFisa(e)) return 0;
+  const keys = e.tip === "parte" ? [e.id] : [...(e.definitie ? [e.id] : []), ...(e.forma_lunga ? ["fl:" + e.id] : [])];
+  if (!keys.length) return 0;
+  if (keys.every(k => stapanit(k))) return 3;
+  return keys.some(k => (stateOf(k) || {}).treapta != null) ? 2 : 1;
+}
+const STARE = ["fără fișă", "nouă", "în lucru", "stăpânită"];
+const rowHTML = (e, cls) => { const s = elState(e); return `<li><button class="er${cls ? " " + cls : ""}${e.id === VIEW.id ? " on" : ""}" data-sel="${esc(e.id)}"><i class="dot d${s}" title="${STARE[s]}"></i><b class="en">${esc(e.element)}</b><span class="eg">${esc(e.glosa || TIPL(e))}</span></button></li>`; };
+function seeRow() {
+  document.querySelectorAll("#dl .er.on").forEach(b => b.classList.remove("on"));
+  const r = VIEW.id && document.querySelector(`#dl .er[data-sel="${CSS.escape(VIEW.id)}"]`);
+  if (r) { r.classList.add("on"); if (r.scrollIntoView) r.scrollIntoView({block: "nearest"}); }
+}
+function renderEntry() {
+  const e = VIEW.id && BYID.get(VIEW.id);
+  $("#read").classList.toggle("has-sel", !!e);
+  if (!e) {
+    $("#det").innerHTML = `<div class="detempty"><b>${esc(VIEW.l)}</b><p>Alege un termen din listă sau caută-l după nume, abreviere, parte de cuvânt ori sens.</p><p class="small">Tasta / duce în căutare, iar Esc o golește.</p></div>`;
+    return;
+  }
+  $("#det").innerHTML = `<button class="mini only-narrow" data-unsel>← Lista</button>` + card(e);
+  $("#det").scrollTop = 0;
+}
+// o intrare aleasă din listă sau din rezultate: fără pas nou în istoric
+function selectEntry(id, dinLink) {
+  let e = BYID.get(id); if (!e) return;
+  if (e.tip === "capcana") { e = (e._sides || []).find(Boolean); if (!e) return; }
+  VIEW.id = e.id; store.set("dictsel", e.id);
+  const l = litOf(e);
+  if (dinLink && cauta()) { VIEW.q = ""; $("#q").value = ""; VIEW.l = l; renderDict(); }
+  else if (!cauta() && l !== VIEW.l) { VIEW.l = l; renderDict(); }
+  else { VIEW.l = l; markRail(); seeRow(); }
+  renderEntry(); setBack();
+}
+// o intrare deschisă dintr-un link (din altă intrare, din lot, de pe cer): pas nou în istoric, ca „Înapoi” să te întoarcă
+function goEntry(id) {
+  let e = BYID.get(id); if (!e) return;
+  if (e.tip === "capcana") { e = (e._sides || []).find(Boolean); if (!e) return; }
+  closeDrawer(); hidePop();
+  if (!$("#dict").hidden && VIEW.name === "dict") { if (VIEW.id === e.id && !cauta()) return; pushNav(); selectEntry(e.id, true); }
+  else { pushNav(); showDict({id: e.id}); }
+}
+function renderTestPanel() {
+  const mats = [...new Set(REG.map(e => e.materie))].sort((a, b) => a.localeCompare(b, "ro"));
+  if (TMAT && !mats.includes(TMAT)) TMAT = "";
+  $("#tpanel").innerHTML = `<span class="lbl">Testează</span><select id="tmat" aria-label="Ce testezi"><option value="">tot dicționarul</option>${mats.map(m => `<option value="${esc(m)}" ${m === TMAT ? "selected" : ""}>${esc(m)}</option>`).join("")}</select>${modeButtons({k: "tot", m: TMAT || undefined})}`;
+  $("#tmat").onchange = () => { TMAT = $("#tmat").value; renderTestPanel(); };
+}
+$("#tToggle").onclick = () => { const p = $("#tpanel"); p.hidden = !p.hidden; $("#tToggle").setAttribute("aria-expanded", String(!p.hidden)); $("#tToggle").classList.toggle("pri", !p.hidden); };
+$("#dStart").onclick = () => navBack();
+// ---------- căutarea
+let qt = null;
+$("#q").addEventListener("input", () => { clearTimeout(qt); qt = setTimeout(() => { VIEW.q = $("#q").value; renderDict(); }, 140); });
+$("#q").addEventListener("keydown", ev => {
+  if (ev.key === "Escape") { $("#q").value = ""; VIEW.q = ""; renderDict(); $("#q").blur(); }
+  if (ev.key === "Enter") { const f = $("#dl .hit"); if (f) f.click(); }
+});
+// numele scris exact, cu majusculele lui: „Ic” e abrevierea, nu sufixul „-ic”
+const numeExacte = e => [e.element, noPar(e.element), e.nume_lexic, ...(String(e.element).match(/\(([^)]*)\)/g) || []).flatMap(x => x.slice(1, -1).split(",")), ...(e.sinonime || [])].filter(Boolean).map(x => String(x).trim());
+function renderSearch(q) {
+  const raw = String(q).trim(), nq = norm(raw), nb = nq.replace(/^-+|-+$/g, ""), hits = [];
+  REG.forEach(e => {
+    const n = norm([e.element, e.nume_lexic, e.forma_lunga, ...(e.sinonime || [])].join(" "));
+    // întâi numele sau abrevierea scrise exact (Ic), apoi aceeași formă fără diacritice și majuscule (ic, -ploid), apoi începutul, orice loc din nume, textele
+    const sc = numeExacte(e).includes(raw) ? 5 : forms(e).has(nq) || (nb && forms(e).has(nb)) ? 4 : n.startsWith(nq) || (nb && n.replace(/^-+/, "").startsWith(nb)) ? 3 : n.includes(nb || nq) ? 2 : norm([e.glosa, e.sens, e.definitie, e.descompunere, e.origine].join(" ")).includes(nb || nq) ? 1 : 0;
+    if (sc) hits.push([sc, e]);
+  });
+  hits.sort((a, b) => b[0] - a[0] || alpha(a[1], b[1]));
+  const dh = DATA.filter(it => !exclus(it.key) && norm(it.d.intrebare + " " + it.d.raspuns).includes(nq)).slice(0, 30);
+  $("#dl").innerHTML = `<p class="lhead"><b>„${esc(q)}”</b><span>${hits.length} ${hits.length === 1 ? "intrare" : "intrări"}${dh.length ? `, ${dh.length} date` : ""}</span></p>` +
+    (hits.length ? `<ul class="hits">${hits.slice(0, 80).map(([, e]) => rowHTML(e, "hit")).join("")}</ul>` : "") +
+    (dh.length ? `<p class="dsec">Date de examen</p><ul class="hits">${dh.map(it => { const el = BYID.get(it.leg); return `<li><button class="er hit dh" ${el ? `data-sel="${esc(el.id)}"` : "disabled"}><i class="dot d0" aria-hidden="true"></i><b class="en">${esc(it.d.intrebare)} → ${esc(it.d.raspuns)}</b><span class="eg">${esc(el ? el.element : it.leg)}</span></button></li>`; }).join("")}</ul>` : "") +
+    (!hits.length && !dh.length ? `<p class="empty">Nimic găsit. Căutarea nu ține cont de diacritice și caută în nume, abrevieri, forme lungi, glose, sensuri, definiții, descompuneri, origini și date.</p>` : "");
+  $("#cont").scrollTop = 0; seeRow();
+}
+// ---------- clicurile
+function onRead(ev, ctx) {
+  const t = ev.target.closest("[data-test]"); if (t && TESTS.has(t.dataset.test)) { const x = TESTS.get(t.dataset.test); startTest(x.scope, x.mod); return; }
+  if (ev.target.closest("[data-unsel]")) { VIEW.id = null; renderEntry(); seeRow(); return; }
+  const s = ev.target.closest("[data-sel]"); if (s && ctx === "dict") { selectEntry(s.dataset.sel); return; }
+  const pk = ev.target.closest("[data-peek]"); if (pk) { if (ctx === "dict") goEntry(pk.dataset.peek); else openDrawer(BYID.get(pk.dataset.peek)); return; }
+  const ln = ev.target.closest(".ln"); if (ln) { showPop(ln, ctx === "drawer"); return; }
+  const g = ev.target.closest("[data-go]"); if (g) { if (ctx === "drawer") openDrawer(BYID.get(g.dataset.go)); else goEntry(g.dataset.go); return; }
+  const l = ev.target.closest("[data-lit]"); if (l && ctx === "dict") { $("#q").value = ""; VIEW.q = ""; VIEW.l = l.dataset.lit; renderDict(); }
+}
+$("#read").addEventListener("click", ev => onRead(ev, "dict"));
+$("#drawer").addEventListener("click", ev => { if (ev.target.closest("#dX, #dOpen")) return; onRead(ev, "drawer"); });
+let POPDR = false;
+$("#pop").addEventListener("click", ev => { const g = ev.target.closest("[data-go]"); if (!g) return; hidePop(); if (POPDR || !$("#app").hidden || !$("#lotv").hidden) openDrawer(BYID.get(g.dataset.go)); else goEntry(g.dataset.go); });
+function showPop(span, inDrawer) {
+  const e = BYID.get(span.dataset.id); if (!e) return;
+  POPDR = !!inDrawer;
+  const p = $("#pop");
+  p.innerHTML = `<p><b>${esc(e.element)}</b> <span class="small">${esc(TIPL(e))}</span></p><p>${esc(e.glosa || cut(e.sens, 220))}</p><p><button class="go" data-go="${esc(e.id)}">Deschide intrarea</button></p>`;
+  p.hidden = false;
+  const r = span.getBoundingClientRect(), w = p.offsetWidth, hh = p.offsetHeight;
+  p.style.left = Math.max(8, Math.min(r.left, innerWidth - w - 8)) + "px";
+  p.style.top = (r.bottom + 6 + hh > innerHeight ? Math.max(8, r.top - hh - 6) : r.bottom + 6) + "px";
+}
+function hidePop() { const p = $("#pop"); if (p) p.hidden = true; }
+document.addEventListener("click", ev => { if (!ev.target.closest("#pop, .ln")) hidePop(); });
+function openDrawer(e) {
+  if (!e) return; hidePop();
+  const d = $("#drawer"), id = e.id;
+  d.innerHTML = `<div class="dh"><b style="flex:1">Din dicționar</b><button class="navb" id="dOpen">Deschide în Dicționar</button><button class="navb" id="dX" aria-label="Închide">✕</button></div>${card(BYID.get(id) || e)}`;
+  d.hidden = false; d.scrollTop = 0;
+  $("#dX").onclick = closeDrawer; $("#dOpen").onclick = () => { closeDrawer(); goEntry(id); }; $("#dX").focus();
+}
+function closeDrawer() { const d = $("#drawer"); if (!d || d.hidden) return; d.hidden = true; if (!$("#app").hidden && $("#next")) $("#next").focus(); }
+document.addEventListener("keydown", ev => {
+  const inText = /INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName || "");
+  if (ev.key === "Escape") { if (!$("#pop").hidden) { hidePop(); return; } if (!$("#drawer").hidden) { closeDrawer(); return; } }
+  if (ev.key === "/" && !$("#dict").hidden && !inText) { ev.preventDefault(); $("#q").focus(); }
+  // înapoi din tastatură: ⌘[ sau Alt+←
+  if ((ev.metaKey && ev.key === "[") || (ev.altKey && ev.key === "ArrowLeft" && !inText)) { if ($("#setup").hidden && $("#nodesk").hidden) { ev.preventDefault(); navBack(); } }
+});
+// butonul „înapoi” al mouse-ului
+window.addEventListener("mouseup", ev => { if (ev.button === 3 && $("#setup").hidden && $("#nodesk").hidden) { ev.preventDefault(); navBack(); } });
+
+
+// ======================================================================= pornirea
+async function open() {
+  $("#seterr").textContent = "";
+  ROOT = $("#root").value.trim();
+  try {
+    const reg = await readJSON("Sistem/registru_apis.json");
+    const lex = await readJSON("Sistem/lexic.json", {elemente: {}, istoric: []});
+    LEX = {elemente: lex.elemente || {}, istoric: [], loturi_inchise: lex.loturi_inchise || {}};
+    buildIndexes(reg);
+    DATAERR = "";
+    try { buildData(await readJSON("Sistem/date.json", {banci: []})); } catch (e) { buildData({banci: []}); DATAERR = "Banca de date (Sistem/date.json) nu se poate citi: " + (e && e.message) + ". Cifrele, numele și listele lipsesc până o repară Tyto în chat."; }
+    store.set("root", ROOT);
+  } catch (e) {
+    $("#seterr").textContent = String(e && e.message).startsWith("ENOENT") ? "Nu găsesc Sistem/registru_apis.json în acest folder (folderul Cognito). Verifică drumul." : "Nu pot citi fișierele: " + (e && e.message);
+    hideAll(); $("#setup").hidden = false; return;
+  }
+  checkAutoClose();
+  showStart();
+}
+$("#load").onclick = open;
+$("#root").addEventListener("keydown", ev => { if (ev.key === "Enter") open(); });
+window.addEventListener("focus", async () => { // ce a scris chatul (tyto.py) între timp: harta lexicului se citește din nou
+  if (!D || !D.fs || !REG.length || dirty.size || lotDirty.size) return;
+  const v0 = vseq;
+  try {
+    const lex = await readJSON("Sistem/lexic.json", {elemente: {}});
+    if (vseq !== v0 || dirty.size || lotDirty.size) return;   // un răspuns dat în timpul citirii are prioritate
+    Object.assign(LEX.elemente, lex.elemente || {}); LEX.loturi_inchise = Object.assign({}, lex.loturi_inchise || {});
+    if (!$("#start").hidden) showStart(true);
+  } catch (e) {}
+});
+
+function icon() {
+  const c = document.createElement("canvas"); c.width = c.height = 256; const x = c.getContext("2d");
+  x.fillStyle = "#1a1128"; x.beginPath(); x.roundRect(8, 8, 240, 240, 54); x.fill();
+  x.fillStyle = "#efe7f7"; x.beginPath(); x.ellipse(128, 140, 92, 84, 0, 0, Math.PI * 2); x.fill();
+  [[92, 128], [164, 128]].forEach(([cx, cy]) => { x.fillStyle = "#ffffff"; x.beginPath(); x.arc(cx, cy, 30, 0, Math.PI * 2); x.fill(); x.fillStyle = "#1a1128"; x.beginPath(); x.arc(cx, cy + 2, 15, 0, Math.PI * 2); x.fill(); });
+  x.fillStyle = "#e9d4a3"; x.beginPath(); x.moveTo(116, 160); x.lineTo(140, 160); x.lineTo(128, 182); x.closePath(); x.fill();
+  x.fillStyle = "#bfaaff"; x.beginPath(); x.moveTo(50, 70); x.lineTo(84, 82); x.lineTo(62, 104); x.closePath(); x.fill(); x.beginPath(); x.moveTo(206, 70); x.lineTo(172, 82); x.lineTo(194, 104); x.closePath(); x.fill();
+  return c.toDataURL("image/png");
+}
+
+(async () => {
+  $("#root").value = store.get("root") || (() => { try { return JSON.parse(localStorage.getItem("tylex.root")); } catch (e) { return null; } })() || "~/Desktop/Medicina/Cognito";
+  D = globalThis.claude && globalThis.claude.use ? await globalThis.claude.use("desktop").catch(() => null) : null;
+  if (!D || !D.fs) {
+    $("#nodesk").hidden = false;
+    const st = D && D.install ? await D.install.state().catch(() => "unavailable") : "unavailable";
+    if (st === "available") { $("#install").hidden = false; $("#install").onclick = () => D.install.request().catch(e => { $("#nodeskmsg").textContent = e.message; }); }
+    else $("#nodeskmsg").textContent = st === "installed" ? "Aplicația e instalată: deschide-o din Dock sau din Launchpad." : "Deschide acest artifact în aplicația Claude pentru desktop ca să-l instalezi.";
+    return;
+  }
+  if (D.app && D.app.dock) D.app.dock.setIcon(icon()).catch(() => {});
+  if (D.window) D.window.setOptions({titleBarStyle: "hiddenInset", dragHeight: 36, backgroundColor: "#0c0a11", width: 1200, height: 820, minWidth: 640, minHeight: 560}).catch(() => {});
+  const perm = D.permissions ? await D.permissions.state("full-access").catch(() => "prompt") : "granted";
+  if (perm === "granted" && $("#root").value) open(); else $("#setup").hidden = false;
+})();
+}
+</script>
+</body>
+</html>
