@@ -12,7 +12,8 @@ contextBridge.exposeInMainWorld("tytoFisiere", {
   actualizeazaLexic: (radacina, schimbari) => apel("fisiere:actualizeazaLexic", radacina, schimbari),
   // registrul nou (Sistem/cognito.db): citirea, încercările la grile, „Am citit”
   citesteRegistru: radacina => apel("fisiere:citesteRegistru", radacina),
-  salveazaIncercareGrila: (radacina, incercare) => apel("fisiere:salveazaIncercareGrila", radacina, incercare),
+  salveazaIncercareGrila: (radacina, incercare, runda) => apel("fisiere:salveazaIncercareGrila", radacina, incercare, runda),
+  salveazaRundaGrile: (radacina, runda) => apel("fisiere:salveazaRundaGrile", radacina, runda),
   marcheazaCitite: (radacina, sectiune, data, profil) => apel("fisiere:marcheazaCitite", radacina, sectiune, data, profil),
   // la închiderea ferestrei: fn() întoarce true doar după o salvare reușită; altfel fereastra rămâne deschisă
   laInchidere: fn => {

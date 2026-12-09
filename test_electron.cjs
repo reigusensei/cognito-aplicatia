@@ -32,6 +32,7 @@ py("init");
 const PROBA = path.join(os.tmpdir(), `tyto-proba-${process.pid}.json`);
 fs.copyFileSync(path.join(__dirname, "proba_registru.json"), PROBA); py("importa", PROBA); fs.rmSync(PROBA);
 py("item", "verifica", "proba2005:c1:s2:r01:g1", "--de", "GPT");
+const rundaDB = () => { const {DatabaseSync} = require("node:sqlite"); const d = new DatabaseSync(DB); try { const r = d.prepare("SELECT continut FROM runde WHERE tip = 'grile'").get(); return r ? JSON.parse(r.continut) : null; } finally { d.close(); } };
 const incercariDB = () => { const {DatabaseSync} = require("node:sqlite"); const d = new DatabaseSync(DB); try { return d.prepare("SELECT COUNT(*) n FROM incercari").get().n; } finally { d.close(); } };
 
 const results = [];
@@ -86,7 +87,7 @@ app.whenReady().then(async () => {
   let {win, js, inchisa} = await fereastraNoua(true);
   ok("pornește din main.js și arată ecranul de start, cu datele din copie", await js(`!document.querySelector("#start").hidden`), await js(`document.querySelector("#seterr").textContent`));
   ok("pagina n-are acces la Node (izolată)", await js(`typeof require === "undefined" && typeof process === "undefined"`));
-  ok("modulul de fișiere e singura legătură cu discul", await js(`Object.keys(window.tytoFisiere).sort().join(",")`) === "actualizeazaLexic,citeste,citesteRegistru,inchide,laInchidere,marcheazaCitite,salveazaIncercareGrila");
+  ok("modulul de fișiere e singura legătură cu discul", await js(`Object.keys(window.tytoFisiere).sort().join(",")`) === "actualizeazaLexic,citeste,citesteRegistru,inchide,laInchidere,marcheazaCitite,salveazaIncercareGrila,salveazaRundaGrile");
   ok("bara de sus a ferestrei mută fereastra", await js(`getComputedStyle(document.querySelector("#drag")).height === "36px"`));
   const fonts = await js(`document.fonts.ready.then(() => Promise.all([document.fonts.load('16px "Atkinson Hyperlegible"'), document.fonts.load('600 20px "Cormorant Garamond"')])).then(() => [...document.fonts].filter(f => f.status === "loaded").map(f => f.family.replace(/"/g, "") + " " + f.weight))`);
   ok("fonturile se încarcă din aplicație", fonts.some(f => f.startsWith("Atkinson Hyperlegible")) && fonts.some(f => f.startsWith("Cormorant Garamond")), [...new Set(fonts)].join(", "));
@@ -100,6 +101,8 @@ app.whenReady().then(async () => {
   ok("o grilă are 5 variante", await js(`document.querySelectorAll(".gopt").length`) === 5);
   await js(`document.querySelector(".gopt").click(); document.querySelector("#gok").click()`);
   ok("răspunsul la grilă ajunge în cognito.db", !!await asteapta(() => incercariDB() === 1, 3000));
+  const rg = await asteapta(() => { const r = rundaDB(); return r && r.raspunsuri && r.raspunsuri[0] ? r : null; }, 3000);
+  ok("runda de grile, cu răspunsul dat, ajunge în cognito.db prin preload (pentru „Continuă”)", !!rg && rg.i === 0 && rg.itemi[0].ordine.length === 5, JSON.stringify(rg || {}).slice(0, 120));
   ok("corectarea arată pagina fiecărei variante", await js(`[...document.querySelectorAll(".gopt .pg")].length === 5 && [...document.querySelectorAll(".gopt .pg")].every(p => /p[.] [0-9]+ [(]PDF [0-9]+[)]/.test(p.textContent))`), await js(`(document.querySelector(".gopt .pg") || {}).textContent`));
   await js(`document.querySelector("#gBack").click()`); await sleep(100);
   ok("„Înapoi” din grile duce la Start", await js(`!document.querySelector("#start").hidden`));
@@ -176,7 +179,7 @@ app.whenReady().then(async () => {
 
   // ---------------------------------------------------------------- fișierele
   const fis = [...new Set(atinse)].sort();
-  ok("aplicația atinge doar cele trei fișiere, lexic.json și registrul (citire, încercări la grile)", fis.every(a => /^(citește (registru_apis|lexic|date)\.json|actualizeazaLexic|citesteRegistru|salveazaIncercareGrila)$/.test(a)), fis.join(", "));
+  ok("aplicația atinge doar cele trei fișiere, lexic.json și registrul (citire, încercări la grile)", fis.every(a => /^(citește (registru_apis|lexic|date)\.json|actualizeazaLexic|citesteRegistru|salveazaIncercareGrila|salveazaRundaGrile)$/.test(a)), fis.join(", "));
   const ramase = fs.readdirSync(SIS).filter(f => !f.startsWith(".")).sort().join(",");
   ok("niciun lacăt sau fișier temporar rămas în Sistem/ al copiei", ramase === "cognito.db,date.json,incercari.jsonl,lexic.json,registru_apis.json", ramase);
   clearTimeout(timer);

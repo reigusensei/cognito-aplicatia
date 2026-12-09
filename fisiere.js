@@ -202,7 +202,7 @@ async function actualizeazaLexic(radacina, m) {
 // Aplicația citește registrul și scrie doar încercările la grile (cu starea itemului) și citirile cerințelor.
 // Regulile de profil și de acoperire stau în vederile bazei (profil_cerinte, profil_itemi, cerinte_ranguri).
 const BAZA = new Set(["cognito.db"]);
-const SCHEMA_BAZA = 3;
+const SCHEMA_BAZA = 4;
 const BAZA_ASTEPTARE_MS = 3000;   // o scriere a lui registru.py e scurtă; procesul principal nu trebuie să stea mult
 
 async function cuBaza(radacina, fn) {
@@ -260,6 +260,7 @@ async function citesteRegistru(radacina) {
       citiri: toate(db, "SELECT cerinta, data FROM citiri"),
       ranguri: toate(db, "SELECT cerinta, rang, itemi, testata, verificata, confirmata FROM cerinte_ranguri"),
       // pe profil: doar itemii eligibili (profil_itemi), ca grila cu o pagină din afara bibliografiei să nu crediteze harta
+      rundaGrile: (r => { try { return r ? JSON.parse(r.continut) : null; } catch (e) { return null; } })(db.prepare("SELECT continut FROM runde WHERE tip = 'grile'").get()),
       ranguriProfil: toate(db, "SELECT profil, cerinta, rang, itemi, testata, verificata, confirmata FROM profil_cerinte_ranguri"),
     };
   });
@@ -273,7 +274,8 @@ async function citesteRegistru(radacina) {
 // acelei revizii (item_revizii), iar o încercare pe o revizie veche (grila corectată între timp) rămâne în istoric,
 // în afara scorului, fără să schimbe starea. Starea se socotește doar pe revizia curentă.
 // Aceeași încercare (același id) scrisă de două ori rămâne una.
-async function salveazaIncercareGrila(radacina, inc) {
+// runda (opțional): starea rundei în curs după acest răspuns, scrisă în aceeași tranzacție (null o șterge).
+async function salveazaIncercareGrila(radacina, inc, runda) {
   if (!inc || typeof inc.id !== "string" || !inc.id || typeof inc.item !== "string") throw new Error("Încercarea nu are un identificator sau un item.");
   if (!/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d/.test(String(inc.data || ""))) throw new Error("Încercarea nu are data.");
   const bifate = [...new Set((inc.raspuns && inc.raspuns.bifate) || [])].sort();
@@ -316,6 +318,7 @@ async function salveazaIncercareGrila(radacina, inc) {
           "ultima_incercare = excluded.ultima_incercare, greseli = excluded.greseli, revizie = excluded.revizie").run(
           inc.item, st.verificat_o_data, st.confirmat_la_revenire, st.ultima_incercare, st.greseli || 0, rev);
       }
+      if (runda !== undefined) scrieRunda(db, runda);
       const x = simplu(db.prepare("SELECT in_scor, independent, verdict, revizie FROM incercari WHERE id = ?").get(inc.id));
       db.exec("COMMIT");
       return {verdict: x.verdict, in_scor: !!x.in_scor, independent: !!x.independent, corecte, revizie: x.revizie,
@@ -326,6 +329,19 @@ async function salveazaIncercareGrila(radacina, inc) {
     }
   });
   if (!r) throw new Error("Sistem/cognito.db nu există; grilele nu se pot salva.");
+  return r;
+}
+
+// Runda de Grile în curs (tabelul runde): ce trebuie ca aplicația s-o reia exact, ca pe cea de Lexic.
+function scrieRunda(db, runda) {
+  if (runda === null) { db.prepare("DELETE FROM runde WHERE tip = 'grile'").run(); return; }
+  if (!runda || typeof runda.id !== "string" || !Array.isArray(runda.itemi) || !Number.isInteger(runda.i)) throw new Error("Runda de grile nu e întreagă.");
+  db.prepare("INSERT INTO runde (tip, continut, modificat) VALUES ('grile', ?, ?) ON CONFLICT(tip) DO UPDATE SET continut = excluded.continut, modificat = excluded.modificat")
+    .run(JSON.stringify(runda), new Date().toISOString());
+}
+async function salveazaRundaGrile(radacina, runda) {
+  const r = await cuBaza(radacina, db => { scrieRunda(db, runda === undefined ? null : runda); return {ok: true}; });
+  if (!r) throw new Error("Sistem/cognito.db nu există; runda de grile nu se poate salva.");
   return r;
 }
 
@@ -347,4 +363,4 @@ async function marcheazaCitite(radacina, sectiune, data, profil) {
   return r;
 }
 
-module.exports = {citeste, actualizeazaLexic, citesteRegistru, salveazaIncercareGrila, marcheazaCitite, LACAT_VECHI_MS, LACAT_ASTEPTARE_MS, SCHEMA_BAZA};
+module.exports = {citeste, actualizeazaLexic, citesteRegistru, salveazaIncercareGrila, salveazaRundaGrile, marcheazaCitite, LACAT_VECHI_MS, LACAT_ASTEPTARE_MS, SCHEMA_BAZA};

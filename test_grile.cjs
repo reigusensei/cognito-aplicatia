@@ -47,7 +47,8 @@ async function deschide(storage = {}, extra = {}) {
         citeste: (_, n) => fisiere.citeste(ROOT, n),
         actualizeazaLexic: (_, m) => fisiere.actualizeazaLexic(ROOT, m),
         citesteRegistru: () => fisiere.citesteRegistru(ROOT),
-        salveazaIncercareGrila: (_, i) => fisiere.salveazaIncercareGrila(ROOT, i),
+        salveazaIncercareGrila: (_, i, r) => fisiere.salveazaIncercareGrila(ROOT, i, r),
+        salveazaRundaGrile: (_, r) => fisiere.salveazaRundaGrile(ROOT, r),
         marcheazaCitite: (_, s, d, p) => fisiere.marcheazaCitite(ROOT, s, d, p),
         laInchidere: fn => { laInchidere = fn; },
         inchide: () => {},
@@ -71,6 +72,8 @@ async function raspunde(a, corect, partial) {
   await sleep(120);
   return id;
 }
+// „Începe grilele” reia runda salvată (ca la Lexic); dacă se oprise la verdict, „Continuă” duce la o grilă nouă
+async function laGrilaNoua(a) { if (a.$("#gnext")) { a.click(a.$("#gnext")); await sleep(60); } }
 async function pana(cond, ms = 3000) { const t = Date.now(); while (Date.now() - t < ms) { if (cond()) return true; await sleep(20); } return false; }
 
 (async () => {
@@ -263,6 +266,7 @@ async function pana(cond, ms = 3000) { const t = Date.now(); while (Date.now() -
   a.close();
   a = await deschide({}, {salveazaIncercareGrila: async () => { const e = new Error("attempt to write a readonly database"); throw e; }});
   a.click(a.$("#gStart")); await sleep(50);
+  await laGrilaNoua(a);
   await raspunde(a, true); await sleep(50);
   const inchis2 = await a.inchide();
   ok("dacă încercarea nu se poate scrie, fereastra rămâne deschisă cu eroarea", inchis2 === false && !a.$("#closing").hidden && /cognito\.db n-a reușit: attempt to write a readonly database/.test(a.$("#closingMsg").textContent), a.$("#closingMsg").textContent);
@@ -309,6 +313,57 @@ async function pana(cond, ms = 3000) { const t = Date.now(); while (Date.now() -
     st3.revizie === 2 && !!st3.verificat_o_data && !st3.confirmat_la_revenire, JSON.stringify(st3));
   a.close();
   ok("harta: testată pe revizia nouă, dar neconfirmată", /D: testate 1, confirmate 0 din 1/.test((await dChip()).t));
+
+  // ------------------------------------------------------------------ revizia GPT, problema 4: runda de Grile se salvează și se reia ca runda de Lexic
+  exec("DELETE FROM runde");
+  const ordine = b => b.$$(".gopt").map(x => x.dataset.l).join("");
+  const nIncercari = () => sql("SELECT COUNT(*) n FROM incercari")[0].n;
+  // aplicația Mac păstrează localStorage între porniri (ordinea activităților pentru „Continuă”); testul îl transmite la fel
+  const stocare = b => Object.fromEntries(Object.keys(b.w.localStorage).map(k => [k, b.w.localStorage.getItem(k)]));
+  let ls = {};
+  const rundaDB = () => { const r = sql("SELECT continut FROM runde WHERE tip = 'grile'")[0]; return r ? JSON.parse(r.continut) : null; };
+  a = await deschide();
+  // întâi un test de Piese din Lexic, lăsat în curs: înainte de reparare, „Continuă” oferea doar acest test
+  a.click(a.$("#goDict")); await sleep(50); a.click(a.$("#tToggle")); await sleep(20);
+  const piese = a.$$("#tpanel [data-test]").find(b => b.textContent.startsWith("Piese"));
+  a.click(piese); await sleep(80);
+  { const o = a.$(".opt"); if (o) a.click(o); else { a.$("#in").value = "x"; a.click(a.$("#ok")); } await sleep(40); }
+  await a.inchide(); ls = stocare(a); a.close();
+  a = await deschide(ls);
+  ok("precondiție: un test de Piese în curs, oferit de „Continuă”", /^Test · .*Piese/.test(a.$("#continuaCe").textContent), a.$("#continuaCe").textContent);
+  a.click(a.$("#gStart")); await sleep(60);
+  const g1 = item(a), o1 = ordine(a);
+  await raspunde(a, true);
+  const nInc = nIncercari();
+  const inchis4 = await a.inchide(); ls = stocare(a); a.close();
+  const r1 = rundaDB();
+  ok("închis după verdict: încercarea și runda (poziția, ordinea variantelor, răspunsul) sunt în cognito.db",
+    inchis4 === true && !!r1 && r1.i === 0 && r1.itemi[0].item === g1 && r1.itemi[0].ordine.join("") === o1
+    && r1.raspunsuri[0].bifate.join() === CORECTE[g1].join(), JSON.stringify(r1).slice(0, 200));
+  a = await deschide(ls);
+  ok("la redeschidere, „Continuă” oferă runda de Grile, nu testul de Piese", !a.$("#continuaActivitate").hidden && /^Grile · Toată bibliografia · 1 din \d+$/.test(a.$("#continuaCe").textContent), a.$("#continuaCe").textContent);
+  a.click(a.$("#continua")); await sleep(80);
+  ok("reluarea: aceeași grilă, cu aceeași ordine a variantelor", !a.$("#grile").hidden && item(a) === g1 && ordine(a) === o1, `${item(a)} ${ordine(a)} / ${g1} ${o1}`);
+  ok("reluarea: ecranul de verdict, cu bifele date și corectarea fiecărei variante",
+    /Corect\./.test(a.$("#gfb").textContent) && a.$$(".gopt").every(b => b.disabled) && a.$$(".gopt .gv").length === 5
+    && a.$$('.gopt[aria-checked="true"]').map(b => b.dataset.l).sort().join() === CORECTE[g1].join() && /corecte 1/.test(a.$("#gprog").textContent), a.$("#gprog").textContent);
+  ok("reluarea nu scrie o încercare nouă", nIncercari() === nInc);
+  a.click(a.$("#gnext")); await sleep(60);
+  const g2 = item(a), o2 = ordine(a);
+  ok("din verdict, „Continuă” duce la grila 2, fără verdict", !!g2 && g2 !== g1 && !a.$("#gfb .fb") && /^Grila 2 din/.test(a.$("#gprog").textContent), a.$("#gprog").textContent);
+  await a.inchide(); ls = stocare(a); a.close();
+  ok("închis înainte de răspuns: runda e la grila 2", !!rundaDB() && rundaDB().i === 1);
+  a = await deschide(ls);
+  ok("„Continuă” spune grila 2", /· 2 din \d+$/.test(a.$("#continuaCe").textContent), a.$("#continuaCe").textContent);
+  a.click(a.$("#gStart")); await sleep(80);
+  ok("și „Începe grilele” (aceeași întindere) o reia: grila 2, aceeași ordine, fără verdict", item(a) === g2 && ordine(a) === o2 && !a.$("#gfb .fb"));
+  for (let k = 0; k < 12 && item(a); k++) { if (!a.$("#gnext")) await raspunde(a, true); a.click(a.$("#gnext")); await sleep(40); }
+  await pana(() => !rundaDB());
+  ok("runda terminată se șterge din bază și se încheie cu scorul ei", !!a.$("#gagain") && !rundaDB() && /^Grile, runda \d+: \d+\/\d+$/.test(a.$("#gmain h2").textContent), a.$("#gmain h2") && a.$("#gmain h2").textContent);
+  await a.inchide(); ls = stocare(a); a.close();
+  a = await deschide(ls);
+  ok("după runda terminată, „Continuă” nu mai oferă Grile", !/^Grile/.test(a.$("#continuaCe").textContent), a.$("#continuaCe").textContent);
+  a.close();
 
   // ------------------------------------------------------------------ o bază cu altă schemă: mesaj, nu o scriere
   const SN = fisiere.SCHEMA_BAZA;

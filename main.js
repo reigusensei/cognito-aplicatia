@@ -16,7 +16,8 @@ const raspuns = async f => { try { return {rezultat: await f()}; } catch (e) { r
 ipcMain.handle("fisiere:citeste", (_ev, radacina, nume) => raspuns(() => fisiere.citeste(radacina, nume)));
 ipcMain.handle("fisiere:actualizeazaLexic", (_ev, radacina, schimbari) => raspuns(() => fisiere.actualizeazaLexic(radacina, schimbari)));
 ipcMain.handle("fisiere:citesteRegistru", (_ev, radacina) => raspuns(() => fisiere.citesteRegistru(radacina)));
-ipcMain.handle("fisiere:salveazaIncercareGrila", (_ev, radacina, incercare) => raspuns(() => fisiere.salveazaIncercareGrila(radacina, incercare)));
+ipcMain.handle("fisiere:salveazaIncercareGrila", (_ev, radacina, incercare, runda) => raspuns(() => fisiere.salveazaIncercareGrila(radacina, incercare, runda)));
+ipcMain.handle("fisiere:salveazaRundaGrile", (_ev, radacina, runda) => raspuns(() => fisiere.salveazaRundaGrile(radacina, runda)));
 ipcMain.handle("fisiere:marcheazaCitite", (_ev, radacina, sectiune, data, profil) => raspuns(() => fisiere.marcheazaCitite(radacina, sectiune, data, profil)));
 
 function fereastra() {
