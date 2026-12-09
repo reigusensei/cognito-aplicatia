@@ -92,7 +92,19 @@ function imbinaLexicul(cur, m) {
   for (const [k, v] of Object.entries(m.loturi_inchise || {})) {
     if (v) cur.loturi_inchise[k] = v; else delete cur.loturi_inchise[k];
   }
-  cur.istoric.push(...(m.istoric || []));
+  for (const rand of m.istoric || []) {
+    if (!cur.istoric.some(h => h.cheie === rand.cheie)) cur.istoric.push(rand);
+  }
+  if (Object.hasOwn(m, "runda")) {
+    if (m.runda) (cur.tyto_app ||= {}).runda = m.runda;
+    else if (cur.tyto_app) delete cur.tyto_app.runda;
+  }
+  const pas = m.pas_runda;
+  const runda = cur.tyto_app?.runda;
+  if (pas && runda?.id === pas.id) {
+    runda.i = pas.i;
+    if (pas.raspuns) runda.raspunsuri[pas.i] = pas.raspuns;
+  }
 }
 
 async function scrieLexicul(c, cur) {

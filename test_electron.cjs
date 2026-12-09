@@ -138,8 +138,8 @@ app.whenReady().then(async () => {
   // ---------------------------------------------------------------- fișierele
   const fis = [...new Set(atinse)].sort();
   ok("aplicația atinge doar cele trei fișiere și scrie doar lexic.json", fis.every(a => /^(citește (registru_apis|lexic|date)\.json|scrie lexic\.json)$/.test(a)), fis.join(", "));
-  ok("niciun lacăt sau fișier temporar rămas în Sistem/ al copiei", fs.readdirSync(SIS).sort().join(",") === "date.json,lexic.json,registru_apis.json", fs.readdirSync(SIS).join(","));
+  ok("niciun lacăt sau fișier temporar rămas în Sistem/ al copiei", fs.readdirSync(SIS).sort().join(",") === "date.json,incercari.jsonl,lexic.json,registru_apis.json", fs.readdirSync(SIS).join(","));
   clearTimeout(timer);
   console.log(results.join("\n"));
-  app.exit(0);
+  app.exit(results.some(r => r.startsWith("FAIL")) ? 1 : 0);
 });

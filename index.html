@@ -129,6 +129,7 @@ select{min-height:38px;border-radius:10px;border:1px solid var(--line2);backgrou
     <div class="skytip" id="skytip" hidden></div>
   </section>
   <main class="startm">
+    <button class="pri" id="continuaTest" hidden></button>
     <h2>Materialele deschise</h2>
     <div class="lots" id="lots"></div>
     <div id="wait" class="wait"></div>
@@ -377,11 +378,20 @@ function aplicaModificarea(lex, m) {
   for (const [k, v] of Object.entries(m.loturi_inchise || {})) {
     if (v) lex.loturi_inchise[k] = v; else delete lex.loturi_inchise[k];
   }
+  if (Object.hasOwn(m, "runda")) lex.runda = m.runda ? {...m.runda, raspunsuri: {}} : null;
+  const pas = m.pas_runda;
+  if (pas && lex.runda?.id === pas.id) {
+    lex.runda.i = pas.i;
+    if (pas.raspuns) lex.runda.raspunsuri[pas.i] = pas.raspuns;
+  }
 }
 function modificaLexicul(m) {
   aplicaModificarea(LEX, m);
   pending.push(m);
   ++vseq;
+}
+function lexiculDinFisier(cur) {
+  return {elemente: cur.elemente || {}, istoric: [], loturi_inchise: cur.loturi_inchise || {}, runda: cur.tyto_app?.runda || null};
 }
 function markSaved(txt, bad) { ["#saved", "#saved0"].forEach(s => { const x = $(s); if (x) { x.textContent = txt; x.style.color = bad ? "var(--bad)" : ""; } }); }
 let saveErr = "";
@@ -391,7 +401,7 @@ function persist() {
     while (pending.length) {
       const cur = await F.actualizeazaLexic(ROOT, pending[0]);
       pending.shift();
-      LEX = {elemente: cur.elemente || {}, istoric: [], loturi_inchise: cur.loturi_inchise || {}};
+      LEX = lexiculDinFisier(cur);
       for (const m of pending) aplicaModificarea(LEX, m);
       saveErr = ""; markSaved("salvat");
     }
@@ -875,11 +885,11 @@ function gradeDate(d, raw) {
   }
   return {ok: false};
 }
-function apply(key, label, t, ok, fara2, incercare) {
+function apply(key, label, t, ok, fara2, incercare, pas_runda) {
   const now = incercare.data;
   const treapta = ok ? (t === 3 || (fara2 && t === 1) ? 3 : t + 1) : (fara2 && t === 3 ? 1 : Math.max(1, t - 1));
   modificaLexicul({
-    incercare,
+    incercare, pas_runda,
     elemente: {[key]: {element: label, treapta, stapanit: ok && t === 3 ? now : null, ultima: now}},
     ...(!ok && t === 3 ? {greseli_t3: {[key]: 1}} : {}),
   });
@@ -912,6 +922,7 @@ function newRound() {
   roundNo++;
   R = {id: crypto.randomUUID(), items: sel.map(it => makeItem(it, T.mod)), i: 0, ok: 0, t3: 0, t3ok: 0, t3bad: [], wrong: [], tipo: [], answered: false, reluare};
   if (!R.items.length) {
+    if (LEX.runda) { modificaLexicul({runda: null}); persist(); }
     const msg = T.mod === "definitii" && blocate.length ? `Nicio definiție deblocată aici: ${blocate.length} ${blocate.length === 1 ? "termen așteaptă" : "termeni așteaptă"} întâi piesele lor, la Piese.`
       : ["cifre", "nume", "liste"].includes(T.mod) ? "Nicio dată de acest tip aici. Datele intră în bancă din casetele Corvus, cu `Tyto date banca`."
       : "Nimic de întrebat aici: elementele n-au încă fișă (glosă, definiție), pe care o scrie Apis tyto, sau sunt scoase din test.";
@@ -920,7 +931,34 @@ function newRound() {
     if ($("#toPiese")) $("#toPiese").onclick = () => { T.mod = "piese"; renderTestBar(); newRound(); };
     return;
   }
-  renderItem();
+  modificaLexicul({runda: {
+    id: R.id, test: {...T}, numar: roundNo, i: 0, raspunsuri: {},
+    itemi: JSON.parse(JSON.stringify(R.items)), reluare: R.reluare,
+  }});
+  persist(); renderItem();
+}
+function noteazaRaspuns(x, res, raw) {
+  x.res = res; x.raw = raw;
+  if (res.ok) R.ok++; else R.wrong.push(x);
+  if (res.ok && res.typo) R.tipo.push({element: itemLabel(x), treapta: x.t, raspuns: raw});
+  if (x.t === 3) { R.t3++; if (res.ok) R.t3ok++; else R.t3bad.push(itemLabel(x)); }
+}
+function reiaRunda(runda) {
+  pushNav();
+  T = {...runda.test}; roundNo = runda.numar; lastWrong = [];
+  R = {id: runda.id, items: JSON.parse(JSON.stringify(runda.itemi)), i: runda.i, ok: 0, t3: 0,
+    t3ok: 0, t3bad: [], wrong: [], tipo: [], answered: false, reluare: runda.reluare};
+  for (const [i, raspuns] of Object.entries(runda.raspunsuri)) {
+    const x = R.items[i], res = {...raspuns.res};
+    if (raspuns.alegere != null) res.chosen = x.opts[raspuns.alegere];
+    noteazaRaspuns(x, res, raspuns.raw);
+  }
+  R.answered = !!R.items[R.i].res;
+  show("app"); window.scrollTo(0, 0); renderTestBar(); renderItem();
+  if (R.answered) {
+    if ($("#in") && R.items[R.i].raw != null) $("#in").value = R.items[R.i].raw;
+    renderFeedback();
+  }
 }
 function renderItem() {
   const x = R.items[R.i];
@@ -961,10 +999,7 @@ function answer(raw, chosen) {
   else if (x.kind === "fl") res = gradeAbbr(x.e, raw);
   else res = gradeTerm(x.e, raw);
   if (raw !== null && !x.opts && !res.ok && !norm(raw)) { $("#inerr").textContent = "Scrie un răspuns sau apasă „Nu știu”."; return; }
-  R.answered = true; x.res = res; x.raw = raw;
-  if (res.ok) R.ok++; else R.wrong.push(x);
-  if (res.ok && res.typo) R.tipo.push({element: itemLabel(x), treapta: x.t, raspuns: raw});
-  if (x.t === 3) { R.t3++; if (res.ok) R.t3ok++; else R.t3bad.push(itemLabel(x)); }
+  R.answered = true; noteazaRaspuns(x, res, raw);
   const incercare = {
     id: R.id + ":" + R.i, runda: R.id, pozitie: R.i + 1,
     item: x.key, mod: T.mod, treapta: x.t,
@@ -973,7 +1008,10 @@ function answer(raw, chosen) {
     verdict: res.ok ? (res.typo ? "corect_cu_greseala_de_tastare" : "corect") : "gresit",
     indiciu: x.t === 2 && !!x.hint, data: localISO(),
   };
-  apply(x.key, itemLabel(x), x.t, res.ok, x.kind === "data" && FARA_INDICII.has(x.d.tip), incercare);
+  const {chosen: _, ...rezultat} = res;
+  const raspuns = {res: rezultat, raw, alegere: chosen ? x.opts.indexOf(chosen) : null};
+  apply(x.key, itemLabel(x), x.t, res.ok, x.kind === "data" && FARA_INDICII.has(x.d.tip), incercare,
+    {id: R.id, i: R.i, raspuns});
   persist(); renderProgress();
   renderFeedback();
 }
@@ -1038,11 +1076,17 @@ function renderFeedback() {
   $("#nuvoc").onclick = () => { marcheaza("exclus", $("#nuvoc"), "Scos din test ✓"); renderProgress(); };
   $("#next").focus();
 }
-function next() { if (!R || !R.answered) return; R.i++; R.answered = false; if (R.i < R.items.length) renderItem(); else endRound(); }
+function next() {
+  if (!R || !R.answered) return;
+  R.i++; R.answered = false;
+  if (R.i === R.items.length) { endRound(); return; }
+  modificaLexicul({pas_runda: {id: R.id, i: R.i}});
+  persist(); renderItem();
+}
 function endRound() {
   lastWrong = R.wrong.map(x => x.key);
   const lex = T.mod === "piese" || T.mod === "definitii", m = T.scope.k === "lot" ? (LOTS[T.scope.lot] || {}).materie : (T.scope.m || "");
-  modificaLexicul({istoric: [Object.assign({moment: localISO(), cheie: "aplicatie-" + SESSION + "-r" + roundNo}, lex ? {mod_lexic: T.mod} : {mod: T.mod},
+  modificaLexicul({runda: null, istoric: [Object.assign({moment: localISO(), cheie: "aplicatie-" + R.id}, lex ? {mod_lexic: T.mod} : {mod: T.mod},
     {materie: m || "", intindere: scopeLabel(T.scope), random: T.scope.k === "tot" && !T.scope.m, sursa: "aplicatie", reluare: R.reluare,
       t3_total: R.t3, t3_corecte: R.t3ok, t3_gresiti: R.t3bad,
       greseli: R.wrong.map(x => ({element: itemLabel(x), treapta: x.t, tip: x.opts ? "alegere" : x.t === 2 ? "completare" : "scriere",
@@ -1222,6 +1266,13 @@ function showStart(pastreaza) {
   $("#slegend").innerHTML = [[3, "stăpânite"], [2, "în lucru"], [1, "noi"], [0, "fără fișă"]].filter(([k]) => cnt[k]).map(([k, t]) => `<span><i class="dot d${k}" aria-hidden="true"></i><b>${cnt[k]}</b> ${t}</span>`).join("");
   $("#dictsub").textContent = "Caută după nume, abreviere sau sens; testează tot dicționarul sau o materie.";
   drawSky();
+  const runda = LEX.runda, continua = $("#continuaTest");
+  continua.hidden = !runda;
+  if (runda) {
+    const mod = MODURI.find(([id]) => id === runda.test.mod)?.[1];
+    continua.textContent = `Continuă testul (${scopeLabel(runda.test.scope)}, ${mod}, ${runda.i + 1} din ${runda.itemi.length})`;
+    continua.onclick = () => reiaRunda(LEX.runda);
+  }
   const open = LOTORD.filter(k => st[k] === "deschis");
   $("#lots").innerHTML = open.length ? open.map(k => {
     const l = LOTS[k], s = {k: "lot", lot: k}, c = modeCounts(s);
@@ -1451,7 +1502,7 @@ async function open() {
   try {
     const reg = await readJSON("Sistem/registru_apis.json");
     const lex = await readJSON("Sistem/lexic.json", {elemente: {}, istoric: []});
-    LEX = {elemente: lex.elemente || {}, istoric: [], loturi_inchise: lex.loturi_inchise || {}};
+    LEX = lexiculDinFisier(lex);
     buildIndexes(reg);
     DATAERR = "";
     try { buildData(await readJSON("Sistem/date.json", {banci: []})); } catch (e) { buildData({banci: []}); DATAERR = "Banca de date (Sistem/date.json) nu se poate citi: " + (e && e.message) + ". Cifrele, numele și listele lipsesc până o repară Tyto în chat."; }
