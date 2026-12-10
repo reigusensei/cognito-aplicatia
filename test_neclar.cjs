@@ -19,6 +19,7 @@ async function deschide(stari) {
   Object.assign(lex.elemente, stari);
   fs.writeFileSync(LEXP, JSON.stringify(lex, null, 1));
   const errors = [];
+  let salveaza;
   const vc = new VirtualConsole();
   vc.on("jsdomError", e => errors.push(String(e && e.message)));
   const html = citesteInterfata(HTML);
@@ -27,11 +28,15 @@ async function deschide(stari) {
       w.CSS = {escape: s => String(s).replace(/["\\]/g, "\\$&")};
       w.Element.prototype.scrollIntoView = function () {};
       w.scrollTo = () => {};
-      w.tytoFisiere = {citeste: (r, n) => fisiere.citeste(map(r), n), actualizeazaLexic: (r, m) => fisiere.actualizeazaLexic(map(r), m)};
+      w.tytoFisiere = {
+        citeste: (r, n) => fisiere.citeste(map(r), n),
+        actualizeazaLexic: (r, m) => fisiere.actualizeazaLexic(map(r), m),
+        laInchidere: fn => { salveaza = fn; },
+      };
     }});
   const w = dom.window, d = w.document;
   for (let i = 0; i < 100 && d.querySelector("#start").hidden; i++) await sleep(50);
-  return {w, d, errors};
+  return {w, d, errors, salveaza};
 }
 const click = (w, el) => el.dispatchEvent(new w.MouseEvent("click", {bubbles: true}));
 
@@ -63,18 +68,24 @@ const CAZURI = [
 
 (async () => {
   for (const c of CAZURI) {
-    const {w, d, errors} = await deschide({["date:" + c.id]: {element: c.q, treapta: 3, stapanit: null, greseli_t3: 0}});
+    const {w, d, errors, salveaza} = await deschide({["date:" + c.id]: {element: c.q, treapta: 3, stapanit: null, greseli_t3: 0}});
     const gasit = await laItem(w, d, c.mod, c.q);
-    if (!gasit) { ok(c.nume, false, "itemul n-a apărut în rundă"); continue; }
+    if (!gasit) {
+      ok(c.nume, false, "itemul n-a apărut în rundă");
+      await salveaza();
+      w.close();
+      continue;
+    }
     const fb = await scrie(w, d, c.ras);
     const corect = /^Corect/.test(fb);
     ok(c.nume, corect === c.bun && (!c.text || fb.includes(c.text)) && !errors.length, fb.slice(0, 140) + (errors.length ? " | erori: " + errors.join("; ") : ""));
     if (c.neclar) {
-      click(w, d.querySelector("#neclar")); await sleep(300);
+      click(w, d.querySelector("#neclar"));
+      const salvat = await salveaza();
       const st = JSON.parse(fs.readFileSync(LEXP, "utf8")).elemente["date:" + c.id] || {};
-      ok("„Neclar” salvează răspunsul scris, verdictul și treapta", st.raspuns_neclar === c.ras && st.verdict_neclar === "greșit" && st.treapta_neclar === 3 && !!st.glosa_neclara,
+      ok("„Neclar” salvează răspunsul scris, verdictul și treapta", salvat && st.raspuns_neclar === c.ras && st.verdict_neclar === "greșit" && st.treapta_neclar === 3 && !!st.glosa_neclara,
         JSON.stringify({raspuns_neclar: st.raspuns_neclar, verdict_neclar: st.verdict_neclar, treapta_neclar: st.treapta_neclar}));
-    }
+    } else if (!await salveaza()) ok("runda s-a salvat înainte de închidere", false);
     w.close();
   }
   // varianta greșită „gameții, celulele stem” (corectă de fapt) nu mai e printre variante
@@ -83,4 +94,10 @@ const CAZURI = [
   ok("telomeraza: „gameții, celulele stem” nu mai e variantă greșită", !t.variante.some(v => /gamet/.test(v)), t.variante.join(" | "));
   fs.writeFileSync(LEXP, LEX0);
   console.log(results.join("\n"));
-})().catch(e => { console.log(results.join("\n")); console.log("EXCEPȚIE:", e && e.stack); fs.writeFileSync(LEXP, LEX0); });
+  if (results.some(r => r.startsWith("FAIL"))) process.exitCode = 1;
+})().catch(e => {
+  console.log(results.join("\n"));
+  console.error("EXCEPȚIE:", e);
+  fs.writeFileSync(LEXP, LEX0);
+  process.exitCode = 1;
+});
