@@ -96,9 +96,12 @@ select{min-height:38px;border-radius:10px;border:1px solid var(--line2);backgrou
 .d0{background:#3b3250}.d1{background:#9b90b4}.d2{background:var(--acc)}.d3{background:var(--gold);box-shadow:0 0 8px rgba(233,212,163,.7)}
 .startm{max-width:1180px;margin:0 auto;padding:30px max(4vw,20px) 70px}
 .startm h2{font:600 28px/1.1 var(--serif);margin:12px 0 16px}
-.lots{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:18px}
+.lot-group{margin:22px 0}
+.lot-group h3{margin:0 0 10px;font:600 24px/1.1 var(--serif)}
+.lots{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:12px;align-items:start}
 .lotc{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line2);border-radius:22px;padding:22px 24px;display:flex;flex-direction:column;gap:6px}
-.lotc h3{margin:0;font:600 30px/1.05 var(--serif)}
+.lotc h4{margin:0;font:600 22px/1.1 var(--serif)}
+.lotc p.small{margin:0}
 .lotc .src{color:var(--mute);font-size:14px;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .bars{display:flex;flex-direction:column;gap:2px;margin:10px 0 4px}
 .brow{display:grid;grid-template-columns:84px minmax(0,1fr) auto 14px;gap:12px;align-items:center;min-height:40px;padding:0 12px;font-size:14px;font-weight:600;text-align:left;border-radius:12px;background:transparent;border-color:transparent}
@@ -109,9 +112,9 @@ select{min-height:38px;border-radius:10px;border:1px solid var(--line2);backgrou
 .bars b{font-weight:400;font-size:13px;font-variant-numeric:tabular-nums;color:var(--mute)}
 .row{display:flex;gap:10px;align-items:center;margin-top:14px;flex-wrap:wrap}
 .lotc:hover{border-color:#4d3f68}
-.wait h2,.closed summary{margin-top:34px}
-.wait li,.closed li{margin:6px 0}
-.wait ul,.closed ul{padding-left:18px;margin:6px 0}
+.closed summary{margin-top:34px}
+.closed li{margin:6px 0}
+.closed ul{padding-left:18px;margin:6px 0}
 .confirm{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:14px;background:var(--badbg);border:1px solid rgba(245,165,186,.25);border-radius:12px;padding:8px 12px}
 @media(max-width:760px){.sky{grid-template-columns:minmax(0,1fr)}.skyfig{order:-1;min-height:220px}.skytxt{padding-top:0}}
 </style>
@@ -138,9 +141,9 @@ select{min-height:38px;border-radius:10px;border:1px solid var(--line2);backgrou
       <h2>Grile</h2>
       <div id="grileStart"></div>
     </section>
-    <h2>Materialele deschise</h2>
-    <div class="lots" id="lots"></div>
-    <div id="wait" class="wait"></div>
+    <h2>Loturi Apis</h2>
+    <p class="small" id="lotStatus" role="status"></p>
+    <div id="lots"></div>
     <details class="closed" id="closed"></details>
   </main>
 </div>
@@ -407,7 +410,7 @@ const FARA_INDICII = new Set(["valoare", "formula"]);
 // ======================================================================= starea
 let F = null, ROOT = "";   // F: modulul de fișiere (window.tytoFisiere, din preload.js și fisiere.js)
 let REG = [], BYID = new Map(), LOTS = {}, LOTORD = [], ELOT = new Map();
-let LEX = {elemente: {}, istoric: [], loturi_inchise: {}};
+let LEX = lexiculDinFisier({});
 let DATA = [], DATABYID = new Map(), LEGIDX = new Map(), DATAERR = "";
 let PARTS_OF = {}, PARTIN = new Map(), CAPOF = {}, CONF = {}, BYFORM = new Map();
 let NAMEMAP = new Map(), ABRMAP = new Map(), SHORTABR = new Map(), BACK = new Map(), PBK = new Map();
@@ -438,8 +441,17 @@ function aplicaModificarea(lex, m) {
     item.greseli_t3 = (item.greseli_t3 || 0) + delta;
   }
   for (const [k, v] of Object.entries(m.loturi_inchise || {})) {
+    if (m.inchidere_automata && lex.stari_loturi?.[k] === "pauza") continue;
     if (v) lex.loturi_inchise[k] = v; else delete lex.loturi_inchise[k];
+    if (lex.stari_loturi) delete lex.stari_loturi[k];
   }
+  if (m.stare_lot) {
+    const {id, stare, initiale} = m.stare_lot;
+    const stari = lex.stari_loturi || initiale;
+    const active = Object.keys(stari).filter(k => stari[k] === "activ" && !lex.loturi_inchise[k]);
+    if (!lex.loturi_inchise[id] && (stare === "pauza" || active.includes(id) || active.length < 2)) lex.stari_loturi = {...stari, [id]: stare};
+  }
+  if (m.locuri_loturi) Object.assign(lex.locuri_loturi, m.locuri_loturi);
   if (Object.hasOwn(m, "runda")) lex.runda = m.runda ? {...m.runda, raspunsuri: {}} : null;
   const pas = m.pas_runda;
   if (pas && lex.runda?.id === pas.id) {
@@ -453,7 +465,11 @@ function modificaLexicul(m) {
   ++vseq;
 }
 function lexiculDinFisier(cur) {
-  return {elemente: cur.elemente || {}, istoric: [], loturi_inchise: cur.loturi_inchise || {}, runda: cur.tyto_app?.runda || null};
+  return {
+    elemente: cur.elemente || {}, istoric: [], loturi_inchise: cur.loturi_inchise || {},
+    runda: cur.tyto_app?.runda || null, stari_loturi: cur.tyto_app?.stari_loturi || null,
+    locuri_loturi: cur.tyto_app?.locuri_loturi || {},
+  };
 }
 function markSaved(txt, bad) { ["#saved", "#saved0", "#gsaved"].forEach(s => { const x = $(s); if (x) { x.textContent = txt; x.style.color = bad ? "var(--bad)" : ""; } }); }
 let saveErr = "";
@@ -693,15 +709,68 @@ function linkify(text, self, seen) {
 // ======================================================================= loturile
 function lotStates() {
   const st = {}; let open = 0;
+  // Lipsa selecției păstrează deschiderea în ordinea registrului pentru lexicul vechi.
+  const manual = LEX.stari_loturi;
   LOTORD.forEach(k => {
     if (!(ELOT.get(k) || []).length) st[k] = "gol";
-    else if ((LEX.loturi_inchise || {})[k]) st[k] = "închis";
-    else if (open < 2) { st[k] = "deschis"; open++; }
+    else if (LEX.loturi_inchise[k]) st[k] = "închis";
+    else if (manual?.[k] === "pauza") st[k] = "în pauză";
+    else if (open < 2 && (!manual || manual[k] === "activ")) { st[k] = "deschis"; open++; }
     else st[k] = "în așteptare";
   });
   return st;
 }
 const lotName = k => { const l = LOTS[k] || {}; return `${l.materie || "?"} · lotul ${l.nr ?? "?"}`; };
+const lotPosition = k => LEX.locuri_loturi[k] || store.get("lotpos:" + k);
+function groupLots(keys) {
+  const referinte = new Map(LOTORD.map(k => {
+    const l = LOTS[k];
+    const sursa = String(l.surse || "").split(/(?:\.\s+Paginile:|,\s+(?:cap(?:itolul)?\.?\s|pp?\.\s))/i, 1)[0].trim();
+    return [k, sursa || l.materie];
+  }));
+  // Citarea completă poate avea și o formă scurtă, de pildă „Pascanu 2005”.
+  const aliasuri = new Map();
+  for (const [k, titlu] of referinte) {
+    const m = titlu.match(/^([\p{L}-]+)(?:,\s+[^„]*)?\s+„[^”]+”\s+\((\d{4})\)$/u);
+    if (!m) continue;
+    const alias = LOTS[k].materie + ":" + norm(m[1] + " " + m[2]);
+    if (!aliasuri.has(alias)) aliasuri.set(alias, new Map());
+    aliasuri.get(alias).set(norm(titlu), titlu);
+  }
+  const grupe = new Map();
+  for (const k of keys) {
+    const sursa = referinte.get(k), alias = aliasuri.get(LOTS[k].materie + ":" + norm(sursa));
+    const titlu = alias?.size === 1 ? alias.values().next().value : sursa;
+    const id = LOTS[k].materie + ":" + norm(titlu);
+    if (!grupe.has(id)) grupe.set(id, {titlu, loturi: []});
+    grupe.get(id).loturi.push(k);
+  }
+  return [...grupe.values()];
+}
+async function setLotWork(k, stare) {
+  const st = lotStates(), active = LOTORD.filter(id => st[id] === "deschis");
+  if (stare === "pauza" ? st[k] !== "deschis"
+    : active.length >= 2 || !["în pauză", "în așteptare"].includes(st[k])) return;
+
+  salveazaLoculDinLot();
+  const pos = lotPosition(k);
+  modificaLexicul({
+    stare_lot: {id: k, stare, initiale: Object.fromEntries(active.map(id => [id, "activ"]))},
+    ...(pos && !LEX.locuri_loturi[k] ? {locuri_loturi: {[k]: pos}} : {}),
+  });
+  if (VIEW.name === "lot") { NAV = []; showStart(); }
+  else showStart(true);
+  const focus = () => {
+    const card = $(`[data-lot="${CSS.escape(k)}"]`);
+    card?.querySelector("[data-read], [data-activate]:not(:disabled)")?.focus();
+  };
+  focus();
+  await persist();
+  if (VIEW.name === "start" && !nesalvat() && lotStates()[k] !== (stare === "activ" ? "deschis" : "în pauză")) {
+    showStart(true);
+    focus();
+  }
+}
 function lotRequired(k) {
   // cheile care trebuie stăpânite ca lotul să se închidă; null dacă lotul are elemente fără fișă (Apis tyto n-a terminat)
   const keys = new Set(); let incomplet = false;
@@ -722,7 +791,7 @@ function checkAutoClose() {
     if (st[k] !== "deschis") return;
     const req = lotRequired(k);
     if (req && req.size && [...req].every(x => stapanit(x) || exclus(x.replace(/^fl:/, "")))) {
-      modificaLexicul({loturi_inchise: {[k]: localISO()}}); inchise.push(k);
+      modificaLexicul({loturi_inchise: {[k]: localISO()}, inchidere_automata: true}); inchise.push(k);
     }
   });
   if (inchise.length) persist();
@@ -1294,7 +1363,7 @@ function navBack() {
   if (!$("#drawer").hidden) { closeDrawer(); return; }
   salveazaLoculDinLot();
   const s = NAV.pop() || {name: "start"};
-  if (s.name === "lot" && LOTS[s.lot]) showLot(s.lot); else if (s.name === "dict") showDict(s);
+  if (s.name === "lot" && lotStates()[s.lot] === "deschis") showLot(s.lot); else if (s.name === "dict") showDict(s);
   else if (s.name === "acop" && RG) { showAcoperire(); incarcaRegistrul().then(() => { if (VIEW.name === "acop") showAcoperire(true); }); }
   else showStart();
 }
@@ -1357,15 +1426,17 @@ function retineActivitatea(activitate) {
   const vechi = store.get("activitati") || [];
   store.set("activitati", [activitate, ...vechi.filter(x => x.tip !== activitate.tip)]);
 }
+const poateReluaTestul = (runda, st) => runda && (runda.test.scope.k !== "lot" || st[runda.test.scope.lot] === "deschis");
 function activitateDeReluat() {
   const runda = LEX.runda, rg = RG && RG.runda;
+  const st = lotStates();
   const activitati = [...(store.get("activitati") || [])];
   if (runda) activitati.push({tip: "test", id: runda.id});
   if (rg) activitati.push({tip: "grile", id: rg.id});
   for (const a of activitati) {
-    if (a.tip === "test" && runda?.id === a.id) return a;
+    if (a.tip === "test" && runda?.id === a.id && poateReluaTestul(runda, st)) return a;
     if (a.tip === "grile" && rg?.id === a.id) return a;
-    if (a.tip === "lot" && LOTS[a.lot] && !LEX.loturi_inchise[a.lot]) return a;
+    if (a.tip === "lot" && st[a.lot] === "deschis") return a;
     if (a.tip === "dict" && BYID.has(a.id)) return a;
   }
   const id = store.get("dictsel");
@@ -1382,7 +1453,7 @@ function arataContinuarea() {
     const r = RG.runda;
     $("#continuaCe").textContent = `Grile · ${etichetaRunda(r)} · ${Math.min(r.i + 1, r.itemi.length)} din ${r.itemi.length}`;
   } else if (a.tip === "lot") {
-    const e = BYID.get(store.get("lotpos:" + a.lot));
+    const e = BYID.get(lotPosition(a.lot));
     $("#continuaCe").textContent = `Lectură · ${lotName(a.lot)}${e ? " · " + dn(e) : ""}`;
   } else {
     $("#continuaCe").textContent = "Dicționar · " + dn(BYID.get(a.id));
@@ -1396,11 +1467,28 @@ $("#continua").onclick = () => {
   else if (a.tip === "grile") { if (!reiaRundaGrile(RG.runda)) showStart(); }
   else {
     pushNav();
-    if (a.tip === "lot") showLot(a.lot, true);
+    if (a.tip === "lot") showLot(a.lot);
     else showDict({id: a.id});
   }
 };
 
+function lotCard(k, st, plin, titlu) {
+  const l = LOTS[k], activ = st === "deschis";
+  const sursa = l.surse && l.surse !== titlu ? `<p class="src" title="${esc(l.surse)}">${esc(l.surse)}</p>` : "";
+  let bars = "";
+  if (activ) {
+    const s = {k: "lot", lot: k}, c = modeCounts(s);
+    // fiecare mod: un rând cu progresul, care pornește testul (fără un al doilea rând de butoane cu aceleași cifre)
+    bars = MODURI.filter(([m]) => c[m].n || c[m].bl).map(([m, n]) => { const t = "t" + (++NT); TESTS.set(t, {scope: s, mod: m});
+      return `<button class="brow" data-test="${t}" title="Testează lotul la ${n}"><span>${n}</span><span class="mbar"><i style="width:${c[m].n ? Math.round(100 * c[m].st / c[m].n) : 0}%"></i></span><b>${c[m].st}/${c[m].n}${c[m].bl ? `, +${c[m].bl} după piese` : ""}</b><svg class="go" aria-hidden="true" width="14" height="14" viewBox="0 0 14 14"><path d="M5 3l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`; }).join("");
+  }
+  const actiuni = activ
+    ? `<button class="pri" data-read="${esc(k)}">${lotPosition(k) ? "Continuă lectura" : "Citește lotul"}</button><button class="mini" data-pause="${esc(k)}">Pune pe pauză</button><button class="mini" data-close="${esc(k)}">Închide lotul</button>`
+    : `<button class="pri" data-activate="${esc(k)}"${plin ? " disabled" : ""}>Pune în lucru</button>`;
+  return `<article class="lotc" data-lot="${esc(k)}"><h4>${esc(lotName(k))}</h4>
+    <p class="small">${activ ? "În lucru" : st === "în pauză" ? "Pe pauză" : "În așteptare"} · ${ELOT.get(k).length} elemente${activ && !lotRequired(k) ? " · Fișe în pregătire" : ""}</p>${sursa}
+    ${bars ? `<div class="bars">${bars}</div>` : ""}<div class="row">${actiuni}</div></article>`;
+}
 function showStart(pastreaza) {
   if (!pastreaza) viaContinuare = false;
   VIEW = {name: "start"}; show("start"); TESTS.clear(); NT = 0;
@@ -1412,25 +1500,24 @@ function showStart(pastreaza) {
   $("#dictsub").textContent = "Caută după nume, abreviere sau sens; testează tot dicționarul sau o materie.";
   drawSky();
   arataContinuarea();
-  const open = LOTORD.filter(k => st[k] === "deschis");
-  $("#lots").innerHTML = open.length ? open.map(k => {
-    const l = LOTS[k], s = {k: "lot", lot: k}, c = modeCounts(s);
-    // fiecare mod: un rând cu progresul, care pornește testul (fără un al doilea rând de butoane cu aceleași cifre)
-    const bars = MODURI.filter(([m]) => c[m].n || c[m].bl).map(([m, n]) => { const t = "t" + (++NT); TESTS.set(t, {scope: s, mod: m});
-      return `<button class="brow" data-test="${t}" title="Testează lotul la ${n}"><span>${n}</span><span class="mbar"><i style="width:${c[m].n ? Math.round(100 * c[m].st / c[m].n) : 0}%"></i></span><b>${c[m].st}/${c[m].n}${c[m].bl ? `, +${c[m].bl} după piese` : ""}</b><svg class="go" aria-hidden="true" width="14" height="14" viewBox="0 0 14 14"><path d="M5 3l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`; }).join("");
-    return `<div class="lotc" data-lot="${esc(k)}"><h3>${esc(l.materie)}</h3><p class="small">Lotul ${esc(l.nr)}, ${(ELOT.get(k) || []).length} elemente${lotRequired(k) ? "" : "; unele n-au încă fișă (Apis tyto)"}</p>${l.surse ? `<p class="src" title="${esc(l.surse)}">${esc(l.surse)}</p>` : ""}
-      <div class="bars">${bars}</div>
-      <div class="row"><button class="pri" data-read="${esc(k)}">${store.get("lotpos:" + k) ? "Continuă lectura" : "Citește lotul"}</button><span class="sp"></span><button class="mini" data-close="${esc(k)}">Închide lotul</button></div></div>`;
-  }).join("") : `<p class="empty">Niciun material deschis. Un lot nou apare aici după ce Apis îl scrie (apis.py lot, apoi adauga).</p>`;
-  const wait = LOTORD.filter(k => st[k] === "în așteptare");
-  $("#wait").innerHTML = wait.length ? `<h2>În așteptare</h2><p class="small">Se deschid singure, în ordine, când se închide un material deschis.</p><ul>${wait.map(k => `<li>${esc(lotName(k))}${LOTS[k].surse ? ` <span class="small">(${esc(cut(LOTS[k].surse, 90))})</span>` : ""}</li>`).join("")}</ul>` : "";
+  const active = LOTORD.filter(k => st[k] === "deschis").length;
+  const curente = LOTORD.filter(k => st[k] !== "gol" && st[k] !== "închis");
+  $("#lotStatus").textContent = `${active} din 2 loturi în lucru` +
+    (active === 2 && curente.length > 2 ? ". Pune un lot pe pauză pentru a alege altul." : ".");
+  $("#lots").innerHTML = groupLots(curente).map(({titlu, loturi}) =>
+    `<section class="lot-group"><h3>${esc(titlu)}</h3><div class="lots">${loturi.map(k => lotCard(k, st[k], active === 2, titlu)).join("")}</div></section>`
+  ).join("");
   const inch = LOTORD.filter(k => st[k] === "închis");
   renderRegistruStart();
-  $("#closed").innerHTML = inch.length ? `<summary class="small" style="cursor:pointer">Loturi închise (${inch.length})</summary><ul>${inch.map(k => `<li>${esc(lotName(k))} <span class="small">închis la ${esc(String(LEX.loturi_inchise[k]).slice(0, 10))}</span> <button class="mini" data-reopen="${esc(k)}">Redeschide</button></li>`).join("")}</ul>` : "";
+  $("#closed").innerHTML = inch.length ? `<summary class="small" style="cursor:pointer">Loturi închise (${inch.length})</summary>${groupLots(inch).map(({titlu, loturi}) =>
+    `<p class="small">${esc(titlu)}</p><ul>${loturi.map(k => `<li>${esc(lotName(k))} <span class="small">închis la ${esc(String(LEX.loturi_inchise[k]).slice(0, 10))}</span> <button class="mini" data-reopen="${esc(k)}">Redeschide</button></li>`).join("")}</ul>`
+  ).join("")}` : "";
 }
 $("#start").addEventListener("click", ev => {
   const t = ev.target.closest("[data-test]"); if (t && TESTS.has(t.dataset.test)) { const x = TESTS.get(t.dataset.test); startTest(x.scope, x.mod); return; }
-  const r = ev.target.closest("[data-read]"); if (r) { pushNav(); showLot(r.dataset.read, true); return; }
+  const r = ev.target.closest("[data-read]"); if (r) { pushNav(); showLot(r.dataset.read); return; }
+  const p = ev.target.closest("[data-pause]"); if (p) { setLotWork(p.dataset.pause, "pauza"); return; }
+  const a = ev.target.closest("[data-activate]"); if (a) { setLotWork(a.dataset.activate, "activ"); return; }
   const c = ev.target.closest("[data-close]");
   if (c) {
     const k = c.dataset.close, row = c.parentElement;
@@ -1448,29 +1535,37 @@ $("#start").addEventListener("click", ev => {
 $("#profil").onchange = () => { aplicaProfilul($("#profil").value); showStart(true); };
 $("#goDict").onclick = () => { pushNav(); showDict(); };
 
-// ---------- lotul deschis
-function showLot(k, resume) {
+// ---------- lotul în lucru
+function showLot(k) {
   VIEW = {name: "lot", lot: k}; retineActivitatea({tip: "lot", lot: k}); show("lotv"); TESTS.clear(); NT = 0; $("#lwhere").textContent = lotName(k);
-  const l = LOTS[k] || {}, list = ELOT.get(k) || [], st = lotStates()[k];
-  let h = `<p class="crumb">Material ${esc(st || "")}</p><h2>${esc(lotName(k))}</h2>`;
+  const l = LOTS[k], list = ELOT.get(k);
+  let h = `<p class="crumb">În lucru</p><h2>${esc(lotName(k))}</h2>`;
   if (l.surse || l.presupune) h += `<div class="intro">${l.surse ? `<p>${esc(l.surse)}</p>` : ""}${l.presupune ? `<p><span class="lbl">Presupune:</span>${linkify(l.presupune)}</p>` : ""}</div>`;
   h += `<p class="pag">${list.length} elemente, în ordinea în care le-a scris Apis. Testul din lot include și părțile de cuvânt de care au nevoie termenii lui.</p>`;
-  const pos = store.get("lotpos:" + k), pe = pos ? list.find(x => x.e.id === pos) : null;
+  const pos = lotPosition(k), pe = pos ? list.find(x => x.e.id === pos) : null;
   h += modeButtons({k: "lot", lot: k}, VIEW);
+  h += `<button class="mini" id="lPause">Pune pe pauză</button>`;
   if (pe) h += `<button class="pri" id="resume">Continuă de unde ai rămas: ${esc(dn(pe.e))}</button>`;
   h += list.map(x => card(x.e, x.comp)).join("") || `<p class="empty">Lotul e gol.</p>`;
   $("#lread").innerHTML = h;
   const go = () => { const el = pe && document.querySelector(`#lread article.ent[data-id="${CSS.escape(pe.e.id)}"]`); if (el) el.scrollIntoView({block: "start"}); };
+  $("#lPause").onclick = () => setLotWork(k, "pauza");
   if ($("#resume")) $("#resume").onclick = go;
   window.scrollTo(0, 0);
-  if (resume) go();
+  go();
 }
 // locul din lot: primul element vizibil, ținut minte pe lot
 let lotT = null;
 function salveazaLoculDinLot() {
   if ($("#lotv").hidden || VIEW.name !== "lot" || window.scrollY < 200) return;
   const articol = [...document.querySelectorAll("#lread article.ent")].find(a => a.getBoundingClientRect().bottom > 120);
-  if (articol) store.set("lotpos:" + VIEW.lot, articol.dataset.id);
+  if (!articol) return;
+  const k = VIEW.lot, id = articol.dataset.id;
+  store.set("lotpos:" + k, id);
+  if (id !== LEX.locuri_loturi[k]) {
+    modificaLexicul({locuri_loturi: {[k]: id}});
+    persist();
+  }
 }
 window.addEventListener("scroll", () => {
   if ($("#lotv").hidden || VIEW.name !== "lot") return;
@@ -2012,9 +2107,12 @@ window.addEventListener("focus", async () => { // ce a scris chatul (tyto.py) î
   if (!F || !REG.length || nesalvat()) return;
   const v0 = vseq;
   try {
-    const lex = await readJSON("Sistem/lexic.json", {elemente: {}});
+    const lex = lexiculDinFisier(await readJSON("Sistem/lexic.json", {elemente: {}}));
     if (vseq !== v0 || nesalvat()) return;   // un răspuns dat în timpul citirii are prioritate
-    Object.assign(LEX.elemente, lex.elemente || {}); LEX.loturi_inchise = Object.assign({}, lex.loturi_inchise || {});
+    Object.assign(LEX.elemente, lex.elemente);
+    LEX.loturi_inchise = lex.loturi_inchise;
+    LEX.stari_loturi = lex.stari_loturi;
+    LEX.locuri_loturi = lex.locuri_loturi;
     // ce a scris registru.py între timp (grile, cerințe, profiluri): doar pe Start, nu în mijlocul unei runde de grile
     if (!$("#start").hidden && !nesalvat()) await incarcaRegistrul();
     if (!$("#start").hidden) showStart(true);

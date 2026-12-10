@@ -85,6 +85,7 @@ async function pana(cond, ms = 3000) { const t = Date.now(); while (Date.now() -
   a.close();
 
   // ------------------------------------------------------------------ baza de probă
+  await fisiere.actualizeazaLexic(ROOT, {runda: null});   // testul de profil pornește o rundă proprie
   py("init");
   const fp = path.join(path.dirname(ROOT), path.basename(ROOT) + "-proba.json");
   fs.writeFileSync(fp, JSON.stringify(PROBA));

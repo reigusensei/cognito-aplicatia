@@ -1,5 +1,5 @@
 // Test al aplicației Tyto (tema de noapte, dicționarul cu listă și intrare, istoricul „Înapoi”) pe o copie a datelor reale:
-// node test_tyto2.cjs index.html <folderul Cognito copiat>
+// node test_tyto.cjs index.html <folderul Cognito copiat>
 const fs = require("fs");
 const {JSDOM, VirtualConsole} = require("jsdom");
 // modulul de fișiere al aplicației, cu folderul Cognito mutat pe copia datelor
@@ -113,13 +113,17 @@ const search = async q => { $("#q").value = q; $("#q").dispatchEvent(new w.Event
   ok("datele legate înainte de categorii apar pe termen (meioză)", !!mei && /profazei I/.test(mei.textContent), "");
 
   // câte intrări are tot alfabetul
-  let n = 0; const lit = $$(".abc button").map(b => b.textContent);
-  for (const c of lit) { click(letter(c)); await sleep(5); n += $$("#dl .er").length; }
-  ok("toate cele 772 de elemente (fără capcane) sunt în alfabet, fiecare o dată", n === 772, n + " intrări pe " + lit.length + " litere");
+  const reg = JSON.parse(fs.readFileSync(ROOT + "/Sistem/registru_apis.json", "utf8"));
+  const asteptate = reg.elemente.filter(e => e.tip !== "capcana").map(e => e.id).sort();
+  const alfabet = [], lit = $$(".abc button").map(b => b.textContent);
+  for (const c of lit) { click(letter(c)); await sleep(5); alfabet.push(...$$("#dl .er").map(b => b.dataset.sel)); }
+  ok("toate elementele din registrul copiat (fără capcane) sunt în alfabet, fiecare o dată",
+    JSON.stringify(alfabet.sort()) === JSON.stringify(asteptate), alfabet.length + " intrări pe " + lit.length + " litere");
 
   // testul de formule: fără treapta cu indicii
   const lex = JSON.parse(fs.readFileSync(ROOT + "/Sistem/lexic.json", "utf8"));
-  lex.elemente["date:gen-lp12-3-04"] = {element: "Formula Ic", treapta: 2, stapanit: null, greseli_t3: 0};
+  const greseliMax = Math.max(0, ...Object.values(lex.elemente).map(v => v.greseli_t3 || 0));
+  lex.elemente["date:gen-lp12-3-04"] = {element: "Formula Ic", treapta: 2, stapanit: null, greseli_t3: greseliMax + 1};
   fs.writeFileSync(ROOT + "/Sistem/lexic.json", JSON.stringify(lex, null, 1));
   w.dispatchEvent(new w.Event("focus")); await sleep(100);
   click($("#tToggle")); await sleep(10);
@@ -145,7 +149,9 @@ const search = async q => { $("#q").value = q; $("#q").dispatchEvent(new w.Event
   const lex2 = JSON.parse(fs.readFileSync(ROOT + "/Sistem/lexic.json", "utf8"));
   ok("formula aflată la treapta 2 e întrebată la treapta 3, fără indicii", sawFormulaT3);
   ok("nicio formulă sau valoare nu apare la treapta 2", !sawT2data);
-  const fv = Object.entries(lex2.elemente).filter(([k, v]) => k.startsWith("date:") && v.treapta === 2);
+  const banca = JSON.parse(fs.readFileSync(ROOT + "/Sistem/date.json", "utf8"));
+  const cifre = new Set(banca.banci.flatMap(b => b.itemi.filter(i => ["valoare", "formula"].includes(i.tip)).map(i => "date:" + i.id)));
+  const fv = Object.entries(lex2.elemente).filter(([k, v]) => cifre.has(k) && v.treapta === 2);
   ok("după răspunsuri, nicio dată cu cifre nu stă la treapta 2", fv.length === 0, fv.map(([k]) => k).join(", "));
   ok("formula Ic e stăpânită după răspunsul corect", !!(lex2.elemente["date:gen-lp12-3-04"] || {}).stapanit);
   click($("#tBack")); await sleep(50);
@@ -159,5 +165,6 @@ const search = async q => { $("#q").value = q; $("#q").dispatchEvent(new w.Event
 
   ok("fără erori JavaScript", errors.length === 0, errors.slice(0, 5).join(" || "));
   console.log(results.join("\n"));
-  process.exit(0);
+  process.exitCode = results.some(x => x.startsWith("FAIL")) ? 1 : 0;
+  w.close();
 })().catch(e => { console.log(results.join("\n")); console.log("EXCEPȚIE:", e && e.stack); process.exit(1); });
