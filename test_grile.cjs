@@ -7,6 +7,7 @@ const fs = require("fs");
 const path = require("path");
 const {execFileSync} = require("child_process");
 const {JSDOM, VirtualConsole} = require("jsdom");
+const citesteInterfata = require("./test_html.cjs");
 const {DatabaseSync} = require("node:sqlite");
 const fisiere = require("./fisiere.js");
 
@@ -18,7 +19,7 @@ if (!ROOT0 || !fs.existsSync(path.join(ROOT0, "Sistem", "lexic.json")) || fs.rea
 const ROOT = fs.realpathSync(ROOT0), SIS = path.join(ROOT, "Sistem"), DB = path.join(SIS, "cognito.db");
 const REGPY = path.join(REAL, "Sistem", "registru.py");
 const PROBA = JSON.parse(fs.readFileSync(path.join(__dirname, "proba_registru.json"), "utf8"));
-const html = fs.readFileSync(HTML, "utf8").replace('<script type="module">', "<script>");
+const html = citesteInterfata(HTML);
 
 const results = [];
 const ok = (name, cond, info) => results.push(`${cond ? "OK  " : "FAIL"} ${name}${info != null && info !== "" ? " — " + String(info).replace(/\s+/g, " ").slice(0, 300) : ""}`);

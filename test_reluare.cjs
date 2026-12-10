@@ -4,6 +4,7 @@ const fs = require("node:fs/promises");
 const os = require("node:os");
 const path = require("node:path");
 const {JSDOM, VirtualConsole} = require("jsdom");
+const citesteInterfata = require("./test_html.cjs");
 const fisiere = require("./fisiere.js");
 
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -57,7 +58,7 @@ async function deschide(root, html, storage = {}) {
     for (const f of ["registru_apis.json", "date.json", "lexic.json"]) {
       await fs.copyFile(path.join(__dirname, "..", "Sistem", f), path.join(sistem, f));
     }
-    const html = (await fs.readFile(path.join(__dirname, "index.html"), "utf8")).replace('<script type="module">', "<script>");
+    const html = citesteInterfata(path.join(__dirname, "index.html"));
     let ui = await deschide(root, html);
     ui.click("#goDict");
     const selector = ui.$("#tmat");
