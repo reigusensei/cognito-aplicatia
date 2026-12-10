@@ -1,0 +1,362 @@
+// Testul interfeței noi („Tyto nou”, INTERFATA.md §8, etapele 1 și 2), pe o copie a datelor:
+// node test_nou.cjs nou.html <folderul Cognito copiat>
+// Copia are nevoie de Sistem/ cu cele trei fișiere JSON. Testul face în copie Sistem/cognito.db cu ../Sistem/registru.py
+// (rulat cu --dosar pe copie) și proba_registru.json, iar alături de copie un Biblioteca/ cu un PDF de probă (pentru pagina reală).
+// Aplicația ajunge la fișiere doar prin fisiere.js (toate funcțiile, inclusiv cele noi: semnalări, idei, pagina sursei).
+"use strict";
+const fs = require("fs");
+const os = require("os");
+const path = require("path");
+const {execFileSync} = require("child_process");
+const {JSDOM, VirtualConsole} = require("jsdom");
+const {DatabaseSync} = require("node:sqlite");
+const fisiere = require("./fisiere.js");
+
+const [, , HTML, ROOT0] = process.argv;
+const REAL = fs.realpathSync(path.join(__dirname, ".."));
+const REAL_COGNITO = path.join(os.homedir(), "Desktop", "Medicina", "Cognito");
+if (!ROOT0 || !fs.existsSync(path.join(ROOT0, "Sistem", "lexic.json")) || [REAL, fs.existsSync(REAL_COGNITO) ? fs.realpathSync(REAL_COGNITO) : ""].includes(fs.realpathSync(ROOT0))) {
+  console.log("FAIL dă o copie a folderului Cognito (nu folderul real)"); process.exit(1);
+}
+const ROOT = fs.realpathSync(ROOT0), SIS = path.join(ROOT, "Sistem"), DB = path.join(SIS, "cognito.db");
+// registru.py: din folderul Cognito real (doar citit, rulat cu --dosar pe copie); în worktree, Sistem/ e alături de Cognito
+const REGPY = [path.join(REAL, "Sistem", "registru.py"), path.join(REAL_COGNITO, "Sistem", "registru.py")].find(f => fs.existsSync(f));
+const PROBA = JSON.parse(fs.readFileSync(path.join(__dirname, "proba_registru.json"), "utf8"));
+const html = fs.readFileSync(HTML, "utf8").replace('<script type="module">', "<script>");
+
+const results = [];
+const ok = (name, cond, info) => results.push(`${cond ? "OK  " : "FAIL"} ${name}${info != null && info !== "" ? " — " + String(info).replace(/\s+/g, " ").slice(0, 300) : ""}`);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const py = (...a) => execFileSync("python3", [REGPY, "--dosar", ROOT, ...a], {encoding: "utf8"});
+const sql = (q, ...p) => { const d = new DatabaseSync(DB); try { return d.prepare(q).all(...p).map(r => ({...r})); } finally { d.close(); } };
+const CORECTE = Object.fromEntries(PROBA.itemi.filter(i => i.tip === "grila").map(i => [i.id, i.variante.map((v, k) => v.corecta ? "ABCDE"[k] : null).filter(Boolean)]));
+const linii = f => fs.existsSync(f) ? fs.readFileSync(f, "utf8").split("\n").filter(l => l.trim()).map(l => JSON.parse(l)) : [];
+
+// un PDF de probă, cu text pe fiecare pagină („Pagina k”), ca PDFKit să aibă ce desena
+function pdfProba(n) {
+  const obj = [], add = s => { obj.push(s); return obj.length; };
+  const font = add("<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>");
+  const pages = add("PAGES"), kids = [];
+  for (let k = 1; k <= n; k++) {
+    const txt = `BT /F1 28 Tf 60 400 Td (Pagina ${k}) Tj ET`;
+    const c = add(`<</Length ${txt.length}>>\nstream\n${txt}\nendstream`);
+    kids.push(add(`<</Type/Page/Parent ${pages} 0 R/MediaBox[0 0 420 560]/Contents ${c} 0 R/Resources<</Font<</F1 ${font} 0 R>>>>>>`));
+  }
+  obj[pages - 1] = `<</Type/Pages/Kids[${kids.map(k => k + " 0 R").join(" ")}]/Count ${n}>>`;
+  const cat = add(`<</Type/Catalog/Pages ${pages} 0 R>>`);
+  let out = "%PDF-1.4\n"; const off = [];
+  obj.forEach((o, i) => { off.push(Buffer.byteLength(out)); out += `${i + 1} 0 obj\n${o}\nendobj\n`; });
+  const x = Buffer.byteLength(out);
+  out += `xref\n0 ${obj.length + 1}\n0000000000 65535 f \n` + off.map(o => String(o).padStart(10, "0") + " 00000 n \n").join("");
+  out += `trailer\n<</Size ${obj.length + 1}/Root ${cat} 0 R>>\nstartxref\n${x}\n%%EOF\n`;
+  return out;
+}
+
+async function deschide(storage = {}, extra = {}) {
+  const errors = [];
+  const vc = new VirtualConsole();
+  vc.on("jsdomError", e => errors.push(String(e && e.message)));
+  let laInchidere = null;
+  const dom = new JSDOM(html, {
+    url: "https://tyto.test/", runScripts: "dangerously", pretendToBeVisual: true, virtualConsole: vc,
+    beforeParse(w) {
+      for (const [k, v] of Object.entries(storage)) w.localStorage.setItem(k, v);
+      w.CSS = {escape: s => String(s).replace(/["\\]/g, "\\$&")};
+      w.Element.prototype.scrollIntoView = () => {};
+      w.scrollTo = () => {};
+      w.tytoFisiere = Object.assign({
+        citeste: (_, n) => fisiere.citeste(ROOT, n),
+        actualizeazaLexic: (_, m) => fisiere.actualizeazaLexic(ROOT, m),
+        citesteRegistru: () => fisiere.citesteRegistru(ROOT),
+        salveazaIncercareGrila: (_, i, r) => fisiere.salveazaIncercareGrila(ROOT, i, r),
+        salveazaRundaGrile: (_, r) => fisiere.salveazaRundaGrile(ROOT, r),
+        marcheazaCitite: (_, s, d, p) => fisiere.marcheazaCitite(ROOT, s, d, p),
+        adaugaSemnalare: (_, f, i) => fisiere.adaugaSemnalare(ROOT, f, i),
+        citesteSemnalari: () => fisiere.citesteSemnalari(ROOT),
+        paginaSursa: (_, s, p, l) => fisiere.paginaSursa(ROOT, s, p, l),
+        laInchidere: fn => { laInchidere = fn; },
+        inchide: () => {},
+      }, extra);
+    },
+  });
+  const w = dom.window, $ = s => w.document.querySelector(s), $$ = s => [...w.document.querySelectorAll(s)];
+  for (let i = 0; i < 200 && $("#start").hidden; i++) await sleep(25);
+  await sleep(30);
+  const click = el => { if (!el) throw new Error("element lipsă la clic"); el.dispatchEvent(new w.MouseEvent("click", {bubbles: true})); };
+  // ca în browser: Enter pe un buton focalizat îl apasă, dacă nimeni n-a oprit tasta
+  const key = (k, o = {}) => {
+    const t = w.document.activeElement && w.document.activeElement !== w.document.body ? w.document.activeElement : w.document;
+    const ev = new w.KeyboardEvent("keydown", {key: k, bubbles: true, cancelable: true, ...o});
+    t.dispatchEvent(ev);
+    if (k === "Enter" && !ev.defaultPrevented && t.tagName === "BUTTON" && !t.disabled && t.isConnected) t.click();
+  };
+  const vizibil = sel => { let e = $(sel); if (!e) return false; for (; e && e !== w.document.body; e = e.parentElement) if (e.hidden) return false; return true; };
+  return {w, $, $$, click, key, vizibil, errors, storage: () => Object.fromEntries(Object.entries(w.localStorage)), inchide: () => laInchidere && laInchidere(), close: () => w.close()};
+}
+const item = a => a.$("#gmain .card[data-item]") && a.$("#gmain .card[data-item]").dataset.item;
+const bife = a => a.$$("#gmain .gopt").map(b => b.dataset.l + ":" + b.getAttribute("aria-checked")).join(",");
+const afisate = a => a.$$("#gmain .gopt").map(b => b.dataset.l).join("");
+async function pana(cond, ms = 4000) { const t = Date.now(); while (Date.now() - t < ms) { if (cond()) return true; await sleep(20); } return false; }
+// bifează după literele afișate (A–E), cu tastele
+function bifeazaTaste(a, litere) { litere.forEach(l => a.key(l.toLowerCase())); }
+// literele afișate (A–E) ale variantelor corecte ale grilei curente
+function corecteAfisate(a) { const bune = CORECTE[item(a)], ord = afisate(a); return bune.map(l => "ABCDE"[ord.indexOf(l)]).sort(); }
+
+(async () => {
+  // ------------------------------------------------------------------ pregătirea copiei: baza de probă și Biblioteca/
+  if (!REGPY) { console.log("FAIL nu găsesc Sistem/registru.py"); process.exit(1); }
+  for (const f of ["cognito.db", "cognito.db-wal", "cognito.db-shm", "semnalari.jsonl", "idei.jsonl"]) fs.rmSync(path.join(SIS, f), {force: true});
+  py("init");
+  const fp = path.join(path.dirname(ROOT), path.basename(ROOT) + "-proba.json");
+  fs.writeFileSync(fp, JSON.stringify(PROBA)); py("importa", fp); fs.rmSync(fp);
+  ["proba2005:c1:s1:r01:g1", "proba2005:c1:s1:r02:g1", "proba2005:c1:s1:r03:g1", "proba2005:c1:s2:r01:g1", "proba2005:c2:r01:g1", "proba2005:c2:r02:g1", "ref2010:c1:r01:g1"]
+    .forEach(i => py("item", "verifica", i, "--de", "GPT"));
+  const BIB = path.join(path.dirname(ROOT), "Biblioteca");
+  if (fs.existsSync(BIB) && fs.realpathSync(BIB) === fs.realpathSync(path.join(REAL_COGNITO, "..", "Biblioteca"))) { console.log("FAIL copia e lângă Biblioteca reală; pune copia în /tmp"); process.exit(1); }
+  for (const s of PROBA.surse) { const f = path.join(BIB, s.fisier); fs.mkdirSync(path.dirname(f), {recursive: true}); fs.writeFileSync(f, pdfProba(40)); }
+  // copia pornește fără o rundă de Lexic începută (reluarea ei e verificată mai jos, separat)
+  const lx = JSON.parse(fs.readFileSync(path.join(SIS, "lexic.json"), "utf8"));
+  if (lx.tyto_app) { delete lx.tyto_app.runda; if (!Object.keys(lx.tyto_app).length) delete lx.tyto_app; fs.writeFileSync(path.join(SIS, "lexic.json"), JSON.stringify(lx, null, 1)); }
+  const lexic0 = fs.readFileSync(path.join(SIS, "lexic.json"), "utf8");
+
+  // ================================================================== ETAPA 1: rama
+  let a = await deschide();
+  ok("pornește fără erori", !a.errors.length, a.errors.join(" | "));
+  ok("bara laterală: Start, Teste, Progres, Dicționar, Bibliotecă; jos Semnalări și Setări",
+    a.$$(".side [data-nav]").map(b => b.textContent.trim()).join("|") === "Start|Teste|Progres|Dicționar|Bibliotecă|Semnalări|Setări", a.$$(".side [data-nav]").map(b => b.textContent.trim()).join("|"));
+  ok("bara de sus: calea, căutarea ⌘K, „Nu-mi place” și „Idee”, cu scurtăturile vizibile (nu doar la trecerea mouse-ului)",
+    /Start/.test(a.$("#crumb").textContent) && /⌘K/.test(a.$("#kbtn").textContent) && /Nu-mi place\s*⌘⇧N/.test(a.$("#nuBtn").textContent) && /Idee\s*⌘⇧I/.test(a.$("#ideeBtn").textContent));
+  ok("Start: un singur buton principal, „Testează-mă” (Enter), și trei variante mai mici",
+    a.vizibil("#testeaza") && /Testează-mă/.test(a.$("#testeaza").textContent) && /Enter/.test(a.$("#testeaza").textContent) &&
+    a.$$("#start .variante button").map(b => b.textContent.replace(/\s*\(\d+\)/, "").trim()).join("|") === "Doar greșelile|Alege secțiunea|Toată bibliografia" &&
+    a.$$("#start .mare").length === 1, a.$$("#start .variante button").map(b => b.textContent).join("|"));
+  ok("Start: titlul bibliografiei active și schimbarea ei", a.$("#start h1").textContent === "Toată bibliografia" && a.$$("#profil option").length === 3);
+  ok("Start: fără hartă", !a.$("#start svg circle[data-id], #start .star, #skyfig"));
+  const css = fs.readFileSync(path.join(__dirname, "fonturi", "nou.css"), "utf8");
+  ok("fonturile Manrope și Cormorant Garamond sunt locale, în fonturi/", /href="fonturi\/nou\.css"/.test(html) && /Manrope/.test(css) && /Cormorant Garamond/.test(css) &&
+    [...css.matchAll(/url\(([^)]+)\)/g)].every(m => fs.existsSync(path.join(__dirname, "fonturi", m[1]))) && !/https?:/.test(css));
+  ok("culorile sunt variabile (tema de noapte se poate adăuga)", /--bg:#ECE7DB/.test(html) && /--acc:#A3472B/.test(html) && /--ink:#1E2228/.test(html));
+
+  // Enter pe Start pornește runda
+  a.key("Enter"); await pana(() => !!item(a));
+  await pana(() => sql("SELECT 1 FROM runde WHERE tip = 'grile'").length > 0);
+  const rid0 = (sql("SELECT continut FROM runde WHERE tip = 'grile'")[0] || {}).continut;
+  const g1 = item(a), ord1 = afisate(a);
+  ok("Enter pe Start pornește o rundă (Grile, pe bibliografia activă), salvată în cognito.db", a.vizibil("#grile") && !!g1 && !!rid0 && JSON.parse(rid0).itemi[0].item === g1, g1);
+  ok("în test: filele Grile · Piese · Definiții · Cifre · Nume · Liste", a.$$("#mtabs [data-mod]").map(b => b.textContent.replace(/[\d/]+$/, "").trim()).join("|") === "Grile|Piese|Definiții|Cifre|Nume|Liste",
+    a.$$("#mtabs [data-mod]").map(b => b.textContent).join("|"));
+  ok("calea arată unde ești: Teste / Grile / …", /^Teste\s*\/\s*Grile/.test(a.$("#crumb").textContent), a.$("#crumb").textContent);
+  ok("ecranul întrebării: rangul, enunțul, variantele A–E, progresul pe segmente și butonul principal; fără decor",
+    /rangul/.test(a.$("#gmain .meta").textContent) && a.$$("#gmain .gopt kbd").map(k => k.textContent).join("") === "ABCDE" && a.$$("#gseg i").length >= 5 &&
+    a.$$("#gmain button.pri").length === 1 && !a.$("#teste svg.ornament, #teste .ornament"));
+  ok("panoul sursei nu ocupă loc înainte de răspuns", a.$("#sursa").hidden && !a.$("#tlay").classList.contains("cu-sursa"));
+
+  // ⌘⇧N în test: semnalarea, cu contextul corect
+  bifeazaTaste(a, ["A"]);
+  a.key("N", {metaKey: true, shiftKey: true}); await sleep(20);
+  ok("⌘⇧N deschide „Nu-mi place”, cu contextul completat singur", a.vizibil("#cap") && a.$("#capT").textContent === "Nu-mi place" && a.$("#capCtx").textContent.includes(g1), a.$("#capCtx").textContent);
+  a.$("#capTx").value = "Varianta A e ambiguă.";
+  a.key("Enter"); await pana(() => linii(path.join(SIS, "semnalari.jsonl")).length === 1);
+  const s1 = linii(path.join(SIS, "semnalari.jsonl"))[0] || {}, runda1 = JSON.parse(rid0);
+  const fam1 = PROBA.itemi.find(i => i.id === g1).cerinte[0];
+  ok("semnalarea apare în Sistem/semnalari.jsonl cu contextul corect (ecran, mod, item, cerință, profil, rundă)",
+    s1.text === "Varianta A e ambiguă." && s1.stare === "deschisa" && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d[+-]\d\d:\d\d$/.test(s1.la) && typeof s1.id === "string" &&
+    JSON.stringify(s1.context) === JSON.stringify({ecran: "teste", mod: "grile", item: g1, cerinta: fam1, profil: null, runda: runda1.id}), JSON.stringify(s1));
+  ok("după semnalare, testul e neatins (aceeași grilă, aceeași bifă)", item(a) === g1 && bife(a).includes(ord1[0] + ":true") && a.$("#cap").hidden);
+  ok("bara laterală numără semnalările deschise", await pana(() => a.$("#nsemn").textContent === "1" && !a.$("#nsemn").hidden), a.$("#nsemn").textContent);
+
+  // ⌘⇧I de pe Start: ideea
+  a.click(a.$('.side [data-nav="start"]')); await sleep(20);
+  a.key("I", {metaKey: true, shiftKey: true}); await sleep(20);
+  a.$("#capTx").value = "Un mod pentru figuri."; a.click(a.$("#capDa"));
+  await pana(() => linii(path.join(SIS, "idei.jsonl")).length === 1);
+  const i1 = linii(path.join(SIS, "idei.jsonl"))[0] || {};
+  ok("⌘⇧I scrie ideea în Sistem/idei.jsonl, cu contextul ecranului", i1.text === "Un mod pentru figuri." && i1.context && i1.context.ecran === "start" && i1.context.item === null && i1.stare === "deschisa", JSON.stringify(i1));
+  a.key("I", {metaKey: true, shiftKey: true}); await sleep(10); a.click(a.$("#capDa")); await sleep(30);
+  ok("o idee goală nu se scrie", /Scrie o frază/.test(a.$("#capErr").textContent) && linii(path.join(SIS, "idei.jsonl")).length === 1);
+  a.key("Escape"); await sleep(10);
+  ok("Esc închide întâi fereastra (rămâi pe Start)", a.$("#cap").hidden && a.vizibil("#start"));
+
+  // Enter pe Start reia runda (din memorie: aceeași grilă, aceleași bife)
+  a.key("Enter"); await sleep(40);
+  ok("Enter pe Start reia runda începută: aceeași grilă, aceeași ordine, aceeași bifă", item(a) === g1 && afisate(a) === ord1 && bife(a).includes(ord1[0] + ":true"), bife(a));
+  ok("„Testează-mă” nu pornește altă rundă", (sql("SELECT continut FROM runde WHERE tip = 'grile'")[0] || {}).continut && JSON.parse(sql("SELECT continut FROM runde WHERE tip = 'grile'")[0].continut).id === runda1.id);
+
+  // stiva de navigare: Start → Progres → Dicționar; Esc → Progres; ⌘[ → Start
+  a.click(a.$('.side [data-nav="start"]')); await sleep(10);
+  a.click(a.$('.side [data-nav="progres"]')); await pana(() => a.vizibil("#acop"));
+  a.click(a.$('.side [data-nav="dict"]')); await pana(() => a.vizibil("#dict"));
+  a.w.document.activeElement.blur && a.w.document.activeElement.blur();
+  a.key("Escape"); await sleep(30);
+  const dupaEsc = a.vizibil("#acop");
+  a.key("[", {metaKey: true}); await sleep(30);
+  ok("Esc și ⌘[ duc înapoi pe drumul parcurs (Dicționar → Progres → Start)", dupaEsc && a.vizibil("#start"), `${dupaEsc} ${a.vizibil("#start")}`);
+  a.key("[", {metaKey: true}); await sleep(30);
+  ok("…și mai departe, la test (de unde veniserăm pe Start), cu bifa neatinsă", a.vizibil("#grile") && item(a) === g1 && bife(a).includes(ord1[0] + ":true"));
+  a.key("Escape"); await sleep(20);
+  ok("Esc din test duce înapoi (Start), iar testul rămâne cum era", a.vizibil("#start"));
+  a.click(a.$('.side [data-nav="teste"]')); await sleep(20);
+  ok("Teste, din bara laterală: testul exact cum era", a.vizibil("#grile") && item(a) === g1 && bife(a).includes(ord1[0] + ":true"));
+
+  // ⌘K
+  a.key("k", {metaKey: true}); await sleep(10);
+  ok("⌘K deschide căutarea", a.vizibil("#pal") && a.w.document.activeElement === a.$("#pq"));
+  const tip = s => { a.$("#pq").value = s; a.$("#pq").dispatchEvent(new a.w.Event("input", {bubbles: true})); };
+  tip("p. 8");
+  ok("⌘K găsește o pagină („p. 8”): secțiunea și cerințele ei", a.$$("#pres .pr").some(b => /Structura cromozomului/.test(b.textContent)) && a.$$("#pres .pr").some(b => /metacentrici/.test(b.textContent)), a.$("#pres").textContent);
+  tip("ciclul");
+  ok("⌘K găsește o secțiune", a.$$("#pres .pr").some(b => /Ciclul celular/.test(b.textContent)));
+  tip("telomerii sunt");
+  ok("⌘K găsește o cerință", a.$$("#pres .pr").some(b => /Telomerii sunt capetele/.test(b.textContent)));
+  const REGJ = JSON.parse(fs.readFileSync(path.join(SIS, "registru_apis.json"), "utf8"));
+  const lista = Array.isArray(REGJ) ? REGJ : (REGJ.elemente || Object.values(REGJ).find(Array.isArray) || []);
+  const termen = lista.find(e => e && e.tip === "termen" && e.glosa && /^[a-zăâîșț]{6,}$/i.test(e.element));
+  tip(termen ? termen.element : "zzz");
+  ok("⌘K găsește un termen din dicționar", !!termen && a.$$("#pres .pr").some(b => b.querySelector(".lt").textContent === termen.element), termen && termen.element);
+
+  // ================================================================== ETAPA 2: teste
+  // termenul ales din ⌘K în test se deschide peste test; Esc îl închide și totul e identic
+  bifeazaTaste(a, []);
+  const k0 = a.$$("#pres .pr").findIndex(b => b.querySelector(".lt").textContent === termen.element);
+  for (let k = 0; k < k0; k++) a.key("ArrowDown");
+  a.key("Enter"); await sleep(20);
+  ok("în test, termenul din ⌘K se deschide peste test (fișa: termenul și glosa)", a.vizibil("#drawer") && a.vizibil("#grile") && a.$("#drawer .term").textContent === termen.element && !!a.$("#drawer .glosa").textContent);
+  a.click(a.$("#dMai"));
+  ok("„Mai mult” deschide restul fișei", !a.$("#dFull").hidden);
+  const inainte = {item: item(a), bife: bife(a), prog: a.$("#gprog").textContent, ord: afisate(a)};
+  a.key("Escape"); await sleep(10);
+  ok("Esc închide fișa: aceeași grilă, aceleași bife, aceeași poziție", a.$("#drawer").hidden && a.vizibil("#grile") && JSON.stringify(inainte) === JSON.stringify({item: item(a), bife: bife(a), prog: a.$("#gprog").textContent, ord: afisate(a)}));
+
+  // verdictul: fiecare variantă cu verdictul și justificarea cu pagina
+  bifeazaTaste(a, ["A"]);   // scoate bifa A
+  const bune = corecteAfisate(a); bifeazaTaste(a, bune);
+  a.key("Enter"); await pana(() => !!a.$("#gnext"));
+  ok("după verdict, fiecare variantă își arată verdictul și justificarea cu pagina",
+    a.$$("#gmain .gopt").length === 5 && a.$$("#gmain .gopt").every(d => /Corectă|Greșită/.test(d.querySelector(".gv").textContent) && d.querySelector(".just").textContent.length > 3 && /p\. \d+/.test(d.querySelector(".pgb").textContent)),
+    a.$("#gmain .gopt .gv") && a.$("#gmain .gopt .gv").textContent);
+  ok("verdictul: corect, salvat în cognito.db", /Corect/.test(a.$("#gfb").textContent) && await pana(() => sql("SELECT verdict FROM incercari WHERE item = ?", g1).some(r => r.verdict === "corect")));
+  ok("„Vezi pagina”, „Neclar” și „Nu-mi place” sunt la îndemână", !!a.$("#gpag") && !!a.$("#gneclar") && !!a.$("#gnu"));
+  const verdict0 = a.$("#gmain").innerHTML, poz0 = a.$("#gprog").textContent;
+  a.click(a.$("#gpag")); await sleep(10);
+  ok("„Vezi pagina” deschide panoul sursei, cu justificarea deasupra", a.vizibil("#sursa") && a.$("#tlay").classList.contains("cu-sursa") && a.$("#sursa .jus").textContent.length > 5 && /p\. \d+/.test(a.$("#sursa .sh b").textContent), a.$("#sursa").textContent);
+  ok("panoul arată imaginea paginii reale din Biblioteca/ (PDF-ul sursei, cu decalajul)", await pana(() => { const i = a.$("#sursa img"); return !!i && i.src.startsWith("data:image/jpeg;base64,") && i.src.length > 1000; }, 20000), a.$("#sfig") && a.$("#sfig").textContent);
+  a.key("Escape"); await sleep(10);
+  ok("Esc închide pagina: verdictul și poziția sunt identice", a.$("#sursa").hidden && a.vizibil("#grile") && a.$("#gmain").innerHTML === verdict0 && a.$("#gprog").textContent === poz0);
+  // un termen din justificare (sau fișa cerinței) se deschide peste test
+  const ln = a.$("#gmain .gopt .ln");
+  if (ln) a.click(ln); else if (a.$("#gvezi")) a.click(a.$("#gvezi"));
+  ok("termenul din justificare deschide fișa peste test", a.vizibil("#drawer") && a.vizibil("#grile"), ln ? "din justificare" : "din „Fișa”");
+  a.key("Escape"); await sleep(10);
+  ok("…iar la închidere, verdictul e identic", a.$("#drawer").hidden && a.$("#gmain").innerHTML === verdict0);
+  // criteriul etapei 2, cap-coadă: grilă bifată, termen deschis și închis, pagină deschisă și închisă
+  a.key("Enter"); await sleep(60);   // următoarea grilă
+  const g2 = item(a); bifeazaTaste(a, ["B", "D"]);
+  const s0 = {item: g2, bife: bife(a), prog: a.$("#gprog").textContent};
+  a.key("k", {metaKey: true}); tip(termen.element); a.key("Enter"); await sleep(10); a.key("Escape"); await sleep(10);
+  const s1b = {item: item(a), bife: bife(a), prog: a.$("#gprog").textContent};
+  a.key("Enter"); await pana(() => !!a.$("#gnext"));
+  const v1 = a.$("#gmain").innerHTML;
+  a.click(a.$("#gpag")); await sleep(10); a.key("Escape"); await sleep(10);
+  a.click(a.$$("#gmain .pgb")[1]); await sleep(10);
+  const panouDinPagina = a.vizibil("#sursa"); a.key("Escape"); await sleep(10);
+  ok("în mijlocul unei grile bifate: termen deschis și închis, pagină deschisă și închisă — bifele, verdictul și poziția sunt identice",
+    g2 !== g1 && JSON.stringify(s0) === JSON.stringify(s1b) && panouDinPagina && a.$("#gmain").innerHTML === v1 && item(a) === g2, JSON.stringify([s0, s1b]));
+
+  // runda întreruptă se reia exact, după o repornire
+  const st = a.storage(); a.close();
+  a = await deschide(st);
+  a.key("Enter"); await pana(() => !!item(a));
+  ok("o rundă întreruptă se reia exact, după repornire: aceeași grilă, aceeași ordine a variantelor, ecranul de verdict", item(a) === g2 && !!a.$("#gnext") &&
+    a.$$("#gmain .gopt.wrong, #gmain .gopt.right").length > 0, item(a));
+  a.key("Enter"); await sleep(60);
+  const g3 = item(a), ord3 = afisate(a);
+  a.close(); a = await deschide(st);
+  a.key("Enter"); await pana(() => !!item(a));
+  ok("…și o grilă la care nu s-a răspuns se reia cu aceeași ordine a variantelor", item(a) === g3 && afisate(a) === ord3);
+
+  // toate modurile în noul ecran
+  const lexAinte = fs.readFileSync(path.join(SIS, "lexic.json"), "utf8");
+  const moduri = a.$$("#mtabs [data-mod]:not([disabled])").map(b => b.dataset.mod).filter(m => m !== "grile");
+  ok("modurile de Lexic au file active (datele reale din copie)", moduri.length >= 2, moduri.join(","));
+  let toate = true, detalii = [];
+  for (const m of moduri) {
+    a.click(a.$(`#mtabs [data-mod="${m}"]`)); await sleep(40);
+    const are = a.vizibil("#app") && (!!a.$("#main .prompt") || /Nimic de întrebat/.test(a.$("#main").textContent)) && a.$(`#mtabs [data-mod="${m}"]`).classList.contains("on");
+    if (!are) toate = false; detalii.push(m + ":" + (a.$("#main .prompt") ? "întrebare" : a.$("#main").textContent.slice(0, 30)));
+  }
+  ok("fiecare mod (Piese, Definiții, Cifre, Nume, Liste) se deschide în noul ecran, cu fila lui", toate, detalii.join(" | "));
+  // un răspuns la Piese: aceeași logică (treapta, încercarea în incercari.jsonl, lexic.json)
+  a.click(a.$('#mtabs [data-mod="piese"]')); await sleep(40);
+  const incAinte = linii(path.join(SIS, "incercari.jsonl")).length;
+  if (a.$("#main .opt")) { ok("alegerea la Lexic se face cu tastele A–D", a.$$("#main .opt kbd").map(k => k.textContent).join("").startsWith("AB")); a.key("a"); }
+  else { a.$("#in").value = "xyz"; a.click(a.$("#ok")); }
+  await pana(() => !!a.$("#next"));
+  await pana(() => linii(path.join(SIS, "incercari.jsonl")).length === incAinte + 1);
+  ok("răspunsul la Piese trece prin logica existentă: încercarea în incercari.jsonl, starea în lexic.json", linii(path.join(SIS, "incercari.jsonl")).length === incAinte + 1 &&
+    fs.readFileSync(path.join(SIS, "lexic.json"), "utf8") !== lexAinte && !!a.$("#fb .fb"));
+  ok("după verdict la Lexic: „Neclar” și „Nu-mi place” la îndemână", !!a.$("#neclar") && !!a.$("#numi"));
+  a.key("Enter"); await sleep(40);
+  const p2 = a.$("#main .prompt") && a.$("#main .prompt").textContent;
+  // runda de Lexic începută: după repornire, Enter pe Start o reia (e activitatea cea mai recentă)
+  const st2 = a.storage(); a.close(); a = await deschide(st2);
+  a.key("Enter"); await pana(() => a.vizibil("#app"));
+  ok("Enter pe Start reia și runda de Lexic începută, la aceeași întrebare", a.vizibil("#app") && !!p2 && a.$("#main .prompt").textContent === p2 && a.$('#mtabs [data-mod="piese"]').classList.contains("on"), p2);
+  // înapoi la Grile: runda de grile se reia exact
+  a.click(a.$('#mtabs [data-mod="grile"]')); await pana(() => !!item(a));
+  ok("fila Grile reia runda de grile exact (aceeași grilă, aceeași ordine)", a.vizibil("#grile") && item(a) === g3 && afisate(a) === ord3);
+
+  // sfârșitul rundei: rezumatul, cu legături spre fiecare greșeală, și un singur pas următor
+  for (let k = 0; k < 12 && !a.$("#gagain"); k++) {
+    if (a.$("#gok")) { bifeazaTaste(a, ["A", "B", "C", "D", "E"]); a.key("Enter"); await pana(() => !!a.$("#gnext")); }
+    a.key("Enter"); await sleep(50);
+  }
+  ok("sfârșitul rundei: rezumat cu legături spre fiecare greșeală și un singur pas următor propus", !!a.$("#gagain") && a.$$("#gmain [data-rev]").length >= 1 && a.$$("#gmain button.pri").length === 1, a.$("#gmain").textContent.slice(0, 200));
+  a.click(a.$("#gmain [data-rev]")); await sleep(10);
+  ok("legătura deschide greșeala peste rezumat", a.vizibil("#drawer") && /Grila greșită/.test(a.$("#drawer").textContent));
+  a.key("Escape"); await sleep(10);
+  ok("…iar Esc o închide, cu rezumatul neatins", a.$("#drawer").hidden && !!a.$("#gagain"));
+
+  // „Doar greșelile” și „Alege secțiunea”
+  a.click(a.$('.side [data-nav="start"]')); await sleep(20);
+  const ngr = sql("SELECT x.item FROM incercari x WHERE x.rowid = (SELECT y.rowid FROM incercari y WHERE y.item = x.item ORDER BY y.data DESC, y.rowid DESC LIMIT 1) AND x.verdict != 'corect'").length;
+  ok("„Doar greșelile” arată câte grile greșite sunt", a.$("#doarGresite").textContent.includes(`(${ngr})`) && ngr > 0, a.$("#doarGresite").textContent + " / " + ngr);
+  a.click(a.$("#doarGresite")); await pana(() => !!item(a));
+  await pana(() => { const r = sql("SELECT continut FROM runde WHERE tip = 'grile'")[0]; return !!r && JSON.parse(r.continut).sc.k === "gresite"; });
+  const gr = new Set(sql("SELECT x.item FROM incercari x WHERE x.rowid = (SELECT y.rowid FROM incercari y WHERE y.item = x.item ORDER BY y.data DESC, y.rowid DESC LIMIT 1) AND x.verdict != 'corect'").map(r => r.item));
+  const rG = JSON.parse(sql("SELECT continut FROM runde WHERE tip = 'grile'")[0].continut);
+  ok("…și pornește o rundă doar cu ele", rG.itemi.every(x => gr.has(x.item)) && rG.itemi.length === gr.size && rG.sc.k === "gresite", rG.itemi.map(x => x.item).join(","));
+  a.click(a.$('.side [data-nav="start"]')); await sleep(20);
+  a.click(a.$("#alegeSec")); await pana(() => a.vizibil("#acop"));
+  ok("„Alege secțiunea” deschide Progres în modul de alegere", /Alege secțiunea/.test(a.$("#amain").textContent) && a.$$("#amain [data-gsec]").length > 0);
+  a.click(a.$('#amain [data-gsec="proba2005:c1:s1"]')); await pana(() => !!item(a));
+  await pana(() => { const r = sql("SELECT continut FROM runde WHERE tip = 'grile'")[0]; return !!r && JSON.parse(r.continut).sc.k === "sectiune"; });
+  const rS = JSON.parse(sql("SELECT continut FROM runde WHERE tip = 'grile'")[0].continut);
+  const dinS = new Set(PROBA.itemi.filter(i => i.tip === "grila" && i.cerinte.some(c => c.startsWith("proba2005:c1:s1:"))).map(i => i.id));
+  ok("„Testează aici” pe o secțiune pune în rundă doar itemii ei", rS.sc.k === "sectiune" && rS.itemi.length > 0 && rS.itemi.every(x => dinS.has(x.item)), rS.itemi.map(x => x.item).join(","));
+  ok("nicio eroare în pagină", !a.errors.length, a.errors.join(" | "));
+  a.close();
+
+  // ------------------------------------------------------------------ fisiere.js: semnalările sub lacătul comun
+  const lacat = path.join(SIS, "lexic.json.lock");
+  fs.writeFileSync(lacat, JSON.stringify({pid: process.pid, host: os.hostname(), cine: "test", moment: new Date().toISOString()}));
+  const t0 = Date.now();
+  const p = fisiere.adaugaSemnalare(ROOT, "semnalari", {id: "test-lacat-1", la: "2026-12-10T10:12:00+02:00", text: "sub lacăt", context: {ecran: "teste"}});
+  await sleep(400);
+  const scrisSubLacat = linii(path.join(SIS, "semnalari.jsonl")).some(x => x.id === "test-lacat-1");
+  fs.unlinkSync(lacat); await p;
+  ok("semnalarea așteaptă lacătul comun (lexic.json.lock) și scrie după ce e lăsat", !scrisSubLacat && linii(path.join(SIS, "semnalari.jsonl")).some(x => x.id === "test-lacat-1") && Date.now() - t0 >= 400);
+  await fisiere.adaugaSemnalare(ROOT, "semnalari", {id: "test-lacat-1", la: "2026-12-10T10:12:00+02:00", text: "sub lacăt", context: {}});
+  ok("aceeași semnalare (același id) trimisă de două ori rămâne una", linii(path.join(SIS, "semnalari.jsonl")).filter(x => x.id === "test-lacat-1").length === 1);
+  const respins = await fisiere.adaugaSemnalare(ROOT, "altceva", {id: "abcdef", la: "2026-12-10T10:12:00+02:00", text: "x"}).then(() => false, () => true);
+  const faraFus = await fisiere.adaugaSemnalare(ROOT, "idei", {id: "abcdefg", la: "2026-12-10T10:12:00", text: "x"}).then(() => false, () => true);
+  ok("fisiere.js refuză alt fișier decât semnalari/idei și un moment fără fus orar", respins && faraFus && !fs.existsSync(lacat));
+  const pagRea = await fisiere.paginaSursa(ROOT, "proba2005", 999).then(() => false, e => /nu există/.test(e.message));
+  const sursaRea = await fisiere.paginaSursa(ROOT, "nu-exista", 3).then(() => false, () => true);
+  ok("pagina sursei: refuză o pagină sau o sursă care nu există", pagRea && sursaRea);
+  ok("formatele vechi neatinse: lexic.json rămâne JSON valid, cu aceleași chei de sus", (() => { const x = JSON.parse(fs.readFileSync(path.join(SIS, "lexic.json"), "utf8")), y = JSON.parse(lexic0); return Object.keys(y).every(k => k in x); })());
+
+  console.log(results.join("\n"));
+  const fail = results.filter(r => r.startsWith("FAIL")).length;
+  console.log(`\n${results.length - fail}/${results.length} OK`);
+  process.exit(fail ? 1 : 0);
+})().catch(e => { console.log(results.join("\n")); console.log("FAIL excepție: " + (e && e.stack || e)); process.exit(1); });
