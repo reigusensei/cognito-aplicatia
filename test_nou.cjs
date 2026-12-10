@@ -22,7 +22,7 @@ const ROOT = fs.realpathSync(ROOT0), SIS = path.join(ROOT, "Sistem"), DB = path.
 // registru.py: din folderul Cognito real (doar citit, rulat cu --dosar pe copie); în worktree, Sistem/ e alături de Cognito
 const REGPY = [path.join(REAL, "Sistem", "registru.py"), path.join(REAL_COGNITO, "Sistem", "registru.py")].find(f => fs.existsSync(f));
 const PROBA = JSON.parse(fs.readFileSync(path.join(__dirname, "proba_registru.json"), "utf8"));
-const html = fs.readFileSync(HTML, "utf8").replace('<script type="module">', "<script>");
+const html = require("./test_html.cjs")(HTML);
 
 const results = [];
 const ok = (name, cond, info) => results.push(`${cond ? "OK  " : "FAIL"} ${name}${info != null && info !== "" ? " — " + String(info).replace(/\s+/g, " ").slice(0, 300) : ""}`);
