@@ -370,4 +370,92 @@ async function marcheazaCitite(radacina, sectiune, data, profil) {
   return r;
 }
 
-module.exports = {citeste, actualizeazaLexic, citesteRegistru, salveazaIncercareGrila, salveazaRundaGrile, marcheazaCitite, LACAT_VECHI_MS, LACAT_ASTEPTARE_MS, SCHEMA_BAZA};
+// ----------------------------------------------------------------------- Tyto nou: semnalările și ideile (INTERFATA.md §7)
+// Sistem/semnalari.jsonl („Nu-mi place”) și Sistem/idei.jsonl („Idee”): aplicația doar adaugă linii la sfârșit, sub lacătul
+// comun cu tyto.py (lexic.json.lock). Starea (`rezolvata`, cu versiunea) o schimbă doar Octopus.
+const JURNALE = {semnalari: "semnalari.jsonl", idei: "idei.jsonl"};
+const CONTEXT = ["ecran", "mod", "item", "cerinta", "profil", "runda"];
+const LA_RE = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?([+-]\d\d:\d\d|Z)$/;
+
+async function adaugaSemnalare(radacina, fel, intrare) {
+  const nume = JURNALE[fel];
+  if (!nume) throw new Error("Fel necunoscut de semnalare: " + fel);
+  const text = String((intrare && intrare.text) || "").trim();
+  if (!text) throw new Error("Semnalarea n-are text.");
+  if (text.length > 4000) throw new Error("Semnalarea e prea lungă (peste 4000 de caractere).");
+  const la = String(intrare.la || "");
+  if (!LA_RE.test(la)) throw new Error("Semnalarea n-are momentul („la”), cu fusul orar.");
+  const id = String(intrare.id || "");
+  if (!/^[A-Za-z0-9:._-]{6,80}$/.test(id)) throw new Error("Semnalarea n-are un identificator.");
+  const ctx = intrare.context || {}, context = {};
+  for (const k of CONTEXT) context[k] = ctx[k] == null || ctx[k] === "" ? null : String(ctx[k]);
+  const rand = {id, la, text, context, stare: "deschisa"};
+  const c = cale(radacina, "lexic.json", SCRIERE), lacat = c + ".lock", f = path.join(path.dirname(c), nume);
+  const al = await iaLacat(lacat);
+  try {
+    // aceeași semnalare (același id) trimisă de două ori rămâne una
+    const vechi = await fs.readFile(f, "utf8").catch(e => { if (e.code === "ENOENT") return ""; throw e; });
+    if (vechi.split("\n").some(l => { try { return l.trim() && JSON.parse(l).id === id; } catch (e) { return false; } })) return {id, nou: false};
+    const prefix = vechi && !vechi.endsWith("\n") ? "\n" : "";
+    await fs.appendFile(f, prefix + JSON.stringify(rand) + "\n", {encoding: "utf8", flush: true});
+    return {id, nou: true};
+  } finally {
+    await lasaLacat(lacat, al);
+  }
+}
+
+// Semnalările și ideile, pentru bara laterală și ecranul Semnalări; o linie mai nouă cu același id (scrisă de Octopus) o înlocuiește.
+async function citesteSemnalari(radacina) {
+  const dir = path.dirname(cale(radacina, "lexic.json", CITIRE)), out = {};
+  for (const [fel, nume] of Object.entries(JURNALE)) {
+    const t = await fs.readFile(path.join(dir, nume), "utf8").catch(e => { if (e.code === "ENOENT") return ""; throw e; });
+    const m = new Map();
+    t.split("\n").forEach(l => { if (!l.trim()) return; try { const x = JSON.parse(l); if (x && x.id) m.set(x.id, Object.assign(m.get(x.id) || {}, x)); } catch (e) {} });
+    out[fel] = [...m.values()];
+  }
+  return out;
+}
+
+// ----------------------------------------------------------------------- Tyto nou: pagina reală din Biblioteca/
+// Imaginea unei pagini din PDF-ul sursei (surse.fisier, relativ la Biblioteca/, alături de folderul Cognito), făcută cu
+// PDFKit din macOS (osascript, fără pachete în plus) și ținută într-un folder temporar. Doar citire: nu scrie în Cognito.
+const PAGINA_JXA = `ObjC.import("PDFKit"); ObjC.import("AppKit");
+function run(argv) {
+  const doc = $.PDFDocument.alloc.initWithURL($.NSURL.fileURLWithPath(argv[0]));
+  if (!doc || doc.isNil()) throw new Error("PDF-ul nu se poate deschide");
+  const n = Number(doc.pageCount), k = Number(argv[1]);
+  if (!(k >= 1 && k <= n)) throw new Error("pagina " + k + " nu există (PDF-ul are " + n + ")");
+  const p = doc.pageAtIndex(k - 1), b = p.boundsForBox($.kPDFDisplayBoxMediaBox), W = Number(argv[3]);
+  const img = p.thumbnailOfSizeForBox($.NSMakeSize(W, Math.round(W * b.size.height / b.size.width)), $.kPDFDisplayBoxMediaBox);
+  const rep = $.NSBitmapImageRep.imageRepWithData(img.TIFFRepresentation);
+  rep.representationUsingTypeProperties($.NSBitmapImageFileTypeJPEG, $({})).writeToFileAtomically(argv[2], true);
+  return String(n);
+}`;
+const PAGINI_CACHE = path.join(os.tmpdir(), "tyto-nou-pagini");
+
+async function paginaSursa(radacina, sursa, paginaPdf, latime) {
+  const k = Number(paginaPdf), W = Math.max(400, Math.min(2400, Number(latime) || 1400));
+  if (!Number.isInteger(k) || k < 1) throw new Error("Pagina PDF lipsește.");
+  const s = await cuBaza(radacina, db => simplu(db.prepare("SELECT id, fisier FROM surse WHERE id = ?").get(String(sursa))));
+  if (s === null) throw new Error("Sistem/cognito.db nu există.");
+  if (!s || !s.fisier) throw new Error("Sursa " + sursa + " nu are fișier în Biblioteca/.");
+  const r = cale(radacina, "lexic.json", CITIRE), bib = path.resolve(path.dirname(r), "..", "..", "Biblioteca");
+  const f = path.resolve(bib, s.fisier);
+  if (!f.startsWith(bib + path.sep) || !/\.pdf$/i.test(f)) throw new Error("Fișierul sursei nu e un PDF din Biblioteca/: " + s.fisier);
+  const st = await fs.stat(f).catch(() => null);
+  if (!st) throw new Error("Nu găsesc în Biblioteca/ fișierul " + s.fisier);
+  if (process.platform !== "darwin") throw new Error("Pagina se poate afișa doar pe Mac (PDFKit).");
+  const cheie = require("crypto").createHash("sha1").update([f, st.size, st.mtimeMs, k, W].join("|")).digest("hex").slice(0, 20);
+  const out = path.join(PAGINI_CACHE, cheie + ".jpg");
+  if (!(await fs.stat(out).catch(() => null))) {
+    await fs.mkdir(PAGINI_CACHE, {recursive: true});
+    const tmp = out + "." + process.pid + ".tmp.jpg";
+    await new Promise((ok, nu) => require("child_process").execFile("osascript", ["-l", "JavaScript", "-e", PAGINA_JXA, f, String(k), tmp, String(W)],
+      {timeout: 20000}, (e, _o, err) => e ? nu(new Error("Pagina " + k + " nu s-a putut desena: " + String(err || e.message).trim().split("\n").pop())) : ok()));
+    await fs.rename(tmp, out);
+  }
+  return {sursa: s.id, pagina: k, img: "data:image/jpeg;base64," + (await fs.readFile(out)).toString("base64")};
+}
+
+module.exports = {citeste, actualizeazaLexic, citesteRegistru, salveazaIncercareGrila, salveazaRundaGrile, marcheazaCitite,
+  adaugaSemnalare, citesteSemnalari, paginaSursa, LACAT_VECHI_MS, LACAT_ASTEPTARE_MS, SCHEMA_BAZA};

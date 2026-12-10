@@ -4,7 +4,11 @@ const {app, BrowserWindow, ipcMain, session, dialog} = require("electron");
 const path = require("path");
 const fisiere = require("./fisiere");
 
-app.setName("Tyto");
+// numele vine din package.json: „Tyto” (aplicația de acum) sau „Tyto nou” (interfața nouă, INTERFATA.md), construită separat,
+// cu alt identificator și deci cu alt localStorage; amândouă scriu aceleași date prin fisiere.js
+const NUME = require("./package.json").productName || "Tyto";
+const NOU = NUME === "Tyto nou";
+app.setName(NUME);
 if (!app.requestSingleInstanceLock()) app.quit();
 
 let win = null;
@@ -18,14 +22,18 @@ ipcMain.handle("fisiere:actualizeazaLexic", (_ev, radacina, schimbari) => raspun
 ipcMain.handle("fisiere:citesteRegistru", (_ev, radacina) => raspuns(() => fisiere.citesteRegistru(radacina)));
 ipcMain.handle("fisiere:salveazaIncercareGrila", (_ev, radacina, incercare, runda) => raspuns(() => fisiere.salveazaIncercareGrila(radacina, incercare, runda)));
 ipcMain.handle("fisiere:salveazaRundaGrile", (_ev, radacina, runda) => raspuns(() => fisiere.salveazaRundaGrile(radacina, runda)));
+ipcMain.handle("fisiere:adaugaSemnalare", (_ev, radacina, fel, intrare) => raspuns(() => fisiere.adaugaSemnalare(radacina, fel, intrare)));
+ipcMain.handle("fisiere:citesteSemnalari", (_ev, radacina) => raspuns(() => fisiere.citesteSemnalari(radacina)));
+ipcMain.handle("fisiere:paginaSursa", (_ev, radacina, sursa, pagina, latime) => raspuns(() => fisiere.paginaSursa(radacina, sursa, pagina, latime)));
 ipcMain.handle("fisiere:marcheazaCitite", (_ev, radacina, sectiune, data, profil) => raspuns(() => fisiere.marcheazaCitite(radacina, sectiune, data, profil)));
 
 function fereastra() {
   pornitaLa ??= Date.now();
   const w = win = new BrowserWindow({
     width: 1200, height: 820, minWidth: 640, minHeight: 560,
-    titleBarStyle: "hiddenInset", backgroundColor: "#0c0a11", title: "Tyto", show: false,
-    webPreferences: {preload: path.join(__dirname, "preload.js"), contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false},
+    titleBarStyle: "hiddenInset", backgroundColor: NOU ? "#ECE7DB" : "#0c0a11", title: NUME, show: false,
+    webPreferences: {preload: path.join(__dirname, "preload.js"), contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false,
+      ...(NOU ? {additionalArguments: ["--tyto-nou"]} : {})},
   });
   w.once("ready-to-show", () => w.show());
   // nimic nu pleacă din aplicație: fără ferestre noi, fără navigare în afara paginii
@@ -54,7 +62,7 @@ function fereastra() {
       if (!asteapta || w.isDestroyed()) return;
       const {response} = await dialog.showMessageBox(w, {
         type: "warning", buttons: ["Așteaptă", "Închide oricum"], defaultId: 0, cancelId: 0,
-        message: "Tyto nu răspunde.", detail: "Răspunsurile date de la ultima salvare s-ar putea să nu fie în lexic.json.",
+        message: NUME + " nu răspunde.", detail: "Răspunsurile date de la ultima salvare s-ar putea să nu fie în lexic.json.",
       });
       if (response === 1) inchide(); else asteapta = false;
     }, FARA_RASPUNS_MS);

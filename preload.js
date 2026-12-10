@@ -7,7 +7,16 @@ async function apel(canal, ...args) {
   return r ? r.rezultat : undefined;
 }
 
+// „Tyto nou” (main.js trimite --tyto-nou) mai primește semnalările, ideile și pagina reală din Biblioteca/
+const NOU = process.argv.includes("--tyto-nou");
+const extra = NOU ? {
+  adaugaSemnalare: (radacina, fel, intrare) => apel("fisiere:adaugaSemnalare", radacina, fel, intrare),
+  citesteSemnalari: radacina => apel("fisiere:citesteSemnalari", radacina),
+  paginaSursa: (radacina, sursa, pagina, latime) => apel("fisiere:paginaSursa", radacina, sursa, pagina, latime),
+} : {};
+
 contextBridge.exposeInMainWorld("tytoFisiere", {
+  ...extra,
   citeste: (radacina, nume) => apel("fisiere:citeste", radacina, nume),
   actualizeazaLexic: (radacina, schimbari) => apel("fisiere:actualizeazaLexic", radacina, schimbari),
   // registrul nou (Sistem/cognito.db): citirea, încercările la grile, „Am citit”
