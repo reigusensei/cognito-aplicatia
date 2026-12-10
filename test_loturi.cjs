@@ -5,6 +5,7 @@ const fs = require("node:fs/promises");
 const os = require("node:os");
 const path = require("node:path");
 const {JSDOM, VirtualConsole} = require("jsdom");
+const citesteInterfata = require("./test_html.cjs");
 const fisiere = require("./fisiere.js");
 
 const genetic = nr => "Genetică medicală#" + nr;
@@ -71,7 +72,7 @@ const selector = (actiune, lot) => `[data-${actiune}="${lot}"]`;
   await scrie("registru_apis.json", {loturi, elemente});
   await scrie("date.json", {banci: []});
   await scrie("lexic.json", lexicVechi);
-  const html = (await fs.readFile(path.join(__dirname, "index.html"), "utf8")).replace('<script type="module">', "<script>");
+  const html = citesteInterfata(path.join(__dirname, "index.html"));
 
   let ui = await deschide(root, html, {"tyto2.lotpos:Farmacologie#1": "p:anti-"});
   assert.deepEqual(ui.active(), [farmacie, genetic(1)]);

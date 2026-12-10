@@ -14,7 +14,7 @@ npm install --no-fund --no-audit --loglevel=error
 
 # sursele aplicației, fără teste și unelte
 rm -rf "$B/src" && mkdir -p "$B/src"
-cp "$SRC"/{package.json,main.js,preload.js,fisiere.js,index.html} "$B/src/"
+cp "$SRC"/{package.json,main.js,preload.js,fisiere.js,runde.js,index.html} "$B/src/"
 cp -R "$SRC/fonturi" "$B/src/fonturi"
 
 [ -f "$SRC/icon/Tyto.icns" ] || "$B/node_modules/.bin/electron" "$SRC/unelte/icon.cjs"

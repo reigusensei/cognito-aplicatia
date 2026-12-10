@@ -2,6 +2,7 @@
 // node test_tyto.cjs index.html <folderul Cognito copiat>
 const fs = require("fs");
 const {JSDOM, VirtualConsole} = require("jsdom");
+const citesteInterfata = require("./test_html.cjs");
 // modulul de fișiere al aplicației, cu folderul Cognito mutat pe copia datelor
 const fisiere = require(require("path").join(__dirname, "fisiere.js"));
 const [, , HTML, ROOT] = process.argv;
@@ -11,7 +12,7 @@ const errors = [];
 const vc = new VirtualConsole();
 vc.on("jsdomError", e => errors.push("jsdomError: " + (e && e.message)));
 vc.on("error", e => errors.push("console.error: " + e));
-const html = fs.readFileSync(HTML, "utf8").replace('<script type="module">', "<script>");
+const html = citesteInterfata(HTML);
 const dom = new JSDOM(html, {
   url: "https://tyto.test/", runScripts: "dangerously", pretendToBeVisual: true, virtualConsole: vc,
   beforeParse(w) {
