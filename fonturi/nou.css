@@ -1,0 +1,86 @@
+/* Fonturile pentru Tyto nou: Manrope (interfața) și Cormorant Garamond (titluri), incluse local (licența SIL OFL 1.1, în OFL-*.txt). Fișierele vin din pachetele @fontsource (manrope 5.3.2, cormorant-garamond 5.3.1). */
+@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url(manrope-latin-ext-400-normal.woff2) format('woff2');
+}@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url(manrope-latin-400-normal.woff2) format('woff2');
+}@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 500;
+  src: url(manrope-latin-ext-500-normal.woff2) format('woff2');
+}@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 500;
+  src: url(manrope-latin-500-normal.woff2) format('woff2');
+}@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 600;
+  src: url(manrope-latin-ext-600-normal.woff2) format('woff2');
+}@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 600;
+  src: url(manrope-latin-600-normal.woff2) format('woff2');
+}@font-face {
+  font-family: 'Cormorant Garamond';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 500;
+  src: url(cormorant-garamond-latin-ext-500-normal.woff2) format('woff2');
+}@font-face {
+  font-family: 'Cormorant Garamond';
+  font-style: italic;
+  font-display: swap;
+  font-weight: 500;
+  src: url(cormorant-garamond-latin-ext-500-italic.woff2) format('woff2');
+}@font-face {
+  font-family: 'Cormorant Garamond';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 500;
+  src: url(cormorant-garamond-latin-500-normal.woff2) format('woff2');
+}@font-face {
+  font-family: 'Cormorant Garamond';
+  font-style: italic;
+  font-display: swap;
+  font-weight: 500;
+  src: url(cormorant-garamond-latin-500-italic.woff2) format('woff2');
+}@font-face {
+  font-family: 'Cormorant Garamond';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 600;
+  src: url(cormorant-garamond-latin-ext-600-normal.woff2) format('woff2');
+}@font-face {
+  font-family: 'Cormorant Garamond';
+  font-style: italic;
+  font-display: swap;
+  font-weight: 600;
+  src: url(cormorant-garamond-latin-ext-600-italic.woff2) format('woff2');
+}@font-face {
+  font-family: 'Cormorant Garamond';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 600;
+  src: url(cormorant-garamond-latin-600-normal.woff2) format('woff2');
+}@font-face {
+  font-family: 'Cormorant Garamond';
+  font-style: italic;
+  font-display: swap;
+  font-weight: 600;
+  src: url(cormorant-garamond-latin-600-italic.woff2) format('woff2');
+}
