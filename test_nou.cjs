@@ -156,7 +156,8 @@ function corecteAfisate(a) { const bune = CORECTE[item(a)], ord = afisate(a); re
   a.key("N", {metaKey: true, shiftKey: true}); await sleep(20);
   ok("⌘⇧N deschide „Nu-mi place”, cu contextul completat singur", a.vizibil("#cap") && a.$("#capT").textContent === "Nu-mi place" && a.$("#capCtx").textContent.includes(g1), a.$("#capCtx").textContent);
   a.$("#capTx").value = "Varianta A e ambiguă.";
-  a.key("Enter"); await pana(() => linii(path.join(SIS, "semnalari.jsonl")).length === 1);
+  a.key("Enter");
+  await pana(() => a.$("#cap").hidden && linii(path.join(SIS, "semnalari.jsonl")).length === 1);
   const s1 = linii(path.join(SIS, "semnalari.jsonl"))[0] || {}, runda1 = JSON.parse(rid0);
   const fam1 = PROBA.itemi.find(i => i.id === g1).cerinte[0];
   ok("semnalarea apare în Sistem/semnalari.jsonl cu contextul corect (ecran, mod, item, cerință, profil, rundă)",
@@ -295,12 +296,13 @@ function corecteAfisate(a) { const bune = CORECTE[item(a)], ord = afisate(a); re
   ok("răspunsul la Piese trece prin logica existentă: încercarea în incercari.jsonl, starea în lexic.json", linii(path.join(SIS, "incercari.jsonl")).length === incAinte + 1 &&
     fs.readFileSync(path.join(SIS, "lexic.json"), "utf8") !== lexAinte && !!a.$("#fb .fb"));
   ok("după verdict la Lexic: „Neclar” și „Nu-mi place” la îndemână", !!a.$("#neclar") && !!a.$("#numi"));
-  a.key("Enter"); await sleep(40);
+  a.key("Enter");
+  const salvata = await a.inchide();
   const p2 = a.$("#main .prompt") && a.$("#main .prompt").textContent;
   // runda de Lexic începută: după repornire, Enter pe Start o reia (e activitatea cea mai recentă)
   const st2 = a.storage(); a.close(); a = await deschide(st2);
   a.key("Enter"); await pana(() => a.vizibil("#app"));
-  ok("Enter pe Start reia și runda de Lexic începută, la aceeași întrebare", a.vizibil("#app") && !!p2 && a.$("#main .prompt").textContent === p2 && a.$('#mtabs [data-mod="piese"]').classList.contains("on"), p2);
+  ok("Enter pe Start reia și runda de Lexic începută, la aceeași întrebare", salvata && a.vizibil("#app") && !!p2 && a.$("#main .prompt").textContent === p2 && a.$('#mtabs [data-mod="piese"]').classList.contains("on"), p2);
   // înapoi la Grile: runda de grile se reia exact
   a.click(a.$('#mtabs [data-mod="grile"]')); await pana(() => !!item(a));
   ok("fila Grile reia runda de grile exact (aceeași grilă, aceeași ordine)", a.vizibil("#grile") && item(a) === g3 && afisate(a) === ord3);
