@@ -92,7 +92,23 @@ function imbinaLexicul(cur, m) {
     item.greseli_t3 = (item.greseli_t3 || 0) + delta;
   }
   for (const [k, v] of Object.entries(m.loturi_inchise || {})) {
+    const stari = cur.tyto_app?.stari_loturi;
+    if (m.inchidere_automata && stari?.[k] === "pauza") continue;
     if (v) cur.loturi_inchise[k] = v; else delete cur.loturi_inchise[k];
+    if (stari) delete stari[k];
+  }
+  if (m.stare_lot) {
+    // Prima alegere preia loturile active din modul vechi. Verifică locul liber după recitirea sub lacăt.
+    const {id, stare, initiale} = m.stare_lot;
+    const stari = cur.tyto_app?.stari_loturi || initiale;
+    const active = Object.keys(stari).filter(k => stari[k] === "activ" && !cur.loturi_inchise[k]);
+    if (!cur.loturi_inchise[id] && (stare === "pauza" || active.includes(id) || active.length < 2)) {
+      (cur.tyto_app ||= {}).stari_loturi = {...stari, [id]: stare};
+    }
+  }
+  if (m.locuri_loturi) {
+    const app = cur.tyto_app ||= {};
+    app.locuri_loturi = {...app.locuri_loturi, ...m.locuri_loturi};
   }
   for (const rand of m.istoric || []) {
     if (!cur.istoric.some(h => h.cheie === rand.cheie)) cur.istoric.push(rand);
