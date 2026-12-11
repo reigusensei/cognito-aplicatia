@@ -218,7 +218,7 @@ async function actualizeazaLexic(radacina, m) {
 // Aplicația citește registrul și scrie doar încercările la grile (cu starea itemului) și citirile cerințelor (și anularea lor).
 // Regulile de profil și de acoperire stau în vederile bazei (profil_cerinte, profil_itemi, cerinte_ranguri).
 const BAZA = new Set(["cognito.db"]);
-const SCHEMA_BAZA = 4;
+const SCHEMA_BAZA = 5;   // 5: explicatii (sarcina 39)
 const BAZA_ASTEPTARE_MS = 3000;   // o scriere a lui registru.py e scurtă; procesul principal nu trebuie să stea mult
 
 async function cuBaza(radacina, fn) {
@@ -255,7 +255,11 @@ async function citesteRegistru(radacina) {
       if (!varz.has(r.item)) varz.set(r.item, []);
       varz.get(r.item).push({litera: r.litera, text: r.text, corecta: !!r.corecta, justificare: r.justificare, pagina: r.pagina});
     }
-    itemi.forEach(it => { it.cerinte = cer.get(it.id) || []; it.variante = varz.get(it.id) || []; });
+    // explicația pentru student (tabelul explicatii, doar citit): doar cea scrisă pe revizia curentă a grilei;
+    // una scrisă înainte de o corectare a grilei așteaptă să fie recitită (registru.py verifica) și nu se arată
+    const expl = new Map(toate(db, "SELECT e.item, e.de_ce, e.capcana FROM explicatii e JOIN itemi i ON i.id = e.item AND e.revizie_item = i.revizie")
+      .map(r => [r.item, {de_ce: r.de_ce, capcana: r.capcana}]));
+    itemi.forEach(it => { it.cerinte = cer.get(it.id) || []; it.variante = varz.get(it.id) || []; it.explicatie = expl.get(it.id) || null; });
     const profiluri = toate(db, "SELECT id, nume, punctaj FROM profiluri ORDER BY nume");
     profiluri.forEach(p => {
       try { p.punctaj = JSON.parse(p.punctaj); } catch (e) { p.punctaj = {}; }

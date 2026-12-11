@@ -38,6 +38,12 @@ py("init");
 const PROBA = JSON.parse(fs.readFileSync(path.join(__dirname, "proba_registru.json"), "utf8")), PF = path.join(os.tmpdir(), `tyto-nou-proba-${process.pid}.json`);
 fs.writeFileSync(PF, JSON.stringify(PROBA)); py("importa", PF); fs.rmSync(PF);
 py("item", "verifica", "proba2005:c1:s2:r01:g1", "--de", "GPT");
+// explicațiile pentru student (sarcina 39), la fiecare grilă de probă
+const PE = path.join(os.tmpdir(), `tyto-nou-explicatii-${process.pid}.json`);
+fs.writeFileSync(PE, JSON.stringify(PROBA.itemi.filter(i => i.tip === "grila").map(i => ({id: i.id,
+  de_ce: `Variantele adevărate spun exact ce scrie la p. ${i.variante[0].pagina}: fiecare se sprijină pe o propoziție din sursă, pe care o vezi cu „Vezi pagina”.`,
+  capcana: "Variantele false folosesc aceleași cuvinte ca sursa, dar schimbă un singur detaliu (brațul, numărul sau etapa); citește-le până la capăt."}))));
+py("explicatii", "importa", PE); fs.rmSync(PE);
 // fără runda de Lexic din copie: Enter pe Start pornește grilele
 const lx = JSON.parse(fs.readFileSync(LEXP, "utf8")); if (lx.tyto_app) { delete lx.tyto_app.runda; fs.writeFileSync(LEXP, JSON.stringify(lx, null, 1)); }
 // Biblioteca/ de probă, alături de copie (PDF-ul fiecărei surse din proba_registru.json)
@@ -96,6 +102,12 @@ app.whenReady().then(async () => {
   await captura("2-grila");
   await js(`document.querySelector("#gok").click()`);
   await asteapta(() => js(`!!document.querySelector("#gnext")`), 3000);
+  const ex = await js(`(() => { const e = document.querySelector("#gexp"); if (!e) return null; const r = e.getBoundingClientRect(), p = e.querySelector("p");
+    return {h: Math.round(r.height), dupa: e.previousElementSibling.classList.contains("gopts"), font: getComputedStyle(p).fontFamily, et: [...e.querySelectorAll(".gexl")].map(x => x.textContent).join("|")}; })()`);
+  ok("verdictul arată „De ce” și „Capcana” după variante, în Atkinson Hyperlegible", !!ex && ex.h > 40 && ex.dupa && /Atkinson Hyperlegible/.test(ex.font) && ex.et === "De ce|Capcana", JSON.stringify(ex));
+  await js(`document.querySelector("#gexp").scrollIntoView({block: "end"})`); await sleep(150);
+  await captura("3-verdict-explicatie");
+  await js(`window.scrollTo(0, 0)`);
   await js(`document.querySelector("#gpag").click()`);
   const img = await asteapta(() => js(`(() => { const i = document.querySelector("#sursa img"); return i && i.complete && i.naturalWidth > 100 ? i.naturalWidth + "×" + i.naturalHeight : null; })()`), 20000);
   ok("„Vezi pagina” arată imaginea paginii din PDF (PDFKit, prin procesul principal)", !!img, img || await js(`(document.querySelector("#sfig") || {}).textContent`));

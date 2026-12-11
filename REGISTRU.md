@@ -16,6 +16,7 @@ Lucrurile noi se creează direct în baza de date; nimic din ce există nu se mu
 | `profiluri` | bibliografiile de examen | id, numele (de ex. „Genetică, examen LP”), lista de surse cu intervalele de pagini sau secțiunile, regulile de punctaj la simulare |
 | `incercari` | (mutate din `incercari.jsonl` când aplicația trece pe baza de date) | id stabil, itemul, modul, rangul, treapta, răspunsul, verdictul, indiciul, data, timpul, traseul |
 | `stari` | starea fiecărui item pentru Andrei | itemul, „verificat o dată” (data), „confirmat la revenire” (data), ultima încercare, numărul de greșeli |
+| `explicatii` | (migrarea 5, sarcina 39) explicația pentru student a fiecărei grile; sursa rămâne `Lucru/explicatii/*.json` | grila, „de ce”, „capcana”, revizia grilei pe care a fost scrisă; nu schimbă grila |
 
 Plus un index de text (FTS5) peste textul OCR al secțiunilor, pentru căutare și pentru comparația la import.
 

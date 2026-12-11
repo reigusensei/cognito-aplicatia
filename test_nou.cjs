@@ -129,6 +129,12 @@ function corecteAfisate(a) { const bune = CORECTE[item(a)], ord = afisate(a); re
   fs.writeFileSync(fp, JSON.stringify(PROBA)); py("importa", fp); fs.rmSync(fp);
   ["proba2005:c1:s1:r01:g1", "proba2005:c1:s1:r02:g1", "proba2005:c1:s1:r03:g1", "proba2005:c1:s2:r01:g1", "proba2005:c2:r01:g1", "proba2005:c2:r02:g1", "ref2010:c1:r01:g1"]
     .forEach(i => py("item", "verifica", i, "--de", "GPT"));
+  // explicațiile pentru student (sarcina 39): toate grilele, în afară de două, ca blocul să apară și să lipsească
+  const FARA_EXPL = new Set(["proba2005:c1:s1:r03:g1", "proba2005:c1:s1:r01:g2"]);
+  const EXPL = Object.fromEntries(PROBA.itemi.filter(i => i.tip === "grila" && !FARA_EXPL.has(i.id))
+    .map(i => [i.id, {de_ce: `De ce, la ${i.id}: așa scrie în sursă, la pagina variantelor.`, capcana: `Capcana la ${i.id}: varianta care seamănă cu definiția.`}]));
+  const fe = path.join(path.dirname(ROOT), path.basename(ROOT) + "-explicatii.json");
+  fs.writeFileSync(fe, JSON.stringify(Object.entries(EXPL).map(([id, x]) => ({id, ...x})))); py("explicatii", "importa", fe); fs.rmSync(fe);
   const BIB = path.join(path.dirname(ROOT), "Biblioteca");
   if (fs.existsSync(BIB) && fs.realpathSync(BIB) === fs.realpathSync(path.join(REAL_COGNITO, "..", "Biblioteca"))) { console.log("FAIL copia e lângă Biblioteca reală; pune copia în /tmp"); process.exit(1); }
   for (const s of PROBA.surse) { const f = path.join(BIB, s.fisier); fs.mkdirSync(path.dirname(f), {recursive: true}); fs.writeFileSync(f, pdfProba(40)); }
@@ -501,6 +507,57 @@ function corecteAfisate(a) { const bune = CORECTE[item(a)], ord = afisate(a); re
   ok("reluare, Dicționar: „Continuă” deschide aceeași fișă", a.vizibil("#dict") && !!a.$(`#det article.ent[data-id="${fisa}"]`), (a.$("#det article.ent") || {dataset: {}}).dataset.id + " / " + fisa);
   ok("nicio eroare în pagină (reluarea)", !a.errors.length, a.errors.join(" | "));
   a.close();
+
+  // ------------------------------------------------------------------ explicațiile pentru student, pe ecranul de verdict (sarcina 39)
+  const explBaza = () => JSON.stringify(sql("SELECT * FROM explicatii ORDER BY item"));
+  const eb0 = explBaza(), itemi0 = JSON.stringify(sql("SELECT * FROM itemi ORDER BY id"));
+  const rg = await fisiere.citesteRegistru(ROOT);
+  const rgEx = Object.fromEntries(rg.itemi.filter(i => i.tip === "grila").map(i => [i.id, i.explicatie]));
+  ok("fisiere.js: grila vine cu explicația ei (de_ce, capcana); fără explicație, null",
+    Object.keys(rgEx).length >= 8 && Object.entries(rgEx).every(([id, x]) => EXPL[id] ? JSON.stringify(x) === JSON.stringify(EXPL[id]) : x === null), JSON.stringify(rgEx).slice(0, 200));
+  ok("fisiere.js doar citește explicațiile (baza neschimbată)", explBaza() === eb0 && JSON.stringify(sql("SELECT * FROM itemi ORDER BY id")) === itemi0);
+  sql("DELETE FROM runde");   // o rundă nouă, cu toate grilele
+  a = await deschide();
+  // Start reia runda de Lexic lăsată de testul reluării; „Toată bibliografia” pornește grilele
+  a.click(a.$$("#start .variante button").find(b => /Toată bibliografia/.test(b.textContent))); await pana(() => !!item(a));
+  ok("o rundă nouă de grile pornește pentru explicații (Start → Toată bibliografia)", !!item(a), a.$("#crumb").textContent);
+  const vazute = {corect: 0, gresit: 0, lipsa: 0}, rele = [];
+  for (let k = 0; k < 12 && item(a); k++) {
+    const id = item(a), bune = corecteAfisate(a), gresit = k % 2 === 1;
+    bifeazaTaste(a, gresit ? ["ABCDE".split("").find(l => !bune.includes(l))] : bune);
+    a.click(a.$("#gok")); await pana(() => !!a.$("#gnext"));
+    if (!a.$("#gnext")) { rele.push(`${id} (grila ${k + 1}): fără ecranul de verdict`); break; }
+    const ex = a.$("#gexp"), opts = a.$("#gmain .gopts");
+    if (EXPL[id]) {
+      const p = ex ? ex.querySelectorAll("p") : [];
+      const bun = !!ex && opts.nextElementSibling === ex && ex.nextElementSibling === a.$("#gact") && p.length === 2 &&
+        p[0].textContent === "De ce" + EXPL[id].de_ce && p[1].textContent === "Capcana" + EXPL[id].capcana &&
+        ex.querySelectorAll(".gexl").length === 2 && /✓ Corect|✗ Greșit/.test(a.$("#gverdict").textContent) && (/✗ Greșit/.test(a.$("#gverdict").textContent) === gresit);
+      if (bun) vazute[gresit ? "gresit" : "corect"]++; else rele.push(id + ": " + (ex ? ex.textContent : "lipsește"));
+    } else if (!ex && opts.nextElementSibling === a.$("#gact") && !a.$("#gmain .gexp")) vazute.lipsa++;
+    else rele.push(id + ": bloc fără explicație");
+    const ultima = /Vezi runda/.test(a.$("#gnext").textContent);
+    a.click(a.$("#gnext")); await sleep(40);
+    if (ultima) break;
+    if (a.$("#gexp") && !a.$("#gnext")) rele.push(id + ": blocul rămâne pe grila următoare");
+  }
+  ok("verdict: „De ce” și „Capcana” apar după variante, înaintea butoanelor, la răspuns corect și la răspuns greșit",
+    vazute.corect >= 1 && vazute.gresit >= 1 && !rele.length, JSON.stringify(vazute) + " " + rele.join(" | "));
+  ok("grila fără explicație nu lasă loc gol (după variante vin direct butoanele)", vazute.lipsa >= 1 && !rele.length, JSON.stringify(vazute));
+  ok("explicația folosește tipografia textului de citit (Atkinson Hyperlegible), eticheta pe cea a interfeței",
+    /var\(--txt\)/.test(regula(".gexp p")) && !/italic/.test(regula(".gexp p")) && /var\(--ui\)/.test(regula(".gexl")), regula(".gexp p"));
+  ok("nicio eroare în pagină (explicațiile)", !a.errors.length, a.errors.join(" | "));
+  a.close();
+  // o grilă corectată după explicație: explicația nu se mai arată până nu e recitită (registru.py verifica avertizează)
+  const ic = "proba2005:c2:r02:g1", vc = PROBA.itemi.find(i => i.id === ic).variante.map(v => ({...v}));
+  const nrc = vc.filter(v => v.corecta).length, kc = vc.findIndex(v => nrc < 4 ? !v.corecta : v.corecta);
+  vc[kc].corecta = !vc[kc].corecta;
+  const fc = path.join(path.dirname(ROOT), path.basename(ROOT) + "-corectare.json");
+  fs.writeFileSync(fc, JSON.stringify({id: ic, variante: vc, motiv: "test: cheia schimbată"})); py("item", "corecteaza", fc); fs.rmSync(fc);
+  const rg2 = await fisiere.citesteRegistru(ROOT), ver = py("verifica");
+  ok("grila corectată după explicație: aplicația n-o mai arată, registru.py verifica cere recitirea",
+    rg2.itemi.find(i => i.id === ic).explicatie === null && rg2.itemi.find(i => i.id === "proba2005:c2:r01:g1").explicatie !== null &&
+    new RegExp(`ATENȚIE: explicația grilei ${ic} .*recitește explicația`).test(ver), ver.split("\n")[0]);
 
   // ------------------------------------------------------------------ fisiere.js: semnalările sub lacătul comun
   const lacat = path.join(SIS, "lexic.json.lock");

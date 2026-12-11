@@ -350,6 +350,75 @@ def main():
         cod, out = cg.r("verifica")
         ok("refăcută, baza trece din nou verificările", cod == 0, out)
 
+        # ------------------------------------------------------------------ explicațiile pentru student (sarcina 39)
+        G1, G2 = "proba2005:c1:s1:r01:g1", "proba2005:c2:r01:g2"   # verificate, alături de I3
+        cod, out = cg.r("explicatii", "lipsa")
+        ok("explicatii lipsa: grilele verificate fără explicație (nu și cele nesigure)",
+           cod == 0 and {G1, G2, I3} <= set(out.splitlines()) and "proba2005:c1:s1:r02:g1" not in out and "3 grile verificate fără explicație" in out, out)
+        def grila_asa_cum_e():
+            c = cg.con()
+            try:
+                r = {i: (dict(c.execute("SELECT * FROM itemi WHERE id = ?", (i,)).fetchone()), reg.amprenta_grilei(reg.versiune_grila(c, i)),
+                         [tuple(x) for x in c.execute("SELECT * FROM stari WHERE item = ?", (i,))], c.execute("SELECT COUNT(*) FROM item_revizii WHERE item = ?", (i,)).fetchone()[0])
+                     for i in (G1, G2, I3)}
+            finally:
+                c.close()
+            return r
+        spec_e = importlib.util.spec_from_file_location("registru_expl", SURSA)
+        reg = importlib.util.module_from_spec(spec_e); spec_e.loader.exec_module(reg)
+        g0, m0 = grila_asa_cum_e(), cg.q("SELECT COUNT(*) FROM modificari")[0][0]
+        EX = [{"id": G1, "de_ce": "Centromerul leagă cromatidele surori.", "capcana": "Nu e telomerul."},
+              {"id": I3, "de_ce": "Cariotipul se citește în metafază.", "capcana": "Nu în interfază."}]
+        u0 = cg.copii()[-1].name
+        cod, out = cg.r("explicatii", "importa", cg.fisier("ex1.json", EX))
+        ok("explicatii importa: raportează noi, schimbate, neschimbate", cod == 0 and "1 fișier: 2 noi, 0 schimbate, 0 neschimbate" in out, out)
+        ok("importul face copia bazei înainte și ține revizia grilei de acum",
+           cg.copii()[-1].name != u0 and dict((r[0], r[1]) for r in cg.q("SELECT item, revizie_item FROM explicatii")) == {G1: g0[G1][0]["revizie"], I3: g0[I3][0]["revizie"]})
+        ok("explicația nu schimbă grila: starea, revizia, `modificat`, amprenta, stările, reviziile; nici jurnalul",
+           grila_asa_cum_e() == g0 and cg.q("SELECT COUNT(*) FROM modificari")[0][0] == m0)
+        a0, u0 = cg.amprenta(), cg.copii()[-1].name
+        cod, out = cg.r("explicatii", "importa", cg.fisier("ex1.json", EX))
+        ok("a doua rulare nu schimbă nimic (nici copie nouă) și le arată neschimbate",
+           cod == 0 and "0 noi, 0 schimbate, 2 neschimbate" in out and cg.amprenta() == a0 and cg.copii()[-1].name == u0, out)
+        dex = cg.dir / "explicatii"; dex.mkdir()
+        (dex / "a.json").write_text(json.dumps([dict(EX[0], capcana="Nu e telomerul, nici satelitul.")], ensure_ascii=False), encoding="utf-8")
+        (dex / "b.json").write_text(json.dumps([EX[1], {"id": G2, "de_ce": "Formula de la p. 26.", "capcana": "Pagina 22 nu ajunge."}], ensure_ascii=False), encoding="utf-8")
+        cod, out = cg.r("explicatii", "importa", str(dex))
+        m = cg.q("SELECT inainte, motiv FROM modificari WHERE tabel = 'explicatii' AND id = ?", G1)
+        ok("un dosar: toate fișierele .json; schimbarea păstrează forma veche în modificari",
+           cod == 0 and "2 fișiere: 1 noi, 1 schimbate, 1 neschimbate" in out and len(m) == 1 and json.loads(m[0]["inainte"])["capcana"] == "Nu e telomerul."
+           and cg.q("SELECT capcana, modificat IS NOT NULL FROM explicatii WHERE item = ?", G1)[0][:] == ("Nu e telomerul, nici satelitul.", 1), out)
+        ok("nici importul din dosar nu atinge grilele", grila_asa_cum_e() == g0)
+        cod, out = cg.r("explicatii", "lipsa")
+        ok("explicatii lipsa, după import: nicio grilă verificată fără explicație", cod == 0 and out.strip() == "0 grile verificate fără explicație.", out)
+        cod, out = cg.r("item", "arata", G1)
+        ok("item arata: explicația grilei", cod == 0 and json.loads(out)["explicatie"]["capcana"] == "Nu e telomerul, nici satelitul.", out[-200:])
+        refuzat(cg, "explicație pentru o grilă care nu există: refuzată", ["explicatii", "importa", cg.fisier("e.json", [{"id": "proba2005:nu:exista", "de_ce": "x", "capcana": "y"}])], "nu există")
+        refuzat(cg, "explicație cu „de_ce” gol: refuzată, fără nicio parte scrisă",
+                ["explicatii", "importa", cg.fisier("e.json", [{"id": "proba2005:c1:s1:r02:g1", "de_ce": "Bun.", "capcana": "Bună."}, {"id": G2, "de_ce": "  ", "capcana": "y"}])], "lipsește „de_ce”")
+        refuzat(cg, "explicație fără „capcana”: refuzată", ["explicatii", "importa", cg.fisier("e.json", {"id": G2, "de_ce": "x"})], "lipsește „capcana”")
+        refuzat(cg, "explicație cu un câmp necunoscut: refuzată", ["explicatii", "importa", cg.fisier("e.json", [{"id": G2, "de_ce": "x", "capcana": "y", "pagina": 3}])], "câmpuri necunoscute")
+        refuzat(cg, "aceeași grilă de două ori: refuzată", ["explicatii", "importa", cg.fisier("e.json", [EX[0], EX[0]])], "două explicații")
+        refuzat(cg, "explicație pentru un item care nu e grilă: refuzată", ["explicatii", "importa", cg.fisier("e.json", [{"id": "proba2005:c2:r01:v1", "de_ce": "x", "capcana": "y"}])], "explicațiile sunt pentru grile")
+        refuzat(cg, "un dosar fără fișiere .json: refuzat", ["explicatii", "importa", str(cg.dir / "Sistem" / ".copii")], "Niciun fișier .json")
+        cod, out = cg.r("verifica")
+        ok("verifica: fără avertisment cât explicațiile sunt pe revizia curentă", cod == 0 and "ATENȚIE" not in out and "3 explicatii" in out, out)
+        var3[1] = dict(var3[1], corecta=True, justificare="Corectat iar: B e adevărată.")
+        cod, out = cg.r("item", "corecteaza", cg.fisier("i3.json", {"id": I3, "variante": var3, "motiv": "cheia: B e adevărată"}))
+        rv3 = cg.q("SELECT revizie FROM itemi WHERE id = ?", I3)[0][0]
+        cod, out = cg.r("verifica")
+        ok("verifica avertizează când grila a fost corectată după explicație (explicația trebuie recitită), fără să pice",
+           cod == 0 and rv3 == rv + 2 and f"ATENȚIE: explicația grilei {I3} e scrisă pe revizia {rv + 1}, grila e acum la revizia {rv + 2}: recitește explicația" in out
+           and out.count("ATENȚIE") == 1 and out.splitlines()[-1].startswith("OK"), out)
+        cod, out = cg.r("explicatii", "importa", cg.fisier("ex3.json", [{"id": I3, "de_ce": "Recitită: cariotipul se citește în metafază.", "capcana": "Nu în interfază."}]))
+        cod, out = cg.r("verifica")
+        ok("explicația rescrisă ia revizia nouă a grilei; avertismentul dispare", cod == 0 and "ATENȚIE" not in out
+           and cg.q("SELECT revizie_item FROM explicatii WHERE item = ?", I3)[0][0] == rv + 2, out)
+        c = cg.con(); c.execute("UPDATE explicatii SET revizie_item = revizie_item + 5 WHERE item = ?", (I3,)); c.commit(); c.close()
+        cod, out = cg.r("verifica")
+        ok("o explicație pe o revizie de după cea a grilei e o eroare", cod != 0 and f"explicația grilei {I3}: revizia {rv + 7}" in out, out)
+        c = cg.con(); c.execute("UPDATE explicatii SET revizie_item = ? WHERE item = ?", (rv + 2, I3)); c.commit(); c.close()
+
         # ------------------------------------------------------------------ textul OCR
         cod, out = cg.r("text", "cauta", "constrictia", "bratul")
         ok("căutarea în textul OCR, fără diacritice, găsește și forma cu sedilă (ţ, ş)", cod == 0 and "proba2005, p. 7 (proba2005:c1:s1)" in out, out)
@@ -440,6 +509,12 @@ def main():
                cg1.q("SELECT COUNT(*) FROM item_revizii r JOIN itemi_cheie k ON k.item = r.item AND k.cheie = r.cheie WHERE r.revizie = 1")[0][0] == 1)
             cod, out = cg1.r("verifica")
             ok("baza migrată trece verificările", cod == 0, out)
+            ok("migrarea 5 face tabelul explicatii, gol, fără să atingă grilele",
+               cg1.q("SELECT COUNT(*) FROM explicatii")[0][0] == 0 and cg1.q("SELECT stare, revizie, modificat FROM itemi")[0][:] == ("verificat", 1, None))
+            cod, out = cg1.r("explicatii", "lipsa")
+            ok("pe baza migrată, explicatii lipsa arată grila verificată", cod == 0 and out.splitlines() == ["proba2005:c1:s1:r01:g1", "1 grilă verificată fără explicație."], out)
+            cod, out = cg1.r("explicatii", "importa", cg1.fisier("e.json", [{"id": "proba2005:c1:s1:r01:g1", "de_ce": "De ce.", "capcana": "Capcana."}]))
+            ok("pe baza migrată, importul explicațiilor merge", cod == 0 and "1 noi" in out and cg1.q("SELECT revizie_item FROM explicatii")[0][0] == 1, out)
         finally:
             reg.MIGRARI[:] = toate; reg.VERSIUNE = toate[-1][0]
             cg1.sterge()
