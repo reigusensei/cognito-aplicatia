@@ -96,6 +96,23 @@ async function deschide(storage = {}, extra = {}) {
 const item = a => a.$("#gmain .card[data-item]") && a.$("#gmain .card[data-item]").dataset.item;
 const bife = a => a.$$("#gmain .gopt").map(b => b.dataset.l + ":" + b.getAttribute("aria-checked")).join(",");
 const afisate = a => a.$$("#gmain .gopt").map(b => b.dataset.l).join("");
+// cele patru stări după verificare: textul, clasa și litera plină urmează adevărul variantei și bifa; „Falsă · ai lăsat-o” e neutră
+const ETICHETE = {ab: "✓ Adevărată · ai bifat-o", ao: "✗ Adevărată · ai omis-o", fb: "✗ Falsă · ai bifat-o", fl: "– Falsă · ai lăsat-o"};
+async function verificaStari(a, cand) {
+  const it = item(a), bune = CORECTE[it];
+  const runda = () => { const r = sql("SELECT continut FROM runde WHERE tip = 'grile'")[0]; const x = r && JSON.parse(r.continut); return x && x.itemi[x.i] && x.itemi[x.i].item === it && x.raspunsuri[x.i] ? x.raspunsuri[x.i] : null; };
+  await pana(runda);
+  const bif = new Set((runda() || {}).bifate || []);
+  const d = a.$$("#gmain .gopt.vd"), rau = [];
+  d.forEach(x => {
+    const l = x.dataset.l, k = (bune.includes(l) ? "a" : "f") + (bif.has(l) ? "b" : (bune.includes(l) ? "o" : "l"));
+    if (x.dataset.stare !== k || !x.classList.contains("v-" + k) || x.querySelector(".gs").textContent !== ETICHETE[k] || ("bif" in x.dataset) !== bif.has(l)) rau.push(l + ":" + x.dataset.stare + "≠" + k);
+    if (k === "fl" && (x.classList.contains("v-ab") || x.classList.contains("deschisa") || /✓/.test(x.textContent))) rau.push(l + ": falsa lăsată nu e neutră");
+  });
+  const st = a.w.stareVarianta, unit = st(true, true).t === ETICHETE.ab && st(true, false).t === ETICHETE.ao && st(false, true).t === ETICHETE.fb && st(false, false).t === ETICHETE.fl;
+  ok(`patru stări (${cand}): „Adevărată · ai bifat-o / ai omis-o”, „Falsă · ai bifat-o / ai lăsat-o”, cu text, simbol și clasă`, d.length === 5 && !rau.length && unit, rau.join(" ") || d.map(x => x.dataset.stare).join(","));
+  ok(`„Falsă · ai lăsat-o” e neutră, fără verde, și stă pe un rând (${cand})`, /\.gopt\.v-fl,\.gopt\.v-fl:hover\{border-color:var\(--ln2\)\}/.test(html) && /\.gopt\.vd:not\(\.deschisa\) \.gt\{white-space:nowrap/.test(html) && !/\.v-fl[^{]*\{[^}]*--ok/.test(html));
+}
 async function pana(cond, ms = 4000) { const t = Date.now(); while (Date.now() - t < ms) { if (cond()) return true; await sleep(20); } return false; }
 // bifează după literele afișate (A–E), cu tastele
 function bifeazaTaste(a, litere) { litere.forEach(l => a.key(l.toLowerCase())); }
@@ -131,10 +148,17 @@ function corecteAfisate(a) { const bune = CORECTE[item(a)], ord = afisate(a); re
     a.$$("#start .variante button").map(b => b.textContent.replace(/\s*\(\d+\)/, "").trim()).join("|") === "Doar greșelile|Alege secțiunea|Toată bibliografia" &&
     a.$$("#start .mare").length === 1, a.$$("#start .variante button").map(b => b.textContent).join("|"));
   ok("Start: titlul bibliografiei active și schimbarea ei", a.$("#start h1").textContent === "Toată bibliografia" && a.$$("#profil option").length === 3);
+  ok("Start: sub butonul principal, ce conține bibliografia activă (cerințe cu grile, testate, greșite)",
+    !!a.$("#testeaza + #cuprins") && /\d+ cerinț\S+: \d+ (are|au) grile · \d+ testat\S+ · \d+ cu (o grilă greșită|grile greșite)/.test(a.$("#cuprins").textContent), a.$("#cuprins") && a.$("#cuprins").textContent);
   ok("Start: fără hartă", !a.$("#start svg circle[data-id], #start .star, #skyfig"));
   const css = fs.readFileSync(path.join(__dirname, "fonturi", "nou.css"), "utf8");
-  ok("fonturile Manrope și Cormorant Garamond sunt locale, în fonturi/", /href="fonturi\/nou\.css"/.test(html) && /Manrope/.test(css) && /Cormorant Garamond/.test(css) &&
+  ok("fonturile Manrope, Atkinson Hyperlegible și Cormorant Garamond sunt locale, în fonturi/", /href="fonturi\/nou\.css"/.test(html) && /Manrope/.test(css) && /Cormorant Garamond/.test(css) && /Atkinson Hyperlegible/.test(css) &&
     [...css.matchAll(/url\(([^)]+)\)/g)].every(m => fs.existsSync(path.join(__dirname, "fonturi", m[1]))) && !/https?:/.test(css));
+  const regula = sel => { const m = html.match(new RegExp("\\n" + sel.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\{([^}]*)\\}")); return m ? m[1] : ""; };
+  ok("textul de citit (enunț, variante, justificări, Progres) e în Atkinson Hyperlegible, justificările fără italic; Cormorant doar la titluri",
+    /var\(--txt\)/.test(regula(".prompt.long")) && /var\(--txt\)/.test(regula(".gopt")) && /var\(--txt\)/.test(regula(".gopt .gv .just")) && !/italic/.test(regula(".gopt .gv .just")) &&
+    /var\(--txt\)/.test(regula(".acm")) && !/italic/.test(regula(".source .jus")) && /--txt:"Atkinson Hyperlegible"/.test(html) && /var\(--disp\)/.test(regula(".st h1")),
+    [".prompt.long", ".gopt", ".gopt .gv .just", ".acm"].map(regula).join(" | "));
   ok("culorile sunt variabile (tema de noapte se poate adăuga)", /--bg:#ECE7DB/.test(html) && /--acc:#A3472B/.test(html) && /--ink:#1E2228/.test(html));
 
   // Enter pe Start pornește runda
@@ -149,6 +173,17 @@ function corecteAfisate(a) { const bune = CORECTE[item(a)], ord = afisate(a); re
   ok("ecranul întrebării: rangul, enunțul, variantele A–E, progresul pe segmente și butonul principal; fără decor",
     /rangul/.test(a.$("#gmain .meta").textContent) && a.$$("#gmain .gopt kbd").map(k => k.textContent).join("") === "ABCDE" && a.$$("#gseg i").length >= 5 &&
     a.$$("#gmain button.pri").length === 1 && !a.$("#teste svg.ornament, #teste .ornament"));
+  ok("rangul: la clic pe „rangul X” apare descrierea fiecărui rang, câte un rând, cu rangul grilei marcat",
+    a.$("#granguri").hidden && (a.click(a.$("#grang")), !a.$("#granguri").hidden) && a.$$("#granguri li").length === 6 &&
+    ["D", "C", "B", "A", "S"].every((k, i) => a.$$("#granguri li")[i].textContent.startsWith(k + " · ")) &&
+    a.$("#granguri li.cur") && a.$("#grang").textContent.includes(a.$("#granguri li.cur b").textContent) && (a.click(a.$("#grang")), a.$("#granguri").hidden),
+    a.$("#granguri") && a.$("#granguri").textContent);
+  bifeazaTaste(a, ["C"]);
+  const bifaC = a.$$("#gmain .gopt")[2];
+  ok("bifa se vede clar înainte de verificare: aria-checked, chenar gros, fundal distinct, litera plină, ✓",
+    bifaC.getAttribute("aria-checked") === "true" && /box-shadow:inset 0 0 0 1\.5px var\(--ink\)/.test(html) && /background:var\(--selbg\)/.test(html) &&
+    /\.gopt\[aria-checked=true\]::after\{content:"✓"/.test(html) && /--selbg:#EFE3C6/.test(html));
+  bifeazaTaste(a, ["C"]);
   ok("panoul sursei nu ocupă loc înainte de răspuns", a.$("#sursa").hidden && !a.$("#tlay").classList.contains("cu-sursa"));
 
   // ⌘⇧N în test: semnalarea, cu contextul corect
@@ -232,9 +267,19 @@ function corecteAfisate(a) { const bune = CORECTE[item(a)], ord = afisate(a); re
   bifeazaTaste(a, ["A"]);   // scoate bifa A
   const bune = corecteAfisate(a); bifeazaTaste(a, bune);
   a.key("Enter"); await pana(() => !!a.$("#gnext"));
-  ok("după verdict, fiecare variantă își arată verdictul și justificarea cu pagina",
-    a.$$("#gmain .gopt").length === 5 && a.$$("#gmain .gopt").every(d => /Corectă|Greșită/.test(d.querySelector(".gv").textContent) && d.querySelector(".just").textContent.length > 3 && /p\. \d+/.test(d.querySelector(".pgb").textContent)),
-    a.$("#gmain .gopt .gv") && a.$("#gmain .gopt .gv").textContent);
+  ok("după verdict, fiecare variantă își arată starea și are justificarea cu pagina",
+    a.$$("#gmain .gopt").length === 5 && a.$$("#gmain .gopt").every(d => /^[✓✗–] (Adevărată|Falsă) · /.test(d.querySelector(".gs").textContent) && d.querySelector(".just").textContent.length > 3 && /p\. \d+/.test(d.querySelector(".pgb").textContent)),
+    a.$("#gmain .gopt .gs") && a.$("#gmain .gopt .gs").textContent);
+  await verificaStari(a, "grila corectă");
+  ok("grila corectă: nicio variantă desfăcută; verdictul „Corect” sus, cu „Corecte: … · Ai bifat: …”",
+    a.$$("#gmain .gopt.deschisa").length === 0 && /^✓ Corect/.test(a.$("#gverdict").textContent) &&
+    a.$("#gverdict .gl").textContent === `Corecte: ${bune.join(", ")} · Ai bifat: ${bune.join(", ")}` && !a.$("#gverdict .gdif"), a.$("#gverdict").textContent);
+  const vA = a.$$("#gmain .gopt")[0];
+  a.key("a"); const desfTasta = vA.classList.contains("deschisa") && vA.getAttribute("aria-expanded") === "true";
+  a.key("a"); const strTasta = !vA.classList.contains("deschisa");
+  a.click(vA.querySelector(".gt")); const desfClic = vA.classList.contains("deschisa");
+  a.click(vA.querySelector(".gt")); const strClic = !vA.classList.contains("deschisa");
+  ok("celelalte variante se desfac la cerere, cu tasta literei sau cu clic, și se strâng la fel", desfTasta && strTasta && desfClic && strClic && item(a) === g1 && !!a.$("#gnext"));
   ok("verdictul: corect, salvat în cognito.db", /Corect/.test(a.$("#gfb").textContent) && await pana(() => sql("SELECT verdict FROM incercari WHERE item = ?", g1).some(r => r.verdict === "corect")));
   ok("„Vezi pagina”, „Neclar” și „Nu-mi place” sunt la îndemână", !!a.$("#gpag") && !!a.$("#gneclar") && !!a.$("#gnu"));
   const verdict0 = a.$("#gmain").innerHTML, poz0 = a.$("#gprog").textContent;
@@ -251,7 +296,8 @@ function corecteAfisate(a) { const bune = CORECTE[item(a)], ord = afisate(a); re
   ok("…iar la închidere, verdictul e identic", a.$("#drawer").hidden && a.$("#gmain").innerHTML === verdict0);
   // criteriul etapei 2, cap-coadă: grilă bifată, termen deschis și închis, pagină deschisă și închisă
   a.key("Enter"); await sleep(60);   // următoarea grilă
-  const g2 = item(a); bifeazaTaste(a, ["B", "D"]);
+  const g2 = item(a), bune2 = corecteAfisate(a), falsa2 = "ABCDE".split("").find(l => !bune2.includes(l));
+  const bif2 = [...bune2.slice(1), falsa2].sort(); bifeazaTaste(a, bif2);
   const s0 = {item: g2, bife: bife(a), prog: a.$("#gprog").textContent};
   a.key("k", {metaKey: true}); tip(termen.element); a.key("Enter"); await sleep(10); a.key("Escape"); await sleep(10);
   const s1b = {item: item(a), bife: bife(a), prog: a.$("#gprog").textContent};
@@ -262,13 +308,26 @@ function corecteAfisate(a) { const bune = CORECTE[item(a)], ord = afisate(a); re
   const panouDinPagina = a.vizibil("#sursa"); a.key("Escape"); await sleep(10);
   ok("în mijlocul unei grile bifate: termen deschis și închis, pagină deschisă și închisă — bifele, verdictul și poziția sunt identice",
     g2 !== g1 && JSON.stringify(s0) === JSON.stringify(s1b) && panouDinPagina && a.$("#gmain").innerHTML === v1 && item(a) === g2, JSON.stringify([s0, s1b]));
+  await verificaStari(a, "grila greșită");
+  const gfb = a.$("#gfb"), opts = a.$("#gmain .gopts"), enunt = a.$("#gmain .prompt");
+  ok("verdictul stă sus: imediat după enunț, înaintea variantelor (fără derulare)",
+    !!gfb && enunt.compareDocumentPosition(gfb) & a.w.Node.DOCUMENT_POSITION_FOLLOWING && gfb.compareDocumentPosition(opts) & a.w.Node.DOCUMENT_POSITION_FOLLOWING &&
+    [...a.$("#gmain .card").children].filter(e => !e.hidden && !e.classList.contains("ranguri")).map(e => e.id || e.className).slice(1, 3).join(",") === "prompt long,gfb",
+    [...a.$("#gmain .card").children].map(e => (e.hidden ? "~" : "") + (e.id || e.className)).join(","));
+  ok("grila greșită: „Greșit”, „Corecte: … · Ai bifat: …”, apoi „Ai omis: …. Ai bifat în plus: ….”",
+    /^✗ Greșit/.test(a.$("#gverdict").textContent) && a.$("#gverdict .gl").textContent === `Corecte: ${bune2.join(", ")} · Ai bifat: ${bif2.join(", ")}` &&
+    a.$("#gverdict .gdif").textContent === `Ai omis: ${bune2[0]}. Ai bifat în plus: ${falsa2}.`, a.$("#gverdict").textContent);
+  ok("după verificare se desfac singure doar variantele greșite (omisă, bifată în plus), cu justificarea lor",
+    a.$$("#gmain .gopt.deschisa").map(d => "ABCDE"[a.$$("#gmain .gopt").indexOf(d)]).sort().join() === [bune2[0], falsa2].sort().join() &&
+    a.$$("#gmain .gopt.deschisa").every(d => ["ao", "fb"].includes(d.dataset.stare) && d.querySelector(".just").textContent.length > 3),
+    a.$$("#gmain .gopt").map(d => d.dataset.stare + (d.classList.contains("deschisa") ? "+" : "")).join(","));
 
   // runda întreruptă se reia exact, după o repornire
   const st = a.storage(); a.close();
   a = await deschide(st);
   a.key("Enter"); await pana(() => !!item(a));
   ok("o rundă întreruptă se reia exact, după repornire: aceeași grilă, aceeași ordine a variantelor, ecranul de verdict", item(a) === g2 && !!a.$("#gnext") &&
-    a.$$("#gmain .gopt.wrong, #gmain .gopt.right").length > 0, item(a));
+    a.$$("#gmain .gopt.vd").length === 5 && !!a.$("#gverdict"), item(a));
   a.key("Enter"); await sleep(60);
   const g3 = item(a), ord3 = afisate(a);
   a.close(); a = await deschide(st);

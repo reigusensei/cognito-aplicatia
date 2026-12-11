@@ -19,7 +19,7 @@ rm -rf "$B/src" && mkdir -p "$B/src"
 cp "$SRC"/{main.js,preload.js,fisiere.js,runde.js} "$B/src/"
 cp "$SRC/nou.html" "$B/src/index.html"
 node -e 'const fs=require("fs"),p=JSON.parse(fs.readFileSync(process.argv[1]));p.name="tyto-nou";p.productName="Tyto nou";p.description="Tyto nou: interfața nouă (INTERFATA.md), pe aceleași date.";fs.writeFileSync(process.argv[2],JSON.stringify(p,null,2))' "$SRC/package.json" "$B/src/package.json"
-mkdir -p "$B/src/fonturi" && cp "$SRC"/fonturi/{nou.css,manrope-*.woff2,cormorant-garamond-latin*-500-*.woff2,cormorant-garamond-latin*-600-*.woff2,OFL-Manrope.txt,OFL-Cormorant-Garamond.txt} "$B/src/fonturi/"
+mkdir -p "$B/src/fonturi" && cp "$SRC"/fonturi/{nou.css,manrope-*.woff2,cormorant-garamond-latin*-500-*.woff2,cormorant-garamond-latin*-600-*.woff2,atkinson-hyperlegible-latin*-normal.woff2,OFL-Manrope.txt,OFL-Cormorant-Garamond.txt,OFL-Atkinson-Hyperlegible.txt} "$B/src/fonturi/"
 
 [ -f "$SRC/icon/Tyto.icns" ] || "$B/node_modules/.bin/electron" "$SRC/unelte/icon.cjs"
 
