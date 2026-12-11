@@ -8,6 +8,7 @@ Fiecare rând trebuie să înceapă cu „OK”.
 import hashlib
 import importlib.util
 import json
+import os
 import shutil
 import sqlite3
 import subprocess
@@ -330,12 +331,17 @@ def main():
         ok("o pagină de text refăcută înlocuiește textul vechi și îl păstrează în jurnal", cod == 0 and len(cg.q("SELECT 1 FROM texte WHERE sursa = 'proba2005' AND pagina = 7")) == 1
            and cg.q("SELECT COUNT(*) FROM modificari WHERE tabel = 'texte'")[0][0] == 1, out)
 
-        # ------------------------------------------------------------------ copiile: înainte de fiecare scriere, ultimele 50
-        n0 = len(cg.copii())
+        # ------------------------------------------------------------------ copiile: înainte de fiecare scriere, ultimele 10; una pe lot
+        u0 = cg.copii()[-1].name
         cg.r("profil", "corecteaza", cg.fisier("p.json", {"id": "caiet", "nume": "Doar caietul, ed. 2021"}))
-        ok("fiecare scriere face o copie nouă", len(cg.copii()) == n0 + 1)
+        u1 = cg.copii()[-1].name
+        ok("fiecare scriere face o copie nouă", u1 != u0)
         cg.r("item", "lista")
-        ok("o citire nu face copie", len(cg.copii()) == n0 + 1)
+        ok("o citire nu face copie", cg.copii()[-1].name == u1)
+        p = subprocess.run([sys.executable, str(cg.dir / "Sistem" / "registru.py"), "profil", "corecteaza", cg.fisier("p.json", {"id": "caiet", "nume": "Doar caietul, lot"})],
+                           cwd=cg.dir, env=dict(os.environ, COGNITO_COPIE_FACUTA="1"), capture_output=True, text=True)
+        ok("într-un lot (COGNITO_COPIE_FACUTA=1) scrierea nu mai face copie", p.returncode == 0 and cg.copii()[-1].name == u1, p.stdout + p.stderr)
+        ok("se păstrează cel mult 10 copii", len(cg.copii()) <= 10, len(cg.copii()))
         for _ in range(3):
             cg.r("profil", "corecteaza", cg.fisier("p.json", {"id": "caiet", "nume": "Doar caietul"}))
         ok("copiile sunt baze SQLite întregi", all(sqlite3.connect(str(p)).execute("PRAGMA integrity_check").fetchone()[0] == "ok" for p in cg.copii()[-3:]))
@@ -409,11 +415,11 @@ def main():
             reg.MIGRARI[:] = toate; reg.VERSIUNE = toate[-1][0]
             cg1.sterge()
 
-        # ------------------------------------------------------------------ copiile păstrate: ultimele 50
+        # ------------------------------------------------------------------ copiile păstrate: ultimele 10
         reg.COPII_PASTRATE = 3
         for _ in range(5):
             reg.copie_de_siguranta(cg.dir)
-        ok("se păstrează doar ultimele copii (aici 3, în script 50)", len(cg.copii()) == 3)
+        ok("se păstrează doar ultimele copii (aici 3, în script 10)", len(cg.copii()) == 3)
 
         # ------------------------------------------------------------------ baza ocupată de altă scriere
         reg.ASTEPTARE_MS = 300
