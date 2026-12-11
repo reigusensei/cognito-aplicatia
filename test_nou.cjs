@@ -52,7 +52,8 @@ function pdfProba(n) {
   return out;
 }
 
-async function deschide(storage = {}, extra = {}) {
+async function deschide(storage = {}, extra = {}, opt = {}) {
+  const {__chat, ...fx} = extra;
   const errors = [];
   const vc = new VirtualConsole();
   vc.on("jsdomError", e => errors.push(String(e && e.message)));
@@ -64,6 +65,8 @@ async function deschide(storage = {}, extra = {}) {
       w.CSS = {escape: s => String(s).replace(/["\\]/g, "\\$&")};
       w.Element.prototype.scrollIntoView = () => {};
       w.scrollTo = () => {};
+      if (__chat) w.tytoChat = __chat;
+      if (opt.laCreare) opt.laCreare(w);
       w.tytoFisiere = Object.assign({
         citeste: (_, n) => fisiere.citeste(ROOT, n),
         actualizeazaLexic: (_, m) => fisiere.actualizeazaLexic(ROOT, m),
@@ -77,11 +80,11 @@ async function deschide(storage = {}, extra = {}) {
         paginaSursa: (_, s, p, l) => fisiere.paginaSursa(ROOT, s, p, l),
         laInchidere: fn => { laInchidere = fn; },
         inchide: () => {},
-      }, extra);
+      }, fx);
     },
   });
   const w = dom.window, $ = s => w.document.querySelector(s), $$ = s => [...w.document.querySelectorAll(s)];
-  for (let i = 0; i < 200 && $("#start").hidden; i++) await sleep(25);
+  for (let i = 0; i < 200 && $("#start").hidden && !(opt.faraStart && $("#incarc").hidden); i++) await sleep(25);
   await sleep(30);
   const click = el => { if (!el) throw new Error("element lipsă la clic"); el.dispatchEvent(new w.MouseEvent("click", {bubbles: true})); };
   // ca în browser: Enter pe un buton focalizat îl apasă, dacă nimeni n-a oprit tasta
@@ -558,6 +561,135 @@ function corecteAfisate(a) { const bune = CORECTE[item(a)], ord = afisate(a); re
   ok("grila corectată după explicație: aplicația n-o mai arată, registru.py verifica cere recitirea",
     rg2.itemi.find(i => i.id === ic).explicatie === null && rg2.itemi.find(i => i.id === "proba2005:c2:r01:g1").explicatie !== null &&
     new RegExp(`ATENȚIE: explicația grilei ${ic} .*recitește explicația`).test(ver), ver.split("\n")[0]);
+
+  // ================================================================== sarcina 42: pornirea, modul focus, fișa termenului, „Discută grila”
+  // pornirea: cât se citesc datele, „Se încarcă…” (nu o fereastră goală)
+  ok("pornirea: „Se încarcă…” e în pagină de la început, înaintea oricărui alt ecran", /<div id="incarc"[^>]*>\s*<p class="ce">Se încarcă…<\/p>/.test(html) && !/<div id="incarc"[^>]*hidden/.test(html));
+  {
+    let lasa; const poarta = new Promise(r => { lasa = r; }); let w0 = null;
+    const pa = deschide({}, {citeste: async (_, n) => { await poarta; return fisiere.citeste(ROOT, n); }}, {laCreare: w => { w0 = w; }});
+    await sleep(200);
+    const d0 = w0.document, inc = d0.querySelector("#incarc");
+    ok("cât se citesc datele, fereastra arată „Se încarcă…” și ce se citește, nu un ecran gol",
+      !!inc && !inc.hidden && /Se încarcă…/.test(inc.textContent) && d0.querySelector("#shell").hidden && d0.querySelector("#setup").hidden && /registru_apis/.test(d0.querySelector("#incarcPas").textContent), inc && inc.textContent);
+    lasa(); const a1 = await pa;
+    ok("…iar după încărcare dispare și apare Start", a1.$("#incarc").hidden && a1.vizibil("#start") && !a1.errors.length, a1.errors.join(" | "));
+    a1.close();
+    const a2 = await deschide({}, {citeste: async () => { throw Object.assign(new Error("ENOENT: lipsește"), {code: "ENOENT"}); }}, {faraStart: true});
+    await pana(() => !a2.$("#setup").hidden);
+    ok("dacă datele nu se pot citi, „Se încarcă…” lasă locul alegerii folderului, cu eroarea", a2.$("#incarc").hidden && !a2.$("#setup").hidden && /Nu găsesc/.test(a2.$("#seterr").textContent), a2.$("#seterr").textContent);
+    a2.close();
+  }
+  // o grilă la care încă nu s-a răspuns (runda în curs poate fi pe verdict sau pe rezumat)
+  const neraspunsa = async x => { for (let k = 0; k < 40 && !x.$("#gok"); k++) { if (x.$("#gnext")) x.click(x.$("#gnext")); else if (x.$("#gagain")) x.click(x.$("#gagain")); await sleep(40); } return !!x.$("#gok"); };
+  // „Discută grila”: textul ajunge la tytoChat (clipboardul și aplicația le face main.js), cu aplicația din Setări
+  const apeluri = [];
+  a = await deschide({}, {__chat: {discuta: async (t, app) => { apeluri.push({t, app}); return {copiat: true}; }}});
+  a.click(a.$("#totBib")); await pana(() => !!item(a)); await neraspunsa(a);
+  const gd = item(a), pd = PROBA.itemi.find(i => i.id === gd), bd = corecteAfisate(a), fd = "ABCDE".split("").find(l => !bd.includes(l));
+  bifeazaTaste(a, [...bd, fd]); a.click(a.$("#gok")); await pana(() => !!a.$("#gnext"));
+  ok("pe ecranul de verdict e butonul „Discută grila”", a.vizibil("#gdiscuta") && /Discută grila/.test(a.$("#gdiscuta").textContent));
+  a.click(a.$("#gdiscuta")); await pana(() => apeluri.length > 0 && !a.$("#toast").hidden);
+  const td = (apeluri[0] || {}).t || "";
+  ok("„Discută grila” copiază grila ca întrebare: enunțul, toate variantele, cheia, bifele, justificările, explicația",
+    td.includes(pd.enunt) && pd.variante.every(v => td.includes(v.text)) && td.includes(`Cheia: ${bd.join(", ")}`) &&
+    td.includes(`Eu am bifat: ${[...bd, fd].sort().join(", ")} (greșit; am bifat în plus ${fd})`) && pd.variante.every(v => td.includes(v.justificare)) &&
+    (!EXPL[gd] || (td.includes("De ce: " + EXPL[gd].de_ce) && td.includes("Capcana: " + EXPL[gd].capcana))) && /Ce nu înțeleg: $/.test(td) && td.includes(gd), td.slice(0, 300));
+  ok("…și deschide aplicația implicită (Claude), cu un mesaj despre lipire", apeluri[0].app === "Claude" && /copiat/.test(a.$("#toast").textContent) && !a.$("#toast").hidden, a.$("#toast").textContent);
+  a.click(a.$('.side [data-nav="setari"]')); await sleep(10);
+  ok("Setări: alegerea aplicației de chat (Claude, ChatGPT sau doar copiază)", !!a.$("#xChat") && a.$$("#xChat option").map(o => o.value).join("|") === "Claude|ChatGPT|" && a.$("#xChat").value === "Claude");
+  a.$("#xChat").value = "ChatGPT"; a.$("#xChat").dispatchEvent(new a.w.Event("change", {bubbles: true}));
+  a.click(a.$('.side [data-nav="teste"]')); await sleep(10);
+  a.click(a.$("#gdiscuta")); await pana(() => apeluri.length > 1);
+  a.click(a.$('.side [data-nav="setari"]')); a.$("#xChat").value = ""; a.$("#xChat").dispatchEvent(new a.w.Event("change", {bubbles: true}));
+  a.click(a.$('.side [data-nav="teste"]')); await sleep(10);
+  a.click(a.$("#gdiscuta")); await pana(() => apeluri.length > 2);
+  ok("aplicația aleasă în Setări se ține minte și se folosește; „doar copiază” nu deschide nimic",
+    apeluri[1].app === "ChatGPT" && apeluri[2].app === null && a.storage()["tyto2.chat"] === '""' && apeluri[2].t === td, apeluri.map(x => x.app).join(","));
+  ok("main.js deschide doar o aplicație din listă (open -a), iar preload.js dă tytoChat doar în Tyto nou",
+    /APLICATII_CHAT = \["Claude", "ChatGPT"\]/.test(fs.readFileSync(path.join(__dirname, "main.js"), "utf8")) && /if \(NOU\) ipcMain\.handle\("chat:discuta"/.test(fs.readFileSync(path.join(__dirname, "main.js"), "utf8")) &&
+    /if \(NOU\) contextBridge\.exposeInMainWorld\("tytoChat"/.test(fs.readFileSync(path.join(__dirname, "preload.js"), "utf8")));
+  ok("nicio eroare în pagină („Discută grila”)", !a.errors.length, a.errors.join(" | "));
+
+  // fișa termenului deschisă din grilă: o coloană, termenul, „Pe scurt”, apoi restul în ordine fixă; termenul din grilă rămâne marcat
+  const vd0 = a.$("#gmain").innerHTML;
+  const lnd = a.$("#gmain .gopt .ln") || a.$("#gmain .gexp .ln") || a.$("#gvezi");
+  a.click(lnd); await sleep(10);
+  const copii = [...a.$$("#drawer .cardf > *")].map(c => c.id || c.className);
+  const ordin = ["term", "dtip", "pescurt", "dMai", "dFull"].map(k => copii.indexOf(k));
+  ok("fișa: termenul, felul lui, „Pe scurt”, apoi restul (o singură coloană, în această ordine)", a.vizibil("#drawer") && ordin.every((x, k) => x >= 0 && (k === 0 || x > ordin[k - 1])) && /Pe scurt/.test(a.$("#drawer .pescurt").textContent), copii.join(","));
+  ok("termenul din care s-a deschis rămâne marcat în grilă cât e fișa deschisă", lnd.classList.contains("fisa-din") && a.$$(".fisa-din").length === 1 && /deschis din grilă/.test(a.$("#drawer .dh").textContent));
+  a.click(a.$("#dMai"));
+  const FIX = ["Sensul", "Definiția", "Descompunerea", "Originea", "Forma lungă", "Sinonime", "Nu le confunda", "Apare în", "Înrudite", "Date de examen", "În Tyto"];
+  const etd = a.$$("#dFull .fsl").map(x => x.textContent), poz = etd.map(x => FIX.indexOf(x));
+  ok("„Mai mult”: restul fișei, fiecare parte cu eticheta ei, în ordinea fixă, fără să repete termenul și „Pe scurt”",
+    !a.$("#dFull").hidden && etd.length > 0 && poz.every((x, k) => x >= 0 && (k === 0 || x >= poz[k - 1])) && !a.$("#dFull .term, #dFull h4, #dFull header, #dFull .pescurt"), etd.join(" · "));
+  const leg = a.$("#dFull [data-peek], #dFull .ln, #dFull [data-go]");
+  if (leg) {
+    const t1 = a.$("#drawer .term").textContent;
+    a.click(leg); await sleep(10);
+    if (a.$("#drawer #pop") || !a.$("#pop").hidden) { const g = a.$("#pop [data-go]"); if (g) a.click(g); await sleep(10); }
+    const t2 = a.$("#drawer .term").textContent, inapoi = !!a.$("#dInapoi");
+    if (inapoi) { a.click(a.$("#dInapoi")); await sleep(10); }
+    ok("o legătură din fișă deschide alt termen în aceeași casetă, cu „← înapoi”; termenul din grilă rămâne marcat",
+      t2 !== t1 && inapoi && a.$("#drawer .term").textContent === t1 && !a.$("#dInapoi") && lnd.classList.contains("fisa-din"), `${t1} → ${t2}`);
+  } else ok("o legătură din fișă deschide alt termen în aceeași casetă (fișa de probă n-are legături)", true, "fără legături de urmat");
+  a.key("Escape"); await sleep(10);
+  ok("Esc închide fișa: marcajul dispare, verdictul e identic", a.$("#drawer").hidden && !a.$$(".fisa-din").length && a.$("#gmain").innerHTML === vd0);
+  a.key("k", {metaKey: true}); a.$("#pq").value = termen.element; a.$("#pq").dispatchEvent(new a.w.Event("input", {bubbles: true})); a.key("Enter"); await sleep(10);
+  ok("din ⌘K, fișa se deschide fără termen marcat (nu vine dintr-un loc din grilă)", a.vizibil("#drawer") && !a.$$(".fisa-din").length && !/deschis din grilă/.test(a.$("#drawer .dh").textContent));
+  a.key("Escape"); await sleep(10);
+  a.close();
+
+  // modul focus: butonul și tasta F îl pornesc și îl opresc, Esc iese; alegerea rămâne între grile, între runde și la repornire
+  a = await deschide();
+  a.click(a.$("#totBib")); await pana(() => !!item(a)); await neraspunsa(a);
+  const foc = () => a.w.document.body.classList.contains("focus");
+  ok("pe ecranul de grile, butonul „Focus” cu tasta lui (F), oprit la început", a.vizibil("#gfocus") && /Focus\s*F/.test(a.$("#gfocus").textContent) && a.$("#gfocus").getAttribute("aria-pressed") === "false" && !foc());
+  a.click(a.$("#gfocus"));
+  ok("butonul pornește modul focus (și se ține minte)", foc() && a.$("#gfocus").getAttribute("aria-pressed") === "true" && /Ieși din focus\s*esc/.test(a.$("#gfocus").textContent) && a.storage()["tyto2.focus"] === "true");
+  const gf = item(a);
+  a.key("f");
+  ok("tasta F îl oprește", !foc() && a.storage()["tyto2.focus"] === "false");
+  a.key("F");
+  ok("…și tot ea îl pornește", foc() && item(a) === gf);
+  ok("în focus, bara laterală, bara de sus, filele, eticheta, contorul și butoanele secundare se ascund; progresul rămâne o linie subțire",
+    /body\.focus \.side,body\.focus \.topbar,body\.focus \.ttabs\{display:none\}/.test(html) && /body\.focus #gmain \.meta,body\.focus #granguri,body\.focus #gask\{display:none\}/.test(html) &&
+    /body\.focus #grile \.tmeta>span\{display:none\}/.test(html) && /body\.focus #gact>:not\(#gok\):not\(#gnext\):not\(\.sp\)\{display:none\}/.test(html) && /body\.focus #gseg i\{max-width:none;height:2px\}/.test(html));
+  ok("în focus, grila ocupă lățimea de citit a ferestrei, cu literă mai mare", /body\.focus #gmain\{max-width:min\(940px,100%\)\}/.test(html) && /body\.focus \.gopt\{font-size:19px/.test(html) && /body\.focus \.prompt\.long\{font-size:clamp\(22px/.test(html));
+  const b0 = corecteAfisate(a); bifeazaTaste(a, b0);
+  ok("în focus, tastele A–E bifează ca înainte", a.$$("#gmain .gopt[aria-checked=true]").length === b0.length && foc());
+  a.click(a.$("#gok")); await pana(() => !!a.$("#gnext"));
+  ok("după răspuns, focusul rămâne, cu verdictul și explicația", foc() && !!a.$("#gverdict") && (!EXPL[item(a)] || !!a.$("#gexp")));
+  a.key("Escape"); await sleep(10);
+  ok("Esc iese din focus, pe aceeași grilă (nu pleacă din test)", !foc() && a.vizibil("#grile") && item(a) === gf && !!a.$("#gnext") && a.storage()["tyto2.focus"] === "false");
+  a.click(a.$("#gfocus"));
+  const lnf = a.$("#gmain .gopt .ln") || a.$("#gmain .gexp .ln");
+  if (lnf) { a.click(lnf); await sleep(10); a.key("Escape"); await sleep(10); }
+  ok("cu o fișă deschisă în focus, Esc închide întâi fișa, iar focusul rămâne", a.$("#drawer").hidden && foc(), lnf ? "din justificare" : "fără termen în grilă");
+  a.key("n", {metaKey: true, shiftKey: true}); await sleep(10);
+  a.$("#capTx").focus(); a.key("f");
+  ok("tasta F nu schimbă focusul cât scrii (fereastra „Nu-mi place”)", foc());
+  a.key("Escape"); await sleep(10);
+  a.click(a.$("#gnext")); await sleep(60);
+  ok("focusul rămâne la grila următoare", foc() && !!a.$("#gok") && item(a) !== gf);
+  a.click(a.$('.side [data-nav="start"]')); await sleep(10);
+  ok("în afara grilelor (Start), modul focus nu se aplică, dar alegerea rămâne", !foc() && a.vizibil("#start") && a.storage()["tyto2.focus"] === "true");
+  a.click(a.$('.side [data-nav="teste"]')); await sleep(10);
+  ok("înapoi la grile, focusul revine singur", foc() && a.vizibil("#grile"));
+  for (let k = 0; k < 15 && !a.$("#gagain"); k++) {
+    if (a.$("#gok")) { a.click(a.$$("#gmain .gopt")[0]); a.click(a.$("#gok")); await pana(() => !!a.$("#gnext")); }
+    if (a.$("#gnext")) { a.click(a.$("#gnext")); await sleep(40); }
+  }
+  const rezumat = !!a.$("#gagain");
+  if (rezumat) { a.click(a.$("#gagain")); await sleep(60); }
+  ok("alegerea se păstrează între runde", rezumat && foc() && !!a.$("#gok"));
+  const stf = a.storage(); a.close();
+  a = await deschide(stf);
+  a.click(a.$("#totBib")); await pana(() => !!item(a));
+  ok("…și după repornirea aplicației", foc() && a.$("#gfocus").getAttribute("aria-pressed") === "true");
+  ok("nicio eroare în pagină (focus)", !a.errors.length, a.errors.join(" | "));
+  a.close();
 
   // ------------------------------------------------------------------ fisiere.js: semnalările sub lacătul comun
   const lacat = path.join(SIS, "lexic.json.lock");

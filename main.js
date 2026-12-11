@@ -1,6 +1,7 @@
 // Tyto: aplicația Mac (Electron). O singură fereastră, fără internet; fișierele trec prin fisiere.js.
 "use strict";
-const {app, BrowserWindow, ipcMain, session, dialog} = require("electron");
+const {app, BrowserWindow, ipcMain, session, dialog, clipboard} = require("electron");
+const {execFile} = require("child_process");
 const path = require("path");
 const fisiere = require("./fisiere");
 
@@ -27,6 +28,19 @@ ipcMain.handle("fisiere:citesteSemnalari", (_ev, radacina) => raspuns(() => fisi
 ipcMain.handle("fisiere:paginaSursa", (_ev, radacina, sursa, pagina, latime) => raspuns(() => fisiere.paginaSursa(radacina, sursa, pagina, latime)));
 ipcMain.handle("fisiere:marcheazaCitite", (_ev, radacina, sectiune, data, profil) => raspuns(() => fisiere.marcheazaCitite(radacina, sectiune, data, profil)));
 ipcMain.handle("fisiere:anuleazaCitite", (_ev, radacina, cerinte, data, motiv) => raspuns(() => fisiere.anuleazaCitite(radacina, cerinte, data, motiv)));
+
+// „Discută grila” (doar Tyto nou): textul în clipboard, apoi aplicația de chat aleasă în Setări, numai una din listă (open -a).
+// Aplicația nu iese ea pe internet: deschide doar aplicația de chat, iar Andrei lipește textul acolo.
+const APLICATII_CHAT = ["Claude", "ChatGPT"];
+function discutaInChat(text, aplicatie) {
+  if (typeof text !== "string" || !text.trim() || text.length > 50000) throw new Error("textul grilei lipsește sau e prea lung");
+  if (aplicatie != null && !APLICATII_CHAT.includes(aplicatie)) throw new Error("aplicație de chat necunoscută: " + aplicatie);
+  clipboard.writeText(text);
+  if (!aplicatie) return {copiat: true, deschisa: null};
+  return new Promise((ok, nu) => execFile("/usr/bin/open", ["-a", aplicatie], {timeout: 10000}, err =>
+    err ? nu(new Error(`Grila e copiată, dar ${aplicatie} nu s-a deschis (e instalată?). Deschide-o tu și lipește cu ⌘V.`)) : ok({copiat: true, deschisa: aplicatie})));
+}
+if (NOU) ipcMain.handle("chat:discuta", (_ev, text, aplicatie) => raspuns(() => discutaInChat(text, aplicatie)));
 
 function fereastra() {
   pornitaLa ??= Date.now();

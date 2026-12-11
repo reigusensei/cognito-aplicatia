@@ -16,6 +16,9 @@ const extra = NOU ? {
   anuleazaCitite: (radacina, cerinte, data, motiv) => apel("fisiere:anuleazaCitite", radacina, cerinte, data, motiv),
 } : {};
 
+// „Discută grila” (Tyto nou): copiază textul și deschide aplicația de chat; separat de fișiere
+if (NOU) contextBridge.exposeInMainWorld("tytoChat", {discuta: (text, aplicatie) => apel("chat:discuta", text, aplicatie)});
+
 contextBridge.exposeInMainWorld("tytoFisiere", {
   ...extra,
   citeste: (radacina, nume) => apel("fisiere:citeste", radacina, nume),

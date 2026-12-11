@@ -1,5 +1,6 @@
 // Probă pe „Tyto nou” în Electron (main.js, preload.js, fisiere.js, nou.html), pe o copie a datelor:
 // electron test_electron_nou.cjs <folderul Cognito copiat> [folderul pentru capturi]
+// TYTO_HTML=alt.html (în acest folder) încarcă altă interfață, de exemplu versiunea dinainte, pentru capturile „înainte”
 // main.js primește numele „Tyto nou” (ca în construieste-nou.sh) și încarcă nou.html; toate funcțiile din fisiere.js sunt mutate
 // pe copie. Alături de copie se face un Biblioteca/ cu un PDF de probă, ca pagina reală să treacă prin PDFKit, ca în aplicație.
 const path = require("path");
@@ -19,7 +20,7 @@ app.setPath("userData", fs.mkdtempSync(path.join(os.tmpdir(), "tyto-nou-test-"))
 const pj = require.resolve("./package.json"), m = new Module(pj);
 m.exports = {...JSON.parse(fs.readFileSync(pj, "utf8")), productName: "Tyto nou"}; m.loaded = true; m.filename = pj; require.cache[pj] = m;
 const loadFile = BrowserWindow.prototype.loadFile;
-BrowserWindow.prototype.loadFile = function (f, o) { return loadFile.call(this, String(f).replace(/index\.html$/, "nou.html"), o); };
+BrowserWindow.prototype.loadFile = function (f, o) { return loadFile.call(this, String(f).replace(/index\.html$/, process.env.TYTO_HTML || "nou.html"), o); };
 
 const fisiere = require("./fisiere");
 const PREF = "~/Desktop/Medicina/Cognito";
@@ -100,6 +101,17 @@ app.whenReady().then(async () => {
   const bune = PROBA.itemi.find(i => i.id === it).variante.map((v, k) => v.corecta ? "ABCDE"[k] : null).filter(Boolean);
   await js(`(() => { const ord = [...document.querySelectorAll("#gmain .gopt")].map(b => b.dataset.l); ${JSON.stringify(bune)}.forEach(l => document.querySelectorAll("#gmain .gopt")[ord.indexOf(l)].click()); })()`);
   await captura("2-grila");
+  // modul focus (sarcina 42): tasta F adevărată îl pornește și îl oprește
+  if (await js(`!!document.querySelector("#gfocus")`)) {
+    win.webContents.sendInputEvent({type: "keyDown", keyCode: "F"}); win.webContents.sendInputEvent({type: "char", keyCode: "f"}); win.webContents.sendInputEvent({type: "keyUp", keyCode: "F"});
+    const pornit = await asteapta(() => js(`document.body.classList.contains("focus")`), 2000);
+    const lat = await js(`[getComputedStyle(document.querySelector(".side")).display, Math.round(document.querySelector("#gmain").getBoundingClientRect().width)].join(" ")`);
+    ok("tasta F (adevărată) pornește modul focus: fără bara laterală, grila mai lată", !!pornit && /^none \d+/.test(lat) && +lat.split(" ")[1] > 780, lat);
+    await sleep(200); await captura("2-grila-focus");
+    win.webContents.sendInputEvent({type: "keyDown", keyCode: "Escape"}); win.webContents.sendInputEvent({type: "keyUp", keyCode: "Escape"});
+    ok("Esc iese din focus", !!await asteapta(() => js(`!document.body.classList.contains("focus") && !document.querySelector("#grile").hidden`), 2000));
+  }
+  ok("„Discută grila” are legătura ei (tytoChat), separată de fișiere", !process.env.TYTO_HTML ? await js(`!!window.tytoChat && typeof window.tytoChat.discuta === "function"`) : true);
   await js(`document.querySelector("#gok").click()`);
   await asteapta(() => js(`!!document.querySelector("#gnext")`), 3000);
   const ex = await js(`(() => { const e = document.querySelector("#gexp"); if (!e) return null; const r = e.getBoundingClientRect(), p = e.querySelector("p");
@@ -115,6 +127,19 @@ app.whenReady().then(async () => {
   win.webContents.sendInputEvent({type: "keyDown", keyCode: "Escape"}); win.webContents.sendInputEvent({type: "keyUp", keyCode: "Escape"});
   await sleep(100);
   ok("Esc închide pagina, verdictul rămâne", await js(`document.querySelector("#sursa").hidden && !!document.querySelector("#gnext")`));
+  // fișa termenului deschisă dintr-un termen din grilă (sarcina 42: termenul marcat, caseta lângă el), pentru capturi
+  const dinGrila = await js(`(() => { const l = document.querySelector("#gmain .gopt.vd .ln, #gmain .gexp .ln"); if (l) { const g = l.closest(".gopt"); if (g && !g.classList.contains("deschisa")) g.click(); l.click(); return "termen"; }
+    const b = document.querySelector("#gvezi"); if (b) { b.click(); return "Fișa"; } return null; })()`);
+  if (dinGrila) {
+    await asteapta(() => js(`!document.querySelector("#drawer").hidden`), 2000); await sleep(250); await captura("5-fisa");
+    await js(`document.querySelector("#dMai") && document.querySelector("#dMai").click()`); await sleep(200); await captura("5-fisa-mai-mult");
+    win.webContents.sendInputEvent({type: "keyDown", keyCode: "Escape"}); win.webContents.sendInputEvent({type: "keyUp", keyCode: "Escape"});
+    ok("fișa deschisă din grilă se închide cu Esc, verdictul rămâne", !!await asteapta(() => js(`document.querySelector("#drawer").hidden && !!document.querySelector("#gnext")`), 2000), dinGrila);
+    if (!process.env.TYTO_HTML && await js(`!!document.querySelector("#gfocus")`)) {
+      await js(`document.querySelector("#gfocus").click()`); await sleep(250); await captura("3-verdict-focus");
+      await js(`document.querySelector("#gfocus").click()`); await sleep(100);
+    }
+  }
 
   // ⌘⇧N: semnalarea în copie
   win.webContents.sendInputEvent({type: "keyDown", keyCode: "N", modifiers: ["meta", "shift"]}); win.webContents.sendInputEvent({type: "keyUp", keyCode: "N", modifiers: ["meta", "shift"]});

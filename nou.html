@@ -326,9 +326,69 @@ button.badge:hover{background:var(--pan2)}
 #closing h2{font:500 28px/1.15 var(--disp);margin:0 0 10px}
 #closing p{color:var(--ink2);margin:0 0 18px}
 #closing .cact{display:flex;justify-content:flex-end;gap:10px}
+
+/* ---------- pornirea: cât se citesc datele, „Se încarcă…”, nu o fereastră goală */
+.incarc{text-align:center;margin-top:30vh}
+.incarc p{margin:0 0 8px}
+.incarc .ce{font:500 34px/1.1 var(--disp);color:var(--ink)}
+.incarc .lent{color:var(--ink2);max-width:440px;margin:14px auto 0}
+
+/* ---------- modul focus (grile): doar enunțul, variantele, butonul și, după răspuns, verdictul cu explicația */
+.focusb[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--pan)}
+.focusb[aria-pressed=true] kbd{background:transparent;color:inherit;border-color:currentColor;opacity:.7}
+.fdrag{display:none}
+body.focus .fdrag{display:block;position:fixed;left:0;right:0;top:0;height:36px;z-index:5;background:var(--bg);-webkit-app-region:drag;app-region:drag}
+body.focus .shell{grid-template-columns:minmax(0,1fr)}
+body.focus .side,body.focus .topbar,body.focus .ttabs{display:none}
+body.focus .mainc{grid-template-rows:minmax(0,1fr)}
+body.focus .stage{padding-top:44px}
+body.focus #grile .tmeta{justify-content:flex-end;max-width:min(940px,100%)}
+body.focus #grile .tmeta>span{display:none}
+body.focus #gseg{max-width:min(940px,100%);margin-bottom:30px}
+body.focus #gseg i{max-width:none;height:2px}
+body.focus #gmain{max-width:min(940px,100%)}
+body.focus #gmain .meta,body.focus #granguri,body.focus #gask{display:none}
+body.focus #gact>:not(#gok):not(#gnext):not(.sp){display:none}
+body.focus .prompt.long{font-size:clamp(22px,2.3vw,27px);line-height:1.45;margin-bottom:22px}
+body.focus .gopts{gap:10px}
+body.focus .gopt{font-size:19px;line-height:1.45;padding:14px 18px;min-height:60px}
+body.focus .gopt.vd{min-height:52px;padding:11px 18px}
+body.focus .gopt.vd:not(.deschisa) .gt,body.focus .gopt.vd .gs{line-height:30px}
+body.focus .gopt kbd{width:30px;height:30px;font-size:13.5px}
+body.focus .gopt.vd .gs{font-size:15px}
+body.focus .gopt .gv{font-size:15px}
+body.focus .gopt .gv .just{font-size:17.5px}
+body.focus .fb{font-size:16.5px}
+body.focus .fb>b:first-child{font-size:24px}
+body.focus #gfb .gl{font-size:18.5px}
+body.focus .gexp p{font-size:18px}
+body.focus .pgb{font-size:14px}
+
+/* ---------- fișa termenului: o singură coloană, termenul, „Pe scurt”, apoi restul, fiecare cu eticheta lui; termenul din care s-a deschis rămâne marcat */
+.fisa-din,.fisa-din:hover{background:var(--selbg);color:var(--ink);box-shadow:0 0 0 2px var(--acc);border-radius:4px;text-decoration:none}
+#drawer.ancorat{display:block;padding:0;background:rgba(30,34,40,.1)}
+#drawer.ancorat .cardf{position:absolute;overflow:auto}
+.cardf .dh .din{font-size:12.5px;color:var(--mut)}
+.cardf .dinapoi{display:block;margin:0 0 6px;font-size:13.5px}
+.cardf .dtip{margin:0 0 14px;font-size:13px;color:var(--mut)}
+.cardf .fsl{display:block;font:600 12px/1.4 var(--ui);color:var(--mut);letter-spacing:.05em;text-transform:uppercase;margin:0 0 3px}
+.cardf .pescurt{margin:0 0 14px;padding:10px 14px;border-left:3px solid var(--acc);background:var(--pan2);border-radius:0 10px 10px 0}
+.cardf .pescurt .glosa{margin:0;font:400 18px/1.5 var(--txt);color:var(--ink)}
+.cardf #dMai{margin-bottom:4px}
+.fsec{margin:0;padding:12px 0;border-top:1px solid var(--ln)}
+.fsec:first-child{border-top:0}
+.fsec p{margin:0 0 6px;font:400 16px/1.55 var(--txt);color:var(--ink)}
+.fsec p:last-child{margin-bottom:0}
+.fsec .dec{font-size:16px;color:var(--ink)}
+.fsec .tr{font-size:12px}
 </style>
 </head>
 <body>
+<div id="incarc" class="setup incarc" role="status" aria-live="polite">
+  <p class="ce">Se încarcă…</p>
+  <p class="small" id="incarcPas"></p>
+  <p class="small lent" id="incarcLent" hidden></p>
+</div>
 <div id="nodesk" class="setup" hidden>
   <h1>Tyto nou</h1>
   <p>Aplicația citește registrul, harta lexicului și banca de date direct din folderul Cognito, așa că merge doar ca aplicație Mac: deschide „Tyto nou” din Applications.</p>
@@ -376,7 +436,8 @@ button.badge:hover{background:var(--pan2)}
               <main class="tm" id="main"></main>
             </div>
             <div id="grile" hidden>
-              <div class="tmeta"><span id="gscope"></span><span id="gprog"></span><span id="gsaved"></span></div>
+              <div class="fdrag" aria-hidden="true"></div>
+              <div class="tmeta"><span id="gscope"></span><span id="gprog"></span><span id="gsaved"></span><button class="mini focusb" id="gfocus" aria-pressed="false" title="Ascunde meniurile: rămân doar grila și butonul">Focus <kbd>F</kbd></button></div>
               <div class="seg" id="gseg" aria-hidden="true"></div>
               <main class="tm" id="gmain"></main>
             </div>
@@ -1050,8 +1111,8 @@ function hideAll() {
   VIEWS.forEach(x => { $(x).hidden = true; });
   // testele ascunse nu primesc tastele (Enter, A–E); Teste le arată din nou exact cum erau, fără să le redeseneze
   $("#app").hidden = true; $("#grile").hidden = true; $("#tgol").hidden = true;
-  $("#setup").hidden = true; $("#nodesk").hidden = true;
-  closeDrawer(); hidePop(); inchidePaleta();
+  $("#setup").hidden = true; $("#nodesk").hidden = true; gataIncarcarea();
+  closeDrawer(); hidePop(); inchidePaleta(); aplicaFocus();
 }
 function show(name) {
   hideAll(); $("#shell").hidden = false;
@@ -1060,8 +1121,25 @@ function show(name) {
   else { $("#" + name).hidden = false; ECRAN = name === "acop" ? "progres" : name === "lotv" ? "lot" : name; }
   if (ECRAN !== "progres") PROG = {};
   document.querySelectorAll(".nav").forEach(b => b.classList.toggle("on", b.dataset.nav === ECRAN));
-  renderTabs(); crumb();
+  renderTabs(); crumb(); aplicaFocus();
 }
+
+// ---------- modul focus (doar pe ecranul de grile): butonul „Focus” și tasta F îl pornesc și îl opresc, Esc iese.
+// Alegerea se ține în localStorage, deci rămâne între runde și între porniri.
+let FOCUS = store.get("focus") === true;
+const inFocus = () => document.body.classList.contains("focus");
+function aplicaFocus() {
+  const on = FOCUS && !$("#shell").hidden && ECRAN === "teste" && !$("#grile").hidden;
+  document.body.classList.toggle("focus", on);
+  const b = $("#gfocus");
+  if (b) { b.setAttribute("aria-pressed", String(FOCUS)); b.innerHTML = FOCUS ? "Ieși din focus <kbd>esc</kbd>" : "Focus <kbd>F</kbd>"; }
+}
+function comutaFocus(v) {
+  FOCUS = v === undefined ? !FOCUS : !!v;
+  store.set("focus", FOCUS);
+  aplicaFocus();
+}
+$("#gfocus").onclick = () => { comutaFocus(); const n = $("#gnext") || $("#gagain") || $("#gok"); if (n) n.focus(); };
 function setBack() { crumb(); }
 
 // ---------- stiva de navigare: Esc și ⌘[ duc înapoi pe drumul parcurs (Esc închide întâi fereastra deschisă)
@@ -1075,6 +1153,7 @@ function inchideFereastra() {
   if (!$("#pop").hidden) { hidePop(); return true; }
   if (!$("#drawer").hidden) { closeDrawer(); return true; }
   if (ECRAN === "teste" && inchideSursa()) return true;
+  if (inFocus()) { comutaFocus(false); return true; }   // Esc (și ⌘[) ies întâi din modul focus, pe aceeași grilă
   return false;
 }
 function navBack() {
@@ -1289,11 +1368,11 @@ function deschideSursa(pag) {
 function inchideSursa() { if (!$("#sursa") || $("#sursa").hidden) return false; $("#sursa").hidden = true; $("#tlay").classList.remove("cu-sursa"); SURSA = null; const n = $("#gnext") || $("#gpag"); if (n && !$("#grile").hidden) n.focus(); return true; }
 $("#sursa").addEventListener("click", ev => {
   const p = ev.target.closest("[data-spag]"); if (p) { deschideSursa(+p.dataset.spag); return; }
-  const ln = ev.target.closest(".ln"); if (ln) openDrawer(BYID.get(ln.dataset.id));
+  const ln = ev.target.closest(".ln"); if (ln) openDrawer(BYID.get(ln.dataset.id), {din: ln});
 });
 // în test: termenii din justificări deschid fișa peste test; pagina deschide panoul sursei; greșelile din rezumat se revăd
 $("#teste").addEventListener("click", ev => {
-  const ln = ev.target.closest(".ln"); if (ln && $("#stage").contains(ln)) { ev.stopPropagation(); openDrawer(BYID.get(ln.dataset.id)); return; }
+  const ln = ev.target.closest(".ln"); if (ln && $("#stage").contains(ln)) { ev.stopPropagation(); openDrawer(BYID.get(ln.dataset.id), {din: ln}); return; }
   const pg = ev.target.closest("[data-pag]"); if (pg) { deschideSursa(+pg.dataset.pag); return; }
   const rv = ev.target.closest("[data-rev]"); if (rv && G && G.items) { openRevizie(G.items[+rv.dataset.rev]); return; }
   const rx = ev.target.closest("[data-revx]"); if (rx && R && R.items) { const x = R.items[+rx.dataset.revx]; openDrawer(x && (x.kind === "data" ? BYID.get(x.leg) : x.e)); }
@@ -1301,22 +1380,85 @@ $("#teste").addEventListener("click", ev => {
 
 // ---------- fișa termenului, peste ecran (și peste test): termenul și glosa; „Mai mult” deschide restul
 let FOCUS_INAINTE = null;
+// FISA: intrarea arătată, drumul prin casetă (legăturile din ea) și elementul din pagină din care s-a deschis (marcat cât e deschisă)
+let FISA = {id: null, stiva: [], din: null, mai: false};
 function deschideFereastraFisei(html) {
   const d = $("#drawer");
   if (d.hidden) FOCUS_INAINTE = document.activeElement;
   d.innerHTML = `<div class="cardf" role="dialog" aria-modal="true" aria-label="Fișa">${html}</div>`;
   d.hidden = false; d.scrollTop = 0;
+  aseazaFisa();
   if ($("#dX")) { $("#dX").onclick = closeDrawer; $("#dX").focus(); }
 }
-function openDrawer(e) {
+// caseta stă lângă termenul marcat (dedesubt sau deasupra, unde e mai mult loc), ca să se vadă de unde s-a deschis;
+// fără un termen de care să se lege (⌘K), stă la mijloc, ca până acum
+function aseazaFisa() {
+  const d = $("#drawer"), c = d.querySelector(".cardf"), din = FISA.din;
+  if (!c) return;
+  const r = din && din.isConnected && din.getBoundingClientRect ? din.getBoundingClientRect() : null;
+  if (!r || (!r.width && !r.height) || r.bottom < 0 || r.top > innerHeight) { d.classList.remove("ancorat"); c.removeAttribute("style"); return; }
+  d.classList.add("ancorat");
+  const w = Math.min(620, innerWidth - 24), jos = innerHeight - r.bottom - 14, sus = r.top - 14;
+  const st = {width: w + "px", left: Math.round(Math.max(12, Math.min(r.left + r.width / 2 - w / 2, innerWidth - w - 12))) + "px"};
+  if (jos >= sus) Object.assign(st, {top: Math.round(r.bottom + 8) + "px", bottom: "", maxHeight: Math.round(jos) + "px"});
+  else Object.assign(st, {bottom: Math.round(innerHeight - r.top + 8) + "px", top: "", maxHeight: Math.round(sus) + "px"});
+  Object.assign(c.style, st);
+}
+window.addEventListener("resize", () => { if (!$("#drawer").hidden) aseazaFisa(); });
+function marcheazaDin(el) {
+  if (FISA.din && FISA.din !== el) FISA.din.classList.remove("fisa-din");
+  FISA.din = el || null;
+  if (FISA.din) FISA.din.classList.add("fisa-din");
+}
+// restul fișei, în ordine fixă, fiecare parte cu eticheta ei; termenul și „Pe scurt” stau deasupra și nu se repetă aici
+function restulFisei(e) {
+  const seen = new Set([e.id]), lk = t => linkify(t, e.id, seen), parte = e.tip === "parte";
+  const sec = (lbl, corp) => corp ? `<section class="fsec"><span class="fsl">${lbl}</span>${corp}</section>` : "";
+  const p = t => t ? `<p>${t}</p>` : "";
+  const glosa = e.glosa || "";
+  let h = "";
+  if (e.sens && norm(e.sens) !== norm(glosa)) h += sec("Sensul", p(parte ? esc(e.sens) : lk(e.sens)));
+  if (e.definitie && norm(e.definitie) !== norm(e.sens) && norm(e.definitie) !== norm(glosa)) h += sec("Definiția", p(lk(e.definitie)));
+  if (e.descompunere) h += sec("Descompunerea", decHTML(e));
+  if (e.origine) h += sec("Originea", p(esc(e.origine)));
+  if (e.forma_lunga) h += sec("Forma lungă", p(esc(e.forma_lunga)));
+  if ((e.sinonime || []).length) h += sec("Sinonime", p(esc(e.sinonime.join(", "))));
+  const caps = CAPOF[e.id] || [];
+  if (caps.length) h += sec("Nu le confunda", caps.map(c => `<p>${capTitle(c, e.id)}: ${lk(c.sens)}</p>`).join(""));
+  const lista = a => a.slice(0, 12).map(x => peekBtn(x)).join(", ") + (a.length > 12 ? ` <span class="small">și încă ${a.length - 12}</span>` : "");
+  if (parte && PARTIN.get(e.id)) h += sec("Apare în", p(lista([...new Set(PARTIN.get(e.id))].sort(alpha))));
+  if (isTN(e)) {
+    const back = [...new Set(BACK.get(e.id) || [])].sort(alpha), bs = new Set(back.map(x => x.id));
+    const inr = e.categorie ? REG.filter(x => x !== e && isTN(x) && x.categorie === e.categorie && x.clasa === e.clasa && !bs.has(x.id)).sort(alpha) : [];
+    if (back.length) h += sec("Apare în", p(lista(back)));
+    if (inr.length) h += sec("Înrudite", p(lista(inr)));
+  }
+  const date = (LEGIDX.get(e.id) || []).filter(it => !exclus(it.key));
+  if (date.length) h += sec("Date de examen", date.map(it => { const v = stLabel(it.key); return `<p><span class="small">${esc(it.d.intrebare)}</span> → <b>${esc(it.d.raspuns)}</b> ${v ? `<span class="tr ${v[1]}">${esc(v[0])}</span>` : ""}</p>`; }).join(""));
+  const b = badges(e), l = lotsOf(e);
+  if (b || l.length) h += sec("În Tyto", `<p>${b}${l.length ? ` <span class="small">${esc(l.join(" · "))}</span>` : ""}</p>`);
+  return `<div class="ent" data-id="${esc(e.id)}">${h || `<p class="small">Fișa n-are alte părți.</p>`}</div>`;
+}
+// opt.din: elementul din pagină (termenul din grilă, butonul „Fișa”) din care s-a deschis; rămâne marcat cât e caseta deschisă.
+// O legătură din casetă deschide alt termen în aceeași casetă, cu „←” înapoi la cel dinainte.
+function openDrawer(e, opt = {}) {
   if (!e) return; hidePop();
   if (e.tip === "capcana") e = (e._sides || []).find(Boolean) || e;
-  const full = BYID.get(e.id) || e, id = full.id;
-  deschideFereastraFisei(`<div class="dh"><b>Din dicționar</b><button class="mini" id="dOpen">Deschide în Dicționar</button><button class="mini" id="dX" aria-label="Închide fișa">Închide <kbd>esc</kbd></button></div>
-    <p class="term">${esc(full.element)}</p><p class="glosa">${esc(full.glosa || cut(full.sens, 240))}</p>
-    <button class="mini" id="dMai" aria-expanded="false" aria-controls="dFull">Mai mult</button><div id="dFull" hidden>${card(full)}</div>`);
+  const full = BYID.get(e.id) || e, id = full.id, deschisa = !$("#drawer").hidden && FISA.id;
+  if (!deschisa) { FISA.stiva = []; FISA.mai = false; marcheazaDin(opt.din); }
+  else if (!opt.inapoi && FISA.id !== id) FISA.stiva.push(FISA.id);
+  if (opt.din && deschisa) marcheazaDin(opt.din);
+  FISA.id = id;
+  const prev = FISA.stiva.length && BYID.get(FISA.stiva[FISA.stiva.length - 1]);
+  const dinGrila = FISA.din && $("#teste").contains(FISA.din);
+  deschideFereastraFisei(`<div class="dh"><b>Dicționar${dinGrila ? ` <span class="din">· deschis din grilă (termenul marcat)</span>` : ""}</b><button class="mini" id="dOpen">Deschide în Dicționar</button><button class="mini" id="dX" aria-label="Închide fișa">Închide <kbd>esc</kbd></button></div>
+    ${prev ? `<button class="go dinapoi" id="dInapoi">← înapoi la „${esc(prev.element)}”</button>` : ""}
+    <p class="term">${esc(full.element)}</p><p class="dtip">${esc(TIPL(full))}</p>
+    <div class="pescurt"><span class="fsl">Pe scurt</span><p class="glosa">${esc(full.glosa || cut(full.sens, 240))}</p></div>
+    <button class="mini" id="dMai" aria-expanded="${FISA.mai}" aria-controls="dFull">${FISA.mai ? "Mai puțin" : "Mai mult"}</button><div id="dFull"${FISA.mai ? "" : " hidden"}>${restulFisei(full)}</div>`);
   $("#dOpen").onclick = () => { closeDrawer(); goEntry(id); };
-  $("#dMai").onclick = () => { const f = $("#dFull"); f.hidden = !f.hidden; $("#dMai").setAttribute("aria-expanded", String(!f.hidden)); $("#dMai").textContent = f.hidden ? "Mai mult" : "Mai puțin"; };
+  if (prev) $("#dInapoi").onclick = () => { const p = FISA.stiva.pop(); openDrawer(BYID.get(p), {inapoi: true}); };
+  $("#dMai").onclick = () => { const f = $("#dFull"); f.hidden = !f.hidden; FISA.mai = !f.hidden; $("#dMai").setAttribute("aria-expanded", String(!f.hidden)); $("#dMai").textContent = f.hidden ? "Mai mult" : "Mai puțin"; };
 }
 // o greșeală din rezumatul rundei, revăzută peste rezumat
 function openRevizie(g) {
@@ -1330,13 +1472,14 @@ function openRevizie(g) {
 }
 function closeDrawer() {
   const d = $("#drawer"); if (!d || d.hidden) return;
-  d.hidden = true; d.innerHTML = "";
+  d.hidden = true; d.innerHTML = ""; d.classList.remove("ancorat");
+  marcheazaDin(null); FISA = {id: null, stiva: [], din: null, mai: false};
   const f = FOCUS_INAINTE; FOCUS_INAINTE = null;
   revinoLa(f);
 }
 $("#drawer").addEventListener("click", ev => {
   if (ev.target === $("#drawer")) { closeDrawer(); return; }
-  if (ev.target.closest("#dX, #dOpen, #dMai")) return;
+  if (ev.target.closest("#dX, #dOpen, #dMai, #dInapoi")) return;
   const ln = ev.target.closest(".ln"); if (ln) { openDrawer(BYID.get(ln.dataset.id)); return; }
   onRead(ev, "drawer");
 });
@@ -1492,7 +1635,12 @@ function showPagina(v) {
     $("#smain").innerHTML = `<h2>Semnalări</h2><p class="small">Le citești aici; starea o scrie Octopus. Ecranul întreg vine în etapa 5.</p>` +
       (l.length ? `<ul style="list-style:none;padding:0">${l.map(x => `<li class="ent"><b>${esc(x.fel)}</b> <span class="small">· ${esc(String(x.la).slice(0, 16).replace("T", " "))} · ${esc(x.stare === "deschisa" ? "deschisă" : x.stare === "rezolvata" ? "rezolvată" + (x.versiune ? " în " + x.versiune : "") : x.stare || "")}</span><p>${esc(x.text)}</p><p class="small">${esc(Object.entries(x.context || {}).filter(([, v]) => v).map(([k, v]) => k + ": " + v).join(" · "))}</p></li>`).join("")}</ul>` : `<p class="empty">Nicio semnalare încă. ⌘⇧N „Nu-mi place” și ⌘⇧I „Idee” le adaugă de oriunde.</p>`);
   } else {
-    $("#xmain").innerHTML = `<h2>Setări</h2><p>Folderul Cognito: <b>${esc(ROOT)}</b></p><div class="row"><button id="xRoot">Schimbă folderul</button></div><p class="small">Tema de noapte vine mai târziu; culorile sunt deja variabile.</p>`;
+    const ch = aplicatiaChat();
+    $("#xmain").innerHTML = `<h2>Setări</h2><p>Folderul Cognito: <b>${esc(ROOT)}</b></p><div class="row"><button id="xRoot">Schimbă folderul</button></div>` +
+      `<h3 style="font:500 24px/1.2 var(--disp);margin:30px 0 6px">„Discută grila”</h3><p>Pe ecranul de verdict, butonul copiază grila, bifele tale, cheia și explicația, ca întrebare gata de lipit, și deschide aplicația de chat aleasă aici.</p>` +
+      `<div class="row"><label for="xChat" class="lbl">Aplicația de chat</label><select id="xChat">${[...APLICATII_CHAT.map(x => [x, x]), ["", "niciuna: doar copiază"]].map(([v, t]) => `<option value="${esc(v)}"${v === ch ? " selected" : ""}>${esc(t)}</option>`).join("")}</select></div>` +
+      `<p class="small">Tema de noapte vine mai târziu; culorile sunt deja variabile.</p>`;
+    $("#xChat").onchange = () => { store.set("chat", $("#xChat").value); toast($("#xChat").value ? `„Discută grila” deschide ${$("#xChat").value}.` : "„Discută grila” doar copiază grila."); };
     $("#xRoot").onclick = () => { hideAll(); $("#shell").hidden = true; $("#setup").hidden = false; $("#root").focus(); };
   }
 }
@@ -1636,7 +1784,7 @@ function onRead(ev, ctx) {
   const t = ev.target.closest("[data-test]"); if (t && TESTS.has(t.dataset.test)) { const x = TESTS.get(t.dataset.test); startTest(x.scope, x.mod); return; }
   if (ev.target.closest("[data-unsel]")) { VIEW.id = null; renderEntry(); seeRow(); return; }
   const s = ev.target.closest("[data-sel]"); if (s && ctx === "dict") { selectEntry(s.dataset.sel); return; }
-  const pk = ev.target.closest("[data-peek]"); if (pk) { if (ctx === "dict") goEntry(pk.dataset.peek); else openDrawer(BYID.get(pk.dataset.peek)); return; }
+  const pk = ev.target.closest("[data-peek]"); if (pk) { if (ctx === "dict") goEntry(pk.dataset.peek); else openDrawer(BYID.get(pk.dataset.peek), ctx === "drawer" ? {} : {din: pk}); return; }
   const ln = ev.target.closest(".ln"); if (ln) { showPop(ln, ctx === "drawer"); return; }
   const g = ev.target.closest("[data-go]"); if (g) { if (ctx === "drawer") openDrawer(BYID.get(g.dataset.go)); else goEntry(g.dataset.go); return; }
   const l = ev.target.closest("[data-lit]"); if (l && ctx === "dict") { $("#q").value = ""; VIEW.q = ""; VIEW.l = l.dataset.lit; renderDict(); }
@@ -1823,14 +1971,49 @@ function renderCorectareGrila() {
   if ($("#gask")) $("#gask").hidden = true;
   const el = it.cerinte.map(c => (RG.cer.get(c) || {}).element).map(id => id && BYID.get(id)).find(Boolean);
   $("#gact").innerHTML = `<button id="gpag" class="mini">Vezi pagina</button>` + (el ? `<button id="gvezi" class="mini">Fișa: ${esc(dn(el))}</button>` : "") +
-    `<button id="gneclar" class="mini">Neclar</button><button id="gnu" class="mini">Nu-mi place</button><span class="sp"></span><button class="pri" id="gnext">${G.i + 1 < G.items.length ? "Continuă" : "Vezi runda"} ↵</button>`;
-  if (el) $("#gvezi").onclick = () => openDrawer(el);
+    `<button id="gdiscuta" class="mini" title="Copiază grila, bifele tale, cheia și explicația ca întrebare și deschide aplicația de chat din Setări">Discută grila</button><button id="gneclar" class="mini">Neclar</button><button id="gnu" class="mini">Nu-mi place</button><span class="sp"></span><button class="pri" id="gnext">${G.i + 1 < G.items.length ? "Continuă" : "Vezi runda"} ↵</button>`;
+  if (el) $("#gvezi").onclick = () => openDrawer(el, {din: $("#gvezi")});
   $("#gpag").onclick = () => deschideSursa();
   // „Neclar” la grile: o semnalare în semnalari.jsonl (Tyto n-are alt loc pentru grile), cu grila în context
   $("#gneclar").onclick = () => deschideCaptura("semnalari", "Neclar: ");
   $("#gnu").onclick = () => deschideCaptura("semnalari");
+  $("#gdiscuta").onclick = () => discutaGrila(g);
   renderSeg();
   $("#gnext").onclick = urmatoareaGrila; $("#gnext").focus();
+}
+// ---------- „Discută grila”: grila, bifele, cheia și explicația, ca întrebare gata de lipit, în clipboard; apoi aplicația de chat din Setări
+const APLICATII_CHAT = ["Claude", "ChatGPT"];
+const aplicatiaChat = () => { const x = store.get("chat"); return x === "" || APLICATII_CHAT.includes(x) ? x : "Claude"; };
+function textDiscutie(g) {
+  const it = g.it, afis = l => LIT[g.ordine.indexOf(l)], V = new Map(it.variante.map(v => [v.litera, v]));
+  const lista = a => a.length ? a.map(afis).sort().join(", ") : "nimic";
+  const corecte = it.variante.filter(v => v.corecta).map(v => v.litera);
+  const omise = corecte.filter(l => !g.bifate.includes(l)), plus = g.bifate.filter(l => !V.get(l).corecta);
+  const {src} = sursaGrilei(it), ex = it.explicatie;
+  const r = ["Vreau să discutăm o grilă din Tyto: n-am înțeles-o doar din explicație.", "",
+    `Grila (rangul ${it.rang}${src ? `; ${src.autor}${src.an ? " " + src.an : ""}` : ""}; ${it.id}):`, it.enunt, "",
+    ...g.ordine.map((l, k) => `${LIT[k]}. ${V.get(l).text}`), "",
+    `Cheia: ${lista(corecte)}`,
+    `Eu am bifat: ${lista(g.bifate)} (${g.ok ? "corect" : "greșit" + [omise.length ? `; am omis ${lista(omise)}` : "", plus.length ? `; am bifat în plus ${lista(plus)}` : ""].join("")})`, "",
+    "Justificările din sursă:",
+    ...g.ordine.map(l => V.get(l)).map(v => `${afis(v.litera)} (${v.corecta ? "adevărată" : "falsă"}): ${v.justificare || "—"} (${paginaSursa(it, v.pagina)})`)];
+  if (ex && (ex.de_ce || ex.capcana)) r.push("", "Explicația din Tyto:", ...(ex.de_ce ? ["De ce: " + ex.de_ce] : []), ...(ex.capcana ? ["Capcana: " + ex.capcana] : []));
+  if (it.pas_decisiv) r.push("", "Pasul decisiv: " + it.pas_decisiv);
+  r.push("", "Ce nu înțeleg: ");
+  return r.join("\n");
+}
+async function discutaGrila(g) {
+  if (!g || !g.bifate) return;
+  const text = textDiscutie(g), aplicatie = aplicatiaChat();
+  try {
+    if (globalThis.tytoChat && globalThis.tytoChat.discuta) await globalThis.tytoChat.discuta(text, aplicatie || null);
+    else if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(text); if (aplicatie) { toast(`Grila e copiată. Deschide ${aplicatie} și lipește-o (⌘V).`); return; } }
+    else throw new Error("clipboardul nu e disponibil aici");
+    toast(aplicatie ? `Grila e copiată; în ${aplicatie}, lipește-o cu ⌘V și scrie ce nu înțelegi.` : "Grila e copiată: lipește-o în chat cu ⌘V.");
+  } catch (e) {
+    const m = String(e && e.message || e);
+    toast(/copiat/.test(m) ? m : "Grila nu s-a putut copia: " + m);
+  }
 }
 function urmatoareaGrila() {
   if (!G || !G.answered) return;
@@ -1853,6 +2036,7 @@ document.addEventListener("keydown", ev => {
   if ($("#grile").hidden || !G || !G.items || ovr() || ev.metaKey || ev.ctrlKey || ev.altKey) return;
   const a = document.activeElement || {}, tag = a.tagName || "";
   if (/INPUT|TEXTAREA|SELECT/.test(tag)) return;
+  if (ev.key === "f" || ev.key === "F") { ev.preventDefault(); comutaFocus(); return; }
   if (!G.answered && G.items[G.i] && ev.key.length === 1) {
     const k = "ABCDE".indexOf(ev.key.toUpperCase()), n = "12345".indexOf(ev.key), idx = k >= 0 ? k : n;
     if (idx >= 0) { ev.preventDefault(); bifeaza(G.items[G.i].ordine[idx]); return; }
@@ -1946,21 +2130,38 @@ $("#amain").addEventListener("click", async ev => {
     catch (e) { an.disabled = false; an.insertAdjacentHTML("afterend", `<span class="err">${esc(e && e.message)}</span>`); }
     return;
   }
-  const pk = ev.target.closest("[data-peek]"); if (pk) openDrawer(BYID.get(pk.dataset.peek));
+  const pk = ev.target.closest("[data-peek]"); if (pk) openDrawer(BYID.get(pk.dataset.peek), {din: pk});
 });
 
 
 // ======================================================================= pornirea
+// ---------- pornirea: cât se citesc datele, „Se încarcă…” cu pasul în curs (nu o fereastră goală); dacă durează, spune unde a rămas
+const INCARCARE_LENTA_MS = 12000;
+let incarcT = null;
+function seIncarca(pas) {
+  const x = $("#incarc"); if (!x) return;
+  if (x.hidden) { x.hidden = false; $("#incarcLent").hidden = true; }
+  $("#incarcPas").textContent = pas || "";
+  clearTimeout(incarcT);
+  incarcT = setTimeout(() => { if ($("#incarc").hidden) return; $("#incarcLent").hidden = false;
+    $("#incarcLent").textContent = `Durează mai mult decât de obicei (${$("#incarcPas").textContent || "pornirea"}). Dacă rămâne așa, închide aplicația și deschide-o din nou.`; }, INCARCARE_LENTA_MS);
+}
+function gataIncarcarea() { clearTimeout(incarcT); const x = $("#incarc"); if (x) x.hidden = true; }
 async function open() {
   $("#seterr").textContent = "";
   ROOT = $("#root").value.trim();
+  $("#setup").hidden = true;
   try {
+    seIncarca("dicționarul (registru_apis.json)");
     const reg = await readJSON("Sistem/registru_apis.json");
+    seIncarca("progresul (lexic.json)");
     const lex = await readJSON("Sistem/lexic.json", {elemente: {}, istoric: []});
     LEX = lexiculDinFisier(lex);
     buildIndexes(reg);
     DATAERR = "";
+    seIncarca("banca de date (date.json)");
     try { buildData(await readJSON("Sistem/date.json", {banci: []})); } catch (e) { buildData({banci: []}); DATAERR = "Banca de date (Sistem/date.json) nu se poate citi: " + (e && e.message) + ". Cifrele, numele și listele lipsesc până o repară Tyto în chat."; }
+    seIncarca("grilele (cognito.db)");
     await incarcaRegistrul();
     store.set("root", ROOT);
   } catch (e) {
@@ -1993,10 +2194,10 @@ window.addEventListener("focus", async () => { // ce a scris chatul (tyto.py) î
 (async () => {
   $("#root").value = store.get("root") || (() => { try { return JSON.parse(localStorage.getItem("tylex.root")); } catch (e) { return null; } })() || "~/Desktop/Medicina/Cognito";
   F = globalThis.tytoFisiere || null;
-  if (!F) { $("#nodesk").hidden = false; return; }
+  if (!F) { gataIncarcarea(); $("#nodesk").hidden = false; return; }
   // la închiderea ferestrei, ultimul răspuns se scrie înainte ca fereastra să dispară
   if (F.laInchidere) F.laInchidere(salvatInainteDeInchidere);
-  if ($("#root").value) open(); else $("#setup").hidden = false;
+  if ($("#root").value) open(); else { gataIncarcarea(); $("#setup").hidden = false; }
 })();
 }
 </script>
