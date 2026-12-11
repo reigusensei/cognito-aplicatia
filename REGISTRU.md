@@ -1,5 +1,5 @@
 # Registrul nou (SQLite): proiectul
-Scris de Octopus (Claude), 2026-12-09, după decizia lui Andrei. Implementarea: Claude Code, verificarea: Codex (GPT) și Octopus. Reguli: `Protocoale/Nucleu_vX.md` §3 (Sursa, Progresul pe bibliografie), `Protocoale/Tyto_vX.md` §2–§3, `Protocoale/Principii_invatare.md`.
+Scris de Octopus (Claude), 2026-12-09, după decizia lui Andrei. Implementarea: Claude Code, verificarea: Codex (GPT) și Octopus. Reguli: `Protocoale/Nucleu_vX.md` §3 (Sursa), `Protocoale/Sistem_echipa.md` (Progresul pe bibliografie), `Protocoale/Tyto_vX.md` §2–§3, `Protocoale/Principii_invatare.md`.
 
 ## De ce
 Volumul crește (zeci de materiale, cărți de referință, grile pe ranguri, încercări). Fișierele JSON de azi (`registru_apis.json`, `date.json`, `lexic.json`) nu au legături între surse, pagini, cerințe și itemi, se scriu întregi la fiecare schimbare și devin greu de verificat. Un singur fișier SQLite (`Sistem/cognito.db`) dă: legături verificabile, scrieri sigure (tranzacții), căutare rapidă (index de text), fără server și fără cost.
@@ -11,7 +11,7 @@ Lucrurile noi se creează direct în baza de date; nimic din ce există nu se mu
 |---|---|---|
 | `surse` | cărțile, cursurile, prezentările | id stabil, fișierul din Biblioteca (drum relativ), autor, titlu, an, ediția, felul (facultate / referință), limba, are text (OCR da/nu) |
 | `sectiuni` | cuprinsul fiecărei surse | id, sursa, părintele (capitol → subcapitol), titlul, pagina tipărită de început și de sfârșit, decalajul față de PDF (sau pagina PDF), ordinea |
-| `cerinte` | lista finită de cerințe verificabile ale unei secțiuni (Nucleu §3) | id, secțiunea, pagina, textul cerinței (o afirmație scurtă), tipul (definiție, mecanism, valoare, listă, excepție…), legătura opțională spre un element din dicționar |
+| `cerinte` | lista finită de cerințe verificabile ale unei secțiuni (`Sistem_echipa.md`, „Progresul pe bibliografie”) | id, secțiunea, pagina, textul cerinței (o afirmație scurtă), tipul (definiție, mecanism, valoare, listă, excepție…), legătura opțională spre un element din dicționar |
 | `itemi` | grilele și datele noi | id stabil, cerința (sau cerințele), rangul (D, C, B, A, S), tipul (grilă, valoare, nume, listă…), familia (id-ul cerinței + numărul), enunțul, variantele (5, cu verdictul, justificarea și pagina fiecăreia), starea (nesigur / verificat de celălalt model / exclus), cine l-a generat și cine l-a verificat |
 | `profiluri` | bibliografiile de examen | id, numele (de ex. „Genetică, examen LP”), lista de surse cu intervalele de pagini sau secțiunile, regulile de punctaj la simulare |
 | `incercari` | (mutate din `incercari.jsonl` când aplicația trece pe baza de date) | id stabil, itemul, modul, rangul, treapta, răspunsul, verdictul, indiciul, data, timpul, traseul |
