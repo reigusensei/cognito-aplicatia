@@ -26,6 +26,7 @@ ipcMain.handle("fisiere:adaugaSemnalare", (_ev, radacina, fel, intrare) => raspu
 ipcMain.handle("fisiere:citesteSemnalari", (_ev, radacina) => raspuns(() => fisiere.citesteSemnalari(radacina)));
 ipcMain.handle("fisiere:paginaSursa", (_ev, radacina, sursa, pagina, latime) => raspuns(() => fisiere.paginaSursa(radacina, sursa, pagina, latime)));
 ipcMain.handle("fisiere:marcheazaCitite", (_ev, radacina, sectiune, data, profil) => raspuns(() => fisiere.marcheazaCitite(radacina, sectiune, data, profil)));
+ipcMain.handle("fisiere:anuleazaCitite", (_ev, radacina, cerinte, data, motiv) => raspuns(() => fisiere.anuleazaCitite(radacina, cerinte, data, motiv)));
 
 function fereastra() {
   pornitaLa ??= Date.now();

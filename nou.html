@@ -99,6 +99,9 @@ button.pri kbd{background:transparent;color:inherit;border-color:currentColor;op
 .cuprins{margin:10px 4px 0;font-size:13.5px;color:var(--mut)}
 .cuprins b{color:var(--ink);font-variant-numeric:tabular-nums}
 .mesaj{margin-top:14px;font-size:13.5px;color:var(--acc)}
+.continua{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;margin-top:12px;padding:0 18px;text-align:left;font-size:15px;font-weight:600}
+.continua small{flex:1;font-weight:400;font-size:13px;color:var(--mut)}
+.lotl{list-style:none;padding:0;margin:8px 0 0}.lotl li{display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--ln)}.lotl li span{flex:1}
 @media(max-width:720px){.variante{grid-template-columns:1fr}.st .ornament{display:none}}
 
 /* ---------- Teste */
@@ -684,6 +687,8 @@ function linkify(text, self, seen) {
 
 // ======================================================================= loturile
 const lotName = k => { const l = LOTS[k] || {}; return `${l.materie || "?"} · lotul ${l.nr ?? "?"}`; };
+// locul din lectura unui lot: în lexic.json (tyto_app.locuri_loturi, comun cu Tyto) și, de rezervă, în localStorage
+const lotPosition = k => LEX.locuri_loturi[k] || store.get("lotpos:" + k);
 function checkAutoClose() {
   const inchise = loturiDeInchis(LEX, LOTORD, ELOT);
   for (const k of inchise) modificaLexicul({loturi_inchise: {[k]: localISO()}, inchidere_automata: true});
@@ -982,10 +987,11 @@ function activitateDeReluat() {
   const activitati = [...(store.get("activitati") || [])];
   if (runda) activitati.push({tip: "test", id: runda.id});
   if (rg) activitati.push({tip: "grile", id: rg.id});
+  const st = lotStates(LEX, LOTORD, ELOT);
   for (const a of activitati) {
-    if (a.tip === "test" && runda?.id === a.id) return a;
+    if (a.tip === "test" && runda?.id === a.id && poateReluaTestul(runda, st)) return a;
     if (a.tip === "grile" && rg?.id === a.id) return a;
-    if (a.tip === "lot" && LOTS[a.lot] && !LEX.loturi_inchise[a.lot]) return a;
+    if (a.tip === "lot" && st[a.lot] === "deschis") return a;
     if (a.tip === "dict" && BYID.has(a.id)) return a;
   }
   const id = store.get("dictsel");
@@ -999,11 +1005,43 @@ function activitateDeReluat() {
 const ovr = () => !$("#drawer").hidden || !$("#pal").hidden || !$("#cap").hidden || !$("#closing").hidden;
 const VIEWS = ["#start", "#teste", "#acop", "#dict", "#lotv", "#biblioteca", "#semnalari", "#setari"];
 const NUMEV = {start: "Start", teste: "Teste", progres: "Progres", dict: "Dicționar", lot: "Lectură", biblioteca: "Bibliotecă", semnalari: "Semnalări", setari: "Setări"};
+// ---------- lectura unui lot (Lexic): fișele lotului, în ordinea lui Apis; locul se ține minte pe lot
+function showLot(k) {
+  if (!LOTS[k]) { showStart(); return; }
+  VIEW = {name: "lot", lot: k}; retineActivitatea({tip: "lot", lot: k}); show("lotv"); TESTS.clear(); NT = 0;
+  const l = LOTS[k], list = ELOT.get(k) || [];
+  let h = `<p class="crumbp">Lectură · ${esc(lotStates(LEX, LOTORD, ELOT)[k] === "deschis" ? "în lucru" : "lot")}</p><h2>${esc(lotName(k))}</h2>`;
+  if (l.surse || l.presupune) h += `<div class="intro">${l.surse ? `<p>${esc(l.surse)}</p>` : ""}${l.presupune ? `<p><span class="lbl">Presupune:</span>${linkify(l.presupune)}</p>` : ""}</div>`;
+  h += `<p class="small">${list.length} elemente, în ordinea în care le-a scris Apis. Testul din lot include și părțile de cuvânt de care au nevoie termenii lui.</p>`;
+  const pos = lotPosition(k), pe = pos ? list.find(x => x.e.id === pos) : null;
+  h += modeButtons({k: "lot", lot: k}, VIEW);
+  if (pe) h += `<button class="pri" id="resume">Continuă de unde ai rămas: ${esc(dn(pe.e))}</button>`;
+  h += list.map(x => card(x.e, x.comp)).join("") || `<p class="empty">Lotul e gol.</p>`;
+  $("#lread").innerHTML = h;
+  const go = () => { const el = pe && document.querySelector(`#lread article.ent[data-id="${CSS.escape(pe.e.id)}"]`); if (el && el.scrollIntoView) el.scrollIntoView({block: "start"}); };
+  if ($("#resume")) $("#resume").onclick = go;
+  $("#lotv").scrollTop = 0;
+  go(); crumb();
+}
+// locul din lot: primul element vizibil (sub marginea de sus a ecranului), ținut minte pe lot
+let lotT = null;
+function salveazaLoculDinLot() {
+  const v = $("#lotv");
+  clearTimeout(lotT);
+  if (!v || v.hidden || VIEW.name !== "lot" || v.scrollTop < 200) return;
+  const sus = v.getBoundingClientRect().top + 120;
+  const articol = [...document.querySelectorAll("#lread article.ent")].find(a => a.getBoundingClientRect().bottom > sus);
+  if (!articol) return;
+  const k = VIEW.lot, id = articol.dataset.id;
+  store.set("lotpos:" + k, id);
+  if (id !== LEX.locuri_loturi[k]) { modificaLexicul({locuri_loturi: {[k]: id}}); persist(); }
+}
+$("#lotv").addEventListener("scroll", () => { if (VIEW.name !== "lot") return; clearTimeout(lotT); lotT = setTimeout(salveazaLoculDinLot, 250); }, {passive: true});
+$("#lread").addEventListener("click", ev => onRead(ev, "lot"));
 let ECRAN = "start";        // ecranul curent: bara laterală, calea, stiva
 let ULTIMUL_TEST = null;    // "app" (Piese…Liste) sau "grile": testul deschis, ca Teste să-l arate exact cum era
 let PROG = {};              // Progres: {alege} (alegerea secțiunii de pe Start), {sec} sau {cer} (ținta din ⌘K)
 function sus() { document.querySelectorAll(".view").forEach(v => { if (!v.hidden) v.scrollTop = 0; }); const s = $("#stage"); if (s) s.scrollTop = 0; }
-function salveazaLoculDinLot() {}   // lectura pe loturi nu e în interfața nouă (vezi raportul); funcția rămâne pentru închidere
 function hideAll() {
   VIEWS.forEach(x => { $(x).hidden = true; });
   // testele ascunse nu primesc tastele (Enter, A–E); Teste le arată din nou exact cum erau, fără să le redeseneze
@@ -1024,8 +1062,8 @@ function setBack() { crumb(); }
 
 // ---------- stiva de navigare: Esc și ⌘[ duc înapoi pe drumul parcurs (Esc închide întâi fereastra deschisă)
 let NAV = [];
-const snap = () => ECRAN === "dict" ? {v: "dict", l: VIEW.l, id: VIEW.id, q: VIEW.q} : ECRAN === "progres" ? {v: "progres", ...PROG} : {v: ECRAN};
-function pushNav() { if ($("#shell").hidden) return; const s = snap(), t = NAV[NAV.length - 1]; if (!t || JSON.stringify(t) !== JSON.stringify(s)) NAV.push(s); if (NAV.length > 80) NAV.shift(); }
+const snap = () => ECRAN === "dict" ? {v: "dict", l: VIEW.l, id: VIEW.id, q: VIEW.q} : ECRAN === "progres" ? {v: "progres", ...PROG} : ECRAN === "lot" ? {v: "lot", lot: VIEW.lot} : {v: ECRAN};
+function pushNav() { salveazaLoculDinLot(); if ($("#shell").hidden) return; const s = snap(), t = NAV[NAV.length - 1]; if (!t || JSON.stringify(t) !== JSON.stringify(s)) NAV.push(s); if (NAV.length > 80) NAV.shift(); }
 function inchideFereastra() {
   if (!$("#closing").hidden) return true;
   if (!$("#cap").hidden) { inchideCaptura(); return true; }
@@ -1037,6 +1075,7 @@ function inchideFereastra() {
 }
 function navBack() {
   if (inchideFereastra()) return;
+  salveazaLoculDinLot();
   const s = NAV.pop();
   if (!s) { if (ECRAN !== "start") showStart(); return; }
   mergiLa(s);
@@ -1045,6 +1084,7 @@ function mergiLa(s) {
   if (s.v === "dict") showDict(s);
   else if (s.v === "progres" && RG) { PROG = {alege: s.alege, sec: s.sec, cer: s.cer}; showAcoperire(); }
   else if (s.v === "teste") showTeste();
+  else if (s.v === "lot" && LOTS[s.lot]) showLot(s.lot);
   else if (["biblioteca", "semnalari", "setari"].includes(s.v)) showPagina(s.v);
   else showStart();
 }
@@ -1069,6 +1109,7 @@ function crumb() {
   }
   if (ECRAN === "progres") { const s = PROG.sec && RG && RG.sect.get(PROG.sec), c = PROG.cer && RG && RG.cer.get(PROG.cer); if (s) p.push(s.titlu); else if (c) p.push((RG.sect.get(c.sectiune) || {}).titlu || "", "p. " + c.pagina); }
   if (ECRAN === "dict" && VIEW.id && BYID.get(VIEW.id)) p.push(dn(BYID.get(VIEW.id)));
+  if (ECRAN === "lot" && VIEW.lot) p.push(lotName(VIEW.lot));
   const q = p.filter(Boolean);
   $("#crumb").innerHTML = q.map((x, i) => i === q.length - 1 ? `<b>${esc(x)}</b>` : `<span>${esc(x)}</span>`).join(`<span class="sep">/</span>`);
 }
@@ -1098,6 +1139,19 @@ function reiaActivitatea(a) {
   return false;
 }
 // primul mod de Lexic cu ce întreba, când bibliografia n-are grile
+// „Continuă”: ultima activitate, oricare ar fi (o rundă de Lexic, de date sau de grile, lectura unui lot, o fișă din Dicționar)
+function descrieActivitatea(a) {
+  if (a.tip === "test" || a.tip === "grile") return descrieRunda(a);
+  if (a.tip === "lot") { const e = BYID.get(lotPosition(a.lot)); return `Lectură · ${lotName(a.lot)}${e ? " · " + dn(e) : ""}`; }
+  return "Dicționar · " + dn(BYID.get(a.id));
+}
+function continua() {
+  const a = activitateDeReluat();
+  if (!a) return;
+  if (a.tip === "test" || a.tip === "grile") { if (!reiaActivitatea(a)) showStart(); return; }
+  viaContinuare = true; pushNav();
+  if (a.tip === "lot") showLot(a.lot); else showDict({id: a.id});
+}
 function primulMod() { const c = modeCounts({k: "tot"}); const m = MODURI.find(([id]) => c[id].n); return m ? m[0] : null; }
 function rundaNoua(sc) {
   if (RG && grileDin(sc || {k: "tot"}).length) { startGrile(sc || {k: "tot"}); return true; }
@@ -1145,7 +1199,7 @@ function showStart(pastreaza) {
   VIEW = {name: "start"}; show("start");
   const a = rundaInCurs(), ng = RG ? grileDin({k: "tot"}).length : 0, ngr = RG ? grileDin({k: "gresite"}).length : 0;
   const ce = a ? "Reia: " + descrieRunda(a) : ng ? `O rundă nouă de 10 grile din ${ng}` : primulMod() ? `O rundă nouă de ${MODNUME[primulMod()]}` : "Nimic de întrebat încă";
-  const ult = ultimaSesiune();
+  const ult = ultimaSesiune(), cont = activitateDeReluat();
   $("#start").innerHTML = `<div class="st">
     <svg class="ornament" viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="92" fill="none" stroke="currentColor" stroke-width=".6"/><circle cx="100" cy="100" r="70" fill="none" stroke="currentColor" stroke-width=".5" stroke-dasharray="1.5 3"/><path d="M100 4v14M100 182v14M4 100h14M182 100h14" stroke="currentColor"/><path d="M100 30l7 63 63 7-63 7-7 63-7-63-63-7 63-7z" fill="none" stroke="currentColor" stroke-width=".7"/>${Array.from({length: 36}, (_, k) => { const u = k * Math.PI / 18, r1 = 92, r2 = k % 3 ? 88 : 84; return `<line x1="${(100 + r1 * Math.cos(u)).toFixed(1)}" y1="${(100 + r1 * Math.sin(u)).toFixed(1)}" x2="${(100 + r2 * Math.cos(u)).toFixed(1)}" y2="${(100 + r2 * Math.sin(u)).toFixed(1)}" stroke="currentColor" stroke-width=".6"/>`; }).join("")}</svg>
     <p class="eyebrow">Bibliografia activă</p>
@@ -1153,6 +1207,7 @@ function showStart(pastreaza) {
     <div class="bib">${RG && RG.profiluri.length ? `<label for="profil">Schimbă bibliografia</label><select id="profil"><option value="">Toată bibliografia</option>${RG.profiluri.map(p => `<option value="${esc(p.id)}"${PROFIL && PROFIL.id === p.id ? " selected" : ""}>${esc(p.nume)}</option>`).join("")}</select>` : ""}${RGERR ? `<span class="err">${esc(RGERR)}</span>` : ""}${DATAERR ? `<span class="err">${esc(DATAERR)}</span>` : ""}</div>
     <button class="mare" id="testeaza"><span class="ce">Testează-mă<small id="testeazaCe">${esc(ce)}</small></span><kbd>Enter</kbd></button>
     ${cuprinsHTML()}
+    ${cont ? `<button class="continua" id="continua">Continuă<small id="continuaCe">${esc(descrieActivitatea(cont))}</small></button>` : ""}
     <div class="variante">
       <button id="doarGresite"${ngr ? "" : " disabled"}>Doar greșelile${ngr ? ` (${ngr})` : ""}</button>
       <button id="alegeSec"${RG && RG.cer.size ? "" : " disabled"}>Alege secțiunea</button>
@@ -1162,6 +1217,7 @@ function showStart(pastreaza) {
     ${ult ? `<p class="ultima" id="ultima">${ult}</p>` : ""}
   </div>`;
   $("#testeaza").onclick = testeaza;
+  if ($("#continua")) $("#continua").onclick = continua;
   $("#doarGresite").onclick = () => { if (!RG || !grileDin({k: "gresite"}).length) { mesajStart("Nicio grilă greșită de reluat."); return; } startGrile({k: "gresite"}); };
   $("#alegeSec").onclick = () => deschideProgres({alege: true});
   $("#totBib").onclick = () => { if (!rundaNoua({k: "tot"})) mesajStart("Nimic de întrebat încă în această bibliografie."); };
@@ -1411,13 +1467,22 @@ function marcheazaTinta() {
 }
 
 // ---------- Bibliotecă, Semnalări (etapa 5) și Setări
+// loturile de Lexic: cele în lucru se citesc de aici (lectura, cu locul ținut minte); pauza și alegerea lor rămân în Tyto
+function loturiHTML() {
+  const st = lotStates(LEX, LOTORD, ELOT), deschise = LOTORD.filter(k => st[k] === "deschis"), pauza = LOTORD.filter(k => st[k] === "în pauză");
+  if (!deschise.length && !pauza.length) return "";
+  return `<h3>Loturile de Lexic</h3><ul class="lotl">` +
+    deschise.map(k => `<li><span><b>${esc(lotName(k))}</b> <span class="small">· în lucru · ${(ELOT.get(k) || []).length} elemente</span></span><button class="pri" data-read="${esc(k)}">${lotPosition(k) ? "Continuă lectura" : "Citește lotul"}</button></li>`).join("") +
+    pauza.map(k => `<li><span>${esc(lotName(k))} <span class="small">· pe pauză</span></span></li>`).join("") + `</ul>`;
+}
+$("#bmain").addEventListener("click", ev => { const r = ev.target.closest("[data-read]"); if (r) { pushNav(); showLot(r.dataset.read); } });
 function showPagina(v) {
   VIEW = {name: v}; show(v);
   if (v === "biblioteca") {
     const surse = RG ? [...RG.surse.values()] : [];
     $("#bmain").innerHTML = `<h2>Bibliotecă</h2><p>Ecranul întreg vine în etapa 5. Până atunci, sursele din registru:</p>` +
       (surse.length ? `<ul>${surse.map(s => { const n = [...RG.cer.values()].filter(c => (RG.sect.get(c.sectiune) || {}).sursa === s.id).length; return `<li><b>${esc(s.autor)}${s.an ? " " + s.an : ""}</b>: ${esc(s.titlu)} <span class="small">· ${n} ${n === 1 ? "cerință" : "cerințe"} · Biblioteca/${esc(s.fisier || "?")}</span></li>`; }).join("")}</ul>` : `<p class="empty">Registrul nu are încă surse.</p>`) +
-      `<p class="small">Importul îl fac agenții: cererea pentru Claude Code e „Material: Pascanu 2005, capitolul N”.</p>`;
+      `<p class="small">Importul îl fac agenții: cererea pentru Claude Code e „Material: Pascanu 2005, capitolul N”.</p>` + loturiHTML();
   } else if (v === "semnalari") {
     const l = SEMN ? [...(SEMN.semnalari || []).map(x => ({...x, fel: "Nu-mi place"})), ...(SEMN.idei || []).map(x => ({...x, fel: "Idee"}))].sort((a, b) => String(b.la).localeCompare(String(a.la))) : [];
     $("#smain").innerHTML = `<h2>Semnalări</h2><p class="small">Le citești aici; starea o scrie Octopus. Ecranul întreg vine în etapa 5.</p>` +
@@ -1589,7 +1654,7 @@ function hidePop() { const p = $("#pop"); if (p) p.hidden = true; }
 document.addEventListener("click", ev => { if (!ev.target.closest("#pop, .ln")) hidePop(); });
 
 // ======================================================================= registrul nou: profilul, grilele, harta de acoperire
-// Sistem/cognito.db, doar prin modulul de fișiere (citesteRegistru, salveazaIncercareGrila, marcheazaCitite).
+// Sistem/cognito.db, doar prin modulul de fișiere (citesteRegistru, salveazaIncercareGrila, marcheazaCitite, anuleazaCitite).
 // Fără bază (sau într-un mediu fără aceste funcții), aplicația merge ca înainte și secțiunea Grile nu apare.
 let RG = null, RGERR = "", PROFIL = null, PROF_ELS = null, PROF_INT = null, G = null;
 async function incarcaRegistrul() {
@@ -1818,10 +1883,12 @@ function cerHTML(c) {
   return `<li data-cer="${esc(c.id)}"><span class="pg">p. ${c.pagina}</span><span>${esc(c.text)}${el ? ` <span class="small">·</span> ${peekBtn(el)}` : ""}${RG.citite.has(c.id) ? ` <span class="small">· citită</span>` : ""}</span><span>${st}</span></li>`;
 }
 async function deschideAcoperirea() { pushNav(); await incarcaRegistrul(); showAcoperire(); }
+// ultimul „Am citit” (secțiunea, data și cerințele marcate atunci), ca „Anulează” să scoată exact acel marcaj
+let ULTIMA_CITIRE = null;
 function showAcoperire(pastreaza) {
   if (!RG) { showStart(); return; }
   VIEW = {name: "acop"}; show("acop");
-  if (!pastreaza) sus();
+  if (!pastreaza) { sus(); ULTIMA_CITIRE = null; }
   const cer = cerinteAlese(), din = sid => cer.filter(c => sectInclude(sid, c.sectiune));
   let h = `<p class="crumbp">Progres · ${esc(numeProfil())} · lista (Atlasul vine în etapa 3)</p><h2>Ce mai lipsește</h2>` + statHTML(statCerinte(cer)) +
     `<p class="small">O cerință e testată când a avut o încercare la o grilă verificată de celălalt model și confirmată când una dintre grilele ei e confirmată la revenire (un răspuns corect într-o zi ulterioară). Grilele nesigure nu contează.</p>`;
@@ -1830,7 +1897,8 @@ function showAcoperire(pastreaza) {
     const proprii = lista.filter(c => c.sectiune === s.id).sort((a, b) => a.pagina - b.pagina || a.ordine - b.ordine);
     const ng = grileDin({k: "sectiune", id: s.id}).length, necitite = lista.some(c => !RG.citite.has(c.id));
     return `<div class="sec" data-sec="${esc(s.id)}"><div class="sech"><b>${esc(s.titlu)}</b><span class="pg">p. ${s.pagina_de}–${s.pagina_la}</span><span class="sp"></span>` +
-      `${ng ? `<button class="mini" data-gsec="${esc(s.id)}">Testează aici (${ng})</button>` : ""}${necitite ? `<button class="mini" data-cit="${esc(s.id)}">Am citit</button>` : `<span class="small">citită ✓</span>`}</div>` +
+      `${ng ? `<button class="mini" data-gsec="${esc(s.id)}">Testează aici (${ng})</button>` : ""}${necitite ? `<button class="mini" data-cit="${esc(s.id)}">Am citit</button>` : `<span class="small">citită ✓</span>`}` +
+      (ULTIMA_CITIRE && ULTIMA_CITIRE.sectiune === s.id ? `<button class="mini" data-anul="${esc(s.id)}" title="Scoate marcajul pus acum (${ULTIMA_CITIRE.cerinte.length} ${ULTIMA_CITIRE.cerinte.length === 1 ? "cerință" : "cerințe"}); citirile mai vechi rămân">Anulează</button>` : "") + `</div>` +
       statHTML(statCerinte(lista)) +
       (proprii.length ? `<details><summary class="small">Cerințele (${proprii.length})</summary><ul class="cer">${proprii.map(cerHTML).join("")}</ul></details>` : "") +
       s.copii.slice().sort(ordSec).map(bloc).join("") + `</div>`;
@@ -1846,8 +1914,25 @@ $("#amain").addEventListener("click", async ev => {
   const ct = ev.target.closest("[data-cit]");
   if (ct) {
     ct.disabled = true;
-    try { await F.marcheazaCitite(ROOT, ct.dataset.cit, localISO(), PROFIL ? PROFIL.id : null); await incarcaRegistrul(); showAcoperire(true); }
+    try {
+      const data = localISO(), r = await F.marcheazaCitite(ROOT, ct.dataset.cit, data, PROFIL ? PROFIL.id : null);
+      ULTIMA_CITIRE = r && r.cerinte && r.cerinte.length && F.anuleazaCitite ? {sectiune: ct.dataset.cit, data, cerinte: r.cerinte} : null;
+      await incarcaRegistrul(); showAcoperire(true);
+      const an = $(`#amain [data-anul="${CSS.escape(ct.dataset.cit)}"]`); if (an) an.focus();
+    }
     catch (e) { ct.disabled = false; ct.insertAdjacentHTML("afterend", `<span class="err">${esc(e && e.message)}</span>`); }
+    return;
+  }
+  const an = ev.target.closest("[data-anul]");
+  if (an && ULTIMA_CITIRE && ULTIMA_CITIRE.sectiune === an.dataset.anul) {
+    an.disabled = true;
+    try {
+      await F.anuleazaCitite(ROOT, ULTIMA_CITIRE.cerinte, ULTIMA_CITIRE.data);
+      ULTIMA_CITIRE = null; await incarcaRegistrul(); showAcoperire(true);
+      const ct2 = $(`#amain [data-cit="${CSS.escape(an.dataset.anul)}"]`); if (ct2) ct2.focus();
+      toast("Citirea a fost anulată.");
+    }
+    catch (e) { an.disabled = false; an.insertAdjacentHTML("afterend", `<span class="err">${esc(e && e.message)}</span>`); }
     return;
   }
   const pk = ev.target.closest("[data-peek]"); if (pk) openDrawer(BYID.get(pk.dataset.peek));

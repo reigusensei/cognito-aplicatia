@@ -7,12 +7,13 @@ async function apel(canal, ...args) {
   return r ? r.rezultat : undefined;
 }
 
-// „Tyto nou” (main.js trimite --tyto-nou) mai primește semnalările, ideile și pagina reală din Biblioteca/
+// „Tyto nou” (main.js trimite --tyto-nou) mai primește semnalările, ideile, pagina reală din Biblioteca/ și „Anulează” după „Am citit”
 const NOU = process.argv.includes("--tyto-nou");
 const extra = NOU ? {
   adaugaSemnalare: (radacina, fel, intrare) => apel("fisiere:adaugaSemnalare", radacina, fel, intrare),
   citesteSemnalari: radacina => apel("fisiere:citesteSemnalari", radacina),
   paginaSursa: (radacina, sursa, pagina, latime) => apel("fisiere:paginaSursa", radacina, sursa, pagina, latime),
+  anuleazaCitite: (radacina, cerinte, data, motiv) => apel("fisiere:anuleazaCitite", radacina, cerinte, data, motiv),
 } : {};
 
 contextBridge.exposeInMainWorld("tytoFisiere", {

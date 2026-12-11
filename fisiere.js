@@ -1,6 +1,6 @@
 // Tyto: tot accesul la fișiere, într-un singur loc.
 // Interfața (index.html) vede doar `window.tytoFisiere` (citeste, actualizeazaLexic, citesteRegistru, salveazaIncercareGrila,
-// marcheazaCitite, laInchidere, inchide), dat de preload.js;
+// marcheazaCitite, anuleazaCitite, laInchidere, inchide), dat de preload.js;
 // pe Mac, citirea și scrierea propriu-zise se fac aici, în procesul principal Electron.
 // O mutare pe altă platformă (de exemplu pe tabletă) înlocuiește doar acest fișier și preload.js.
 "use strict";
@@ -215,7 +215,7 @@ async function actualizeazaLexic(radacina, m) {
 
 // ----------------------------------------------------------------------- registrul nou: Sistem/cognito.db (SQLite)
 // Baza o creează și o migrează doar Sistem/registru.py; aplicația o deschide doar dacă există și are schema pe care o știe.
-// Aplicația citește registrul și scrie doar încercările la grile (cu starea itemului) și citirile cerințelor.
+// Aplicația citește registrul și scrie doar încercările la grile (cu starea itemului) și citirile cerințelor (și anularea lor).
 // Regulile de profil și de acoperire stau în vederile bazei (profil_cerinte, profil_itemi, cerinte_ranguri).
 const BAZA = new Set(["cognito.db"]);
 const SCHEMA_BAZA = 4;
@@ -370,17 +370,57 @@ async function salveazaRundaGrile(radacina, runda) {
 
 // „Am citit”: cerințele (neexcluse) ale secțiunii și ale subsecțiunilor ei; cu un profil, doar cele din bibliografia lui
 // (intersecția cu profil_cerinte, ce vede studentul pe hartă). O citire veche rămâne cu data ei.
+// Întoarce și cerințele marcate acum (`cerinte`), ca „Anulează” să scoată exact marcajul acesta, nu și citirile vechi.
 async function marcheazaCitite(radacina, sectiune, data, profil) {
   if (typeof sectiune !== "string" || !sectiune) throw new Error("Lipsește secțiunea.");
   if (!/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d/.test(String(data || ""))) throw new Error("Lipsește data citirii.");
   const r = await cuBaza(radacina, db => {
     if (!db.prepare("SELECT 1 FROM sectiuni WHERE id = ?").get(sectiune)) throw new Error("Secțiunea " + sectiune + " nu există.");
     if (profil != null && !db.prepare("SELECT 1 FROM profiluri WHERE id = ?").get(String(profil))) throw new Error("Profilul " + profil + " nu există.");
-    const sql = "INSERT OR IGNORE INTO citiri (cerinta, data) SELECT c.id, ? FROM cerinte c " +
-      "JOIN sectiuni_stramosi st ON st.sectiune = c.sectiune WHERE st.stramos = ? AND c.exclusa IS NULL";
-    const rez = profil == null ? db.prepare(sql).run(data, sectiune)
-      : db.prepare(sql + " AND c.id IN (SELECT pc.cerinta FROM profil_cerinte pc WHERE pc.profil = ?)").run(data, sectiune, String(profil));
-    return {noi: Number(rez.changes)};
+    const sql = "SELECT c.id FROM cerinte c JOIN sectiuni_stramosi st ON st.sectiune = c.sectiune " +
+      "WHERE st.stramos = ? AND c.exclusa IS NULL AND c.id NOT IN (SELECT cerinta FROM citiri)" +
+      (profil == null ? "" : " AND c.id IN (SELECT pc.cerinta FROM profil_cerinte pc WHERE pc.profil = ?)") + " ORDER BY c.id";
+    db.exec("BEGIN IMMEDIATE");
+    try {
+      const cerinte = db.prepare(sql).all(...(profil == null ? [sectiune] : [sectiune, String(profil)])).map(x => x.id);
+      const ins = db.prepare("INSERT INTO citiri (cerinta, data) VALUES (?, ?)");
+      cerinte.forEach(c => ins.run(c, data));
+      db.exec("COMMIT");
+      return {noi: cerinte.length, cerinte};
+    } catch (e) {
+      if (db.isTransaction) db.exec("ROLLBACK");
+      throw e;
+    }
+  });
+  if (!r) throw new Error("Sistem/cognito.db nu există.");
+  return r;
+}
+
+// „Anulează” după „Am citit”: scoate citirile date (cerința și data marcajului), fiecare scrisă întâi în `modificari`
+// (tabel „citiri”, ca `registru.py citiri anuleaza`). Doar rândurile cu exact acea dată: o citire mai veche rămâne.
+const momentLocal = (d = new Date()) => { const p = n => String(n).padStart(2, "0"); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`; };
+async function anuleazaCitite(radacina, cerinte, data, motiv) {
+  if (!Array.isArray(cerinte) || !cerinte.length || !cerinte.every(c => typeof c === "string" && c)) throw new Error("Lipsesc cerințele de anulat.");
+  if (!/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d/.test(String(data || ""))) throw new Error("Lipsește data citirii de anulat.");
+  const r = await cuBaza(radacina, db => {
+    db.exec("BEGIN IMMEDIATE");
+    try {
+      const acum = momentLocal(), jurnal = db.prepare("INSERT INTO modificari (moment, tabel, id, inainte, motiv) VALUES (?, 'citiri', ?, ?, ?)");
+      const sterge = db.prepare("DELETE FROM citiri WHERE cerinta = ? AND data = ?");
+      const anulate = [];
+      for (const c of [...new Set(cerinte)]) {
+        const x = db.prepare("SELECT cerinta, data FROM citiri WHERE cerinta = ? AND data = ?").get(c, data);
+        if (!x) continue;
+        jurnal.run(acum, c, JSON.stringify({cerinta: x.cerinta, data: x.data}), motiv || "„Anulează” în Tyto");
+        sterge.run(c, data);
+        anulate.push(c);
+      }
+      db.exec("COMMIT");
+      return {anulate};
+    } catch (e) {
+      if (db.isTransaction) db.exec("ROLLBACK");
+      throw e;
+    }
   });
   if (!r) throw new Error("Sistem/cognito.db nu există.");
   return r;
@@ -473,5 +513,5 @@ async function paginaSursa(radacina, sursa, paginaPdf, latime) {
   return {sursa: s.id, pagina: k, img: "data:image/jpeg;base64," + (await fs.readFile(out)).toString("base64")};
 }
 
-module.exports = {citeste, actualizeazaLexic, citesteRegistru, salveazaIncercareGrila, salveazaRundaGrile, marcheazaCitite,
+module.exports = {citeste, actualizeazaLexic, citesteRegistru, salveazaIncercareGrila, salveazaRundaGrile, marcheazaCitite, anuleazaCitite,
   adaugaSemnalare, citesteSemnalari, paginaSursa, LACAT_VECHI_MS, LACAT_ASTEPTARE_MS, SCHEMA_BAZA};

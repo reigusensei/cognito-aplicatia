@@ -71,6 +71,7 @@ async function deschide(storage = {}, extra = {}) {
         salveazaIncercareGrila: (_, i, r) => fisiere.salveazaIncercareGrila(ROOT, i, r),
         salveazaRundaGrile: (_, r) => fisiere.salveazaRundaGrile(ROOT, r),
         marcheazaCitite: (_, s, d, p) => fisiere.marcheazaCitite(ROOT, s, d, p),
+        anuleazaCitite: (_, c, d, m) => fisiere.anuleazaCitite(ROOT, c, d, m),
         adaugaSemnalare: (_, f, i) => fisiere.adaugaSemnalare(ROOT, f, i),
         citesteSemnalari: () => fisiere.citesteSemnalari(ROOT),
         paginaSursa: (_, s, p, l) => fisiere.paginaSursa(ROOT, s, p, l),
@@ -395,6 +396,110 @@ function corecteAfisate(a) { const bune = CORECTE[item(a)], ord = afisate(a); re
   const dinS = new Set(PROBA.itemi.filter(i => i.tip === "grila" && i.cerinte.some(c => c.startsWith("proba2005:c1:s1:"))).map(i => i.id));
   ok("„Testează aici” pe o secțiune pune în rundă doar itemii ei", rS.sc.k === "sectiune" && rS.itemi.length > 0 && rS.itemi.every(x => dinS.has(x.item)), rS.itemi.map(x => x.item).join(","));
   ok("nicio eroare în pagină", !a.errors.length, a.errors.join(" | "));
+  a.close();
+
+  // ================================================================== SARCINA 16: „Anulează” după „Am citit”, reluarea exactă
+  // „Anulează” scoate doar marcajul pus acum; o citire mai veche (altă dată) rămâne
+  { const d = new DatabaseSync(DB); d.prepare("DELETE FROM citiri").run(); d.prepare("DELETE FROM runde").run(); d.prepare("INSERT INTO citiri (cerinta, data) VALUES ('proba2005:c1:s1:r01', '2026-12-01T09:00:00')").run(); d.close(); }
+  { const x = JSON.parse(fs.readFileSync(path.join(SIS, "lexic.json"), "utf8")); if (x.tyto_app) { delete x.tyto_app.runda; fs.writeFileSync(path.join(SIS, "lexic.json"), JSON.stringify(x, null, 1)); } }
+  const modCit0 = sql("SELECT COUNT(*) n FROM modificari WHERE tabel = 'citiri'")[0].n;
+  a = await deschide();
+  a.click(a.$('.nav[data-nav="progres"]'));
+  await pana(() => a.$('#amain [data-cit="proba2005:c1:s1"]'));
+  ok("„Anulează” nu apare înainte de „Am citit”", !a.$("#amain [data-anul]"));
+  a.click(a.$('#amain [data-cit="proba2005:c1:s1"]'));
+  await pana(() => a.$('#amain [data-anul="proba2005:c1:s1"]'));
+  const cit1 = sql("SELECT cerinta, data FROM citiri ORDER BY cerinta");
+  ok("după „Am citit”, butonul „Anulează” apare imediat, lângă secțiune, și are focusul",
+    !!a.$('#amain [data-anul="proba2005:c1:s1"]') && a.w.document.activeElement === a.$('#amain [data-anul="proba2005:c1:s1"]') && cit1.length === 3, cit1.map(r => r.cerinta).join(","));
+  a.click(a.$('#amain [data-anul="proba2005:c1:s1"]'));
+  await pana(() => a.$('#amain [data-cit="proba2005:c1:s1"]'));
+  const cit2b = sql("SELECT cerinta, data FROM citiri"), mods = sql("SELECT id, inainte FROM modificari WHERE tabel = 'citiri' ORDER BY nr").slice(modCit0);
+  ok("„Anulează” scoate exact marcajul pus acum; citirea veche (p. 7, 01.12) rămâne", cit2b.length === 1 && cit2b[0].cerinta === "proba2005:c1:s1:r01" && cit2b[0].data === "2026-12-01T09:00:00", JSON.stringify(cit2b));
+  ok("anularea lasă urmă în modificari (tabel „citiri”, cu data veche), ca registru.py citiri anuleaza",
+    mods.length === 2 && mods.every(m => JSON.parse(m.inainte).cerinta === m.id && /^\d{4}-\d\d-\d\dT/.test(JSON.parse(m.inainte).data)) && !mods.some(m => m.id === "proba2005:c1:s1:r01"), JSON.stringify(mods));
+  ok("după anulare, secțiunea are din nou „Am citit” și „Anulează” dispare", !!a.$('#amain [data-cit="proba2005:c1:s1"]') && !a.$("#amain [data-anul]") && /1 citite/.test(a.$('#amain .sec[data-sec="proba2005:c1:s1"] .nums').textContent));
+  ok("nicio eroare în pagină (Anulează)", !a.errors.length, a.errors.join(" | "));
+  // reluarea exactă: închizi aplicația la mijloc (salvarea de la închidere) și, la redeschidere, „Continuă” duce în același loc
+  const redeschide = async x => { const r = await x.inchide(); const st = x.storage(); x.close(); return {r, a: await deschide(st)}; };
+  const continuaCe = x => (x.$("#continuaCe") || {}).textContent || "";
+  // 1. o rundă de grile, după primul răspuns
+  a.click(a.$('.nav[data-nav="start"]'));
+  a.$("#testeaza").focus(); a.key("Enter");
+  await pana(() => item(a));
+  a.w.document.activeElement.blur && a.w.document.activeElement.blur();
+  bifeazaTaste(a, corecteAfisate(a)); a.key("Enter");
+  await pana(() => a.$("#gnext"));
+  a.click(a.$("#gnext"));
+  await pana(() => /Grila 2 din/.test(a.$("#gprog").textContent));
+  const gItem = item(a), gProg = a.$("#gprog").textContent;
+  let z = await redeschide(a); a = z.a;
+  ok("reluare, grile: închiderea salvează, iar pe Start „Continuă” arată runda de grile, la grila 2", z.r === true && /^Grile · .* · 2 din \d+$/.test(continuaCe(a)), continuaCe(a));
+  a.click(a.$("#continua"));
+  await pana(() => item(a));
+  ok("reluare, grile: „Continuă” duce la aceeași grilă (2), în aceeași rundă", a.vizibil("#grile") && item(a) === gItem && a.$("#gprog").textContent.split(" · ")[0] === gProg.split(" · ")[0], item(a) + " / " + gItem);
+  // 2. o rundă de Lexic (Piese) și una de date (Cifre, Nume sau Liste), fiecare după un răspuns
+  const rundaLexic = async (x, mod) => {
+    x.click(x.$('.nav[data-nav="teste"]'));
+    await pana(() => x.$(`#mtabs [data-mod="${mod}"]`));
+    const tab = x.$(`#mtabs [data-mod="${mod}"]`); if (!tab || tab.disabled) return null;
+    x.click(tab);
+    await pana(() => x.vizibil("#app") && x.$("#main .prompt"));
+    if (x.$("#main .opt")) x.click(x.$("#main .opt")); else x.click(x.$("#dk"));
+    await pana(() => x.$("#next")); x.click(x.$("#next"));
+    await pana(() => /^2 \//.test((x.$("#main .meta > span:last-child") || {}).textContent || ""));
+    return {prompt: x.$("#main .prompt").textContent, poz: x.$("#main .meta > span:last-child").textContent};
+  };
+  const modDate = ["cifre", "nume", "liste"];
+  for (const mod of ["piese", "date"]) {
+    let m = mod, inainte = null;
+    if (mod === "date") { for (const d of modDate) { inainte = await rundaLexic(a, d); if (inainte) { m = d; break; } } }
+    else inainte = await rundaLexic(a, mod);
+    if (!inainte) { ok(`reluare, ${mod}: copia are ce întreba`, false); continue; }
+    z = await redeschide(a); a = z.a;
+    const ce = continuaCe(a);
+    ok(`reluare, ${m}: pe Start „Continuă” arată runda, la întrebarea 2`, z.r === true && ce.endsWith(" · 2 din " + inainte.poz.split("/ ")[1]), ce);
+    a.click(a.$("#continua"));
+    await pana(() => a.vizibil("#app") && a.$("#main .prompt"));
+    ok(`reluare, ${m}: „Continuă” duce la aceeași întrebare`, a.vizibil("#app") && a.$("#main .prompt").textContent === inainte.prompt && a.$("#main .meta > span:last-child").textContent === inainte.poz, a.$("#main .prompt") && a.$("#main .prompt").textContent);
+  }
+  // 3. lectura unui lot, cu poziția (primul element vizibil în fereastra lecturii)
+  a.click(a.$('.nav[data-nav="biblioteca"]'));
+  await pana(() => a.$("#bmain [data-read]"));
+  const lot = a.$("#bmain [data-read]") && a.$("#bmain [data-read]").dataset.read;
+  ok("Bibliotecă: loturile în lucru se pot citi de aici", !!lot, a.$("#bmain").textContent.slice(-200));
+  a.click(a.$("#bmain [data-read]"));
+  await pana(() => a.vizibil("#lotv") && a.$$("#lread article.ent").length > 6);
+  const arts = a.$$("#lread article.ent"), tinta = arts[5].dataset.id, lv = a.$("#lotv");
+  ok("lectura lotului: fișele lotului, în ordinea lui Apis, cu testele lotului", arts.length > 6 && a.$$("#lread .modes [data-test]").length > 0 && /Lectură/.test(a.$("#crumb").textContent), arts.length);
+  Object.defineProperty(lv, "scrollTop", {value: 1500, writable: true, configurable: true});
+  arts.forEach((x, k) => { x.getBoundingClientRect = () => ({top: k < 5 ? -100 : 200, bottom: k < 5 ? 50 : 400, left: 0, right: 0, width: 0, height: 0}); });
+  lv.dispatchEvent(new a.w.Event("scroll"));
+  await pana(() => JSON.parse(a.storage()["tyto2.lotpos:" + lot] || "null") === tinta, 2000);
+  z = await redeschide(a); a = z.a;
+  const loc = (JSON.parse(fs.readFileSync(path.join(SIS, "lexic.json"), "utf8")).tyto_app || {}).locuri_loturi || {};
+  ok("lectura: locul se scrie în lexic.json (tyto_app.locuri_loturi, comun cu Tyto) la derulare și la închidere", z.r === true && loc[lot] === tinta, JSON.stringify(loc));
+  ok("reluare, lectură: pe Start „Continuă” arată lotul și fișa unde ai rămas", continuaCe(a).startsWith("Lectură · ") && continuaCe(a).includes(lot.split("#")[0]), continuaCe(a));
+  let derulat = null;
+  a.w.Element.prototype.scrollIntoView = function () { if (this.dataset && this.dataset.id) derulat = this.dataset.id; };
+  a.click(a.$("#continua"));
+  await pana(() => a.vizibil("#lotv") && derulat);
+  ok("reluare, lectură: „Continuă” deschide lotul și derulează la aceeași fișă", a.vizibil("#lotv") && derulat === tinta && /Continuă de unde ai rămas/.test((a.$("#resume") || {}).textContent || ""), derulat + " / " + tinta);
+  // Esc din lectură duce înapoi la Start; „Continuă” rămâne pe lot
+  a.key("Escape");
+  ok("Esc din lectură duce înapoi (Start)", a.vizibil("#start") && continuaCe(a).startsWith("Lectură"));
+  // 4. o fișă din Dicționar
+  a.click(a.$('.nav[data-nav="dict"]'));
+  await pana(() => a.$$("#dl [data-sel]").length > 3);
+  const fisa = a.$$("#dl [data-sel]")[3].dataset.sel;
+  a.click(a.$$("#dl [data-sel]")[3]);
+  await pana(() => a.$(`#det article.ent[data-id="${fisa}"]`));
+  z = await redeschide(a); a = z.a;
+  ok("reluare, Dicționar: pe Start „Continuă” arată fișa", z.r === true && continuaCe(a).startsWith("Dicționar · "), continuaCe(a));
+  a.click(a.$("#continua"));
+  await pana(() => a.vizibil("#dict") && a.$("#det article.ent"));
+  ok("reluare, Dicționar: „Continuă” deschide aceeași fișă", a.vizibil("#dict") && !!a.$(`#det article.ent[data-id="${fisa}"]`), (a.$("#det article.ent") || {dataset: {}}).dataset.id + " / " + fisa);
+  ok("nicio eroare în pagină (reluarea)", !a.errors.length, a.errors.join(" | "));
   a.close();
 
   // ------------------------------------------------------------------ fisiere.js: semnalările sub lacătul comun

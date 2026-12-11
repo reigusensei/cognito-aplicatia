@@ -280,6 +280,35 @@ def main():
         cod, out = cg.r("acoperire")
         ok("fără profil, acoperirea e cea globală", cod == 0 and "B: testate 2" in [l for l in out.splitlines() if "Capitolul 2" in l][0], out)
 
+        # ------------------------------------------------------------------ citiri: lista și anularea lui „Am citit” (sarcina 16)
+        c = cg.con()
+        for ce in ("proba2005:c1:s1:r02", "proba2005:c1:s1:r03", "proba2005:c2:r01"):
+            c.execute("INSERT INTO citiri (cerinta, data) VALUES (?, '2026-12-10T16:38:46')", (ce,))
+        c.commit(); c.close()
+        cod, out = cg.r("citiri", "lista")
+        ok("citiri lista: toate citirile, cu data", cod == 0 and "4 citiri." in out and "proba2005:c1:s1:r01 · 2026-12-01T09:00:00" in out, out)
+        cod, out = cg.r("citiri", "lista", "--sectiune", "proba2005:c1:s1")
+        ok("citiri lista --sectiune: doar secțiunea (și subsecțiunile)", cod == 0 and "3 citiri." in out and "c2:r01" not in out, out)
+        refuzat(cg, "citiri anuleaza refuză o cerință necitită și nu anulează nici restul", ["citiri", "anuleaza", "proba2005:c1:s1:r02", "proba2005:c1:s2:r01"], "Nu sunt marcate citite: proba2005:c1:s2:r01")
+        refuzat(cg, "citiri anuleaza fără cerințe și fără secțiune e refuzat", ["citiri", "anuleaza"], "citiri anuleaza ID")
+        refuzat(cg, "citiri anuleaza cu ID și --sectiune deodată e refuzat", ["citiri", "anuleaza", "proba2005:c1:s1:r02", "--sectiune", "proba2005:c1"], "citiri anuleaza ID")
+        refuzat(cg, "citiri anuleaza --sectiune fără citiri în ea e refuzat", ["citiri", "anuleaza", "--sectiune", "proba2005:c1:s2"], "Nicio citire")
+        c0 = set(cg.copii())
+        cod, out = cg.r("citiri", "anuleaza", "proba2005:c1:s1:r02")
+        m = cg.q("SELECT inainte, motiv FROM modificari WHERE tabel = 'citiri' AND id = 'proba2005:c1:s1:r02'")
+        ok("citiri anuleaza ID: scoate citirea și o scrie în modificari, cu data veche și motivul implicit",
+           cod == 0 and not cg.q("SELECT 1 FROM citiri WHERE cerinta = 'proba2005:c1:s1:r02'") and len(m) == 1
+           and json.loads(m[0]["inainte"]) == {"cerinta": "proba2005:c1:s1:r02", "data": "2026-12-10T16:38:46"} and m[0]["motiv"] == "citire anulată", out)
+        ok("citiri anuleaza face copia bazei înainte", len(set(cg.copii()) - c0) == 1)
+        cod, out = cg.r("citiri", "anuleaza", "--sectiune", "proba2005:c1", "--motiv", "marcate din greșeală")
+        ok("citiri anuleaza --sectiune: toate citirile capitolului (cu subsecțiunile), nu și ale altui capitol",
+           cod == 0 and "OK: 2 citiri anulate" in out and [r[0] for r in cg.q("SELECT cerinta FROM citiri")] == ["proba2005:c2:r01"]
+           and cg.q("SELECT COUNT(*) FROM modificari WHERE tabel = 'citiri' AND motiv = 'marcate din greșeală'")[0][0] == 2, out)
+        cod, out = cg.r("acoperire")
+        ok("după anulare, acoperirea arată capitolul necitit", cod == 0 and "Structura cromozomului (p. 7–10): 3 cerințe, citite 0" in out, out)
+        cod, out = cg.r("verifica")
+        ok("după anulare, baza trece verificările", cod == 0, out)
+
         # ------------------------------------------------------------------ revizia GPT, problema 3: cheia schimbată face o revizie nouă
         I3 = "proba2005:c2:r01:g1"   # cheia A+B+C (r03:g1, cu A+B, a fost exclusă mai sus)
         cg.r("item", "verifica", I3, "--de", "GPT")
