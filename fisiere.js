@@ -218,7 +218,7 @@ async function actualizeazaLexic(radacina, m) {
 // Aplicația citește registrul și scrie doar încercările la grile (cu starea itemului) și citirile cerințelor.
 // Regulile de profil și de acoperire stau în vederile bazei (profil_cerinte, profil_itemi, cerinte_ranguri).
 const BAZA = new Set(["cognito.db"]);
-const SCHEMA_BAZA = 4;
+const SCHEMA_BAZA = 5;   // 5: explicatii (sarcina 39)
 const BAZA_ASTEPTARE_MS = 3000;   // o scriere a lui registru.py e scurtă; procesul principal nu trebuie să stea mult
 
 async function cuBaza(radacina, fn) {
