@@ -15,7 +15,7 @@ Aici stă codul oficial al aplicației Tyto. Din 2026-12-09, Tyto e o aplicație
 - `index.artifact.html`: rezerva, versiunea artifactului. Merge doar în aplicația Claude, prin `claude.use("desktop")`.
 
 ## Cum lucrăm
-- Un asistent odată (regula „Echipa” din `Protocoale/Nucleu_vX.md`). Implicit implementează Claude Code și verifică Codex; schimbările care pornesc din Corvus le implementează Codex și le verifică Claude.
+- Un asistent odată (regula „Echipa” din `Protocoale/Sistem_echipa.md`). Implicit implementează Claude Code și verifică Codex; schimbările care pornesc din Corvus le implementează Codex și le verifică Claude.
 - Orice schimbare: modifici sursa, rulezi testele, salvezi în Git (dacă e pornit), îi spui lui Andrei ce s-a schimbat, cum se reproduce și ce teste au trecut. În `Echipa/Jurnal.md` scrii doar când el spune „tellhim”. Nu schimba datele reale din `Sistem/`.
 - Ce decide Andrei (aspect, funcții noi) trece prin el. Regulile de studiu sunt în `Protocoale/`, iar istoricul în `Protocoale/Changelog_sistem.md`.
 
