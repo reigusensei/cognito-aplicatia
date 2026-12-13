@@ -1,4 +1,4 @@
-// Cognito, prototip (sarcina 263). Datele (DATE) le pune genereaza.py dintr-o copie a bazei; pagina nu scrie nimic în ele.
+// Cognito, prototip (sarcinile 263 și 264). Datele (DATE) le pune genereaza.py dintr-o copie a bazei; pagina nu scrie nimic în ele.
 // Ce alege Andrei aici (examenul, modul focus) stă doar în localStorage, cu prefixul „cognito.”.
 "use strict";
 const D = DATE;
@@ -19,6 +19,9 @@ const stocare = {
   set(k, v) { MEMORIE[k] = v; try { localStorage.setItem("cognito." + k, JSON.stringify(v)); } catch (e) { /* rămâne în MEMORIE */ } },
 };
 const decor = (nume, cls = "") => `<img class="decor ${cls}" src="../decor/${esc(nume)}" alt="" onerror="this.classList.add('lipsa')">`;
+// obiectele de la baza panoului din dreapta (sfera și clepsidra stau la baza meniului, pana și în colțul de sus)
+const obiecte = (...n) => `<div class="loc-obiect" aria-hidden="true">${n.map(x => decor(`obiect-${x}.png`, `obiect o-${x}`)).join("")}</div>`;
+const sectiune = (t, extra = "") => `<h2 class="sectiune"${extra}>${t}</h2>`;
 
 // ---------- indexurile ----------
 const GRILA = new Map(D.grile.map(g => [g.id, g]));
@@ -123,17 +126,22 @@ function deseneaza() {
 const antet = (cls, titlu, sub) => `<div class="antet"><div class="titlu"><h1>${titlu}</h1><p>${sub}</p></div><div class="antet-desen ${cls}" aria-hidden="true"></div></div>`;
 
 // ---------- piese comune ----------
-function sextant(val, eticheta) {
-  // arc gradat de 120°, umplut până la val (0–1)
-  const R = 46, cx = 60, cy = 62, a0 = -210, a1 = 30, pt = a => [cx + R * Math.cos(a * Math.PI / 180), cy + R * Math.sin(a * Math.PI / 180)];
-  const arc = (from, to) => { const [x0, y0] = pt(from), [x1, y1] = pt(to); return `M${x0.toFixed(1)},${y0.toFixed(1)} A${R},${R} 0 ${to - from > 180 ? 1 : 0} 1 ${x1.toFixed(1)},${y1.toFixed(1)}`; };
-  let ticks = "";
-  for (let k = 0; k <= 10; k++) { const a = a0 + (a1 - a0) * k / 10, [x0, y0] = pt(a), r2 = k % 5 ? 0.88 : 0.8; ticks += `<line x1="${x0.toFixed(1)}" y1="${y0.toFixed(1)}" x2="${(cx + (x0 - cx) * r2).toFixed(1)}" y2="${(cy + (y0 - cy) * r2).toFixed(1)}" stroke="#6b4e2a" stroke-width="${k % 5 ? 1 : 1.6}"/>`; }
-  const v = Math.max(0, Math.min(1, val));
-  return `<svg width="120" height="96" viewBox="0 0 120 96" role="img" aria-label="${esc(eticheta)}">
-    <path d="${arc(a0, a1)}" fill="none" stroke="#C9B28A" stroke-width="7" stroke-linecap="round"/>
-    ${v > 0.004 ? `<path d="${arc(a0, a0 + (a1 - a0) * v)}" fill="none" stroke="#A3472B" stroke-width="7" stroke-linecap="round"/>` : ""}
-    ${ticks}<text x="60" y="70" text-anchor="middle" style="font:600 24px 'Cormorant Garamond',serif;fill:#1F1A15">${Math.round(v * 100)}%</text></svg>`;
+function inel(val, eticheta, D = 132, sub = "") {
+  // cadranul de alamă: gradații, pista și arcul umplut până la val (0–1), cu procentul în mijloc
+  const v = Math.max(0, Math.min(1, val)), c = D / 2, mic = D < 90, R = mic ? D / 2 - 6 : D / 2 - 16, C = 2 * Math.PI * R;
+  if (mic) return `<svg class="inel" width="${D}" height="${D}" viewBox="0 0 ${D} ${D}" role="img" aria-label="${esc(eticheta)}: ${Math.round(v * 100)}%">
+    <circle cx="${c}" cy="${c}" r="${R}" fill="none" stroke="#D8C29B" stroke-width="8"/>${v > 0.004 ? `<circle cx="${c}" cy="${c}" r="${R}" fill="none" stroke="#A3472B" stroke-width="8" stroke-dasharray="${(v * C).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 ${c} ${c})"/>` : ""}
+    <circle cx="${c}" cy="${c}" r="${R - 7}" fill="none" stroke="#9C7A43" stroke-width="1"/></svg>`;
+  let g = "";
+  for (let k = 0; k < 60; k++) { const a = k * 6 * Math.PI / 180, r1 = R + 8, r2 = R + (k % 5 ? 11 : 14);
+    g += `<line x1="${(c + r1 * Math.sin(a)).toFixed(1)}" y1="${(c - r1 * Math.cos(a)).toFixed(1)}" x2="${(c + r2 * Math.sin(a)).toFixed(1)}" y2="${(c - r2 * Math.cos(a)).toFixed(1)}" stroke="#7A5A30" stroke-width="${k % 5 ? .8 : 1.5}"/>`; }
+  return `<svg class="inel" width="${D}" height="${D}" viewBox="0 0 ${D} ${D}" role="img" aria-label="${esc(eticheta)}: ${Math.round(v * 100)}%">
+    <circle cx="${c}" cy="${c}" r="${R + 15}" fill="none" stroke="#9C7A43" stroke-width="1"/>${g}
+    <circle cx="${c}" cy="${c}" r="${R}" fill="none" stroke="#D8C29B" stroke-width="10"/>
+    ${v > 0.004 ? `<circle cx="${c}" cy="${c}" r="${R}" fill="none" stroke="#A3472B" stroke-width="10" stroke-dasharray="${(v * C).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 ${c} ${c})"/>` : ""}
+    <circle cx="${c}" cy="${c}" r="${R - 9}" fill="none" stroke="#B89766" stroke-width=".8"/>
+    <text x="${c}" y="${c + (sub ? 4 : 9)}" text-anchor="middle" style="font:600 ${Math.round(D / 4.4)}px 'Cormorant Garamond',serif;fill:#1F1A15">${Math.round(v * 100)}%</text>
+    ${sub ? `<text x="${c}" y="${c + 22}" text-anchor="middle" style="font:600 13px Manrope,sans-serif;fill:#463A2E">${esc(sub)}</text>` : ""}</svg>`;
 }
 function calendarZile(saptamani = 6) {
   const d = new Date(AZI + "T12:00:00Z"), zs = (d.getUTCDay() + 6) % 7;
@@ -163,11 +171,11 @@ function cardProgresGeneral() {
   const confirmate = D.grile.filter(g => g.crv).length;
   const stap = Object.values(D.lexic.stapanite).reduce((a, b) => a + b, 0), inLex = Object.values(D.lexic.in_lexic).reduce((a, b) => a + b, 0);
   return `<div class="card" id="card-progres"><h3>Progresul general</h3>
-    <div class="sextant">${sextant(testate / Math.max(1, D.cerinte.length), "Cerințe testate")}
+    <div class="progres-inel">${inel(testate / Math.max(1, D.cerinte.length), "Cerințe testate", 136, "testate")}
     <div class="lista-cifre"><span>Cerințe testate</span><b>${testate} / ${D.cerinte.length}</b><span>Grile în bancă</span><b>${D.grile.length}</b>
     <span>Confirmate la revenire</span><b>${confirmate}</b><span>Răspunsuri la grile</span><b>${D.incercari.length}</b>
     <span>Lexic stăpânit</span><b>${stap} / ${inLex}</b></div></div>
-    <p class="mic">Arcul: cerințele din bibliografie pe care le-ai încercat cel puțin o dată, în scor.</p></div>`;
+    <p class="mic">Inelul: cerințele din bibliografie pe care le-ai încercat cel puțin o dată, în scor.</p></div>`;
 }
 function cardAgenti() {
   const a = D.agenti;
@@ -180,6 +188,11 @@ function cardAgenti() {
 }
 
 // ---------- Acasă ----------
+// plăcile de acces rapid: partea desenată a antetului sistemului, deasupra numelui
+const tigla = (desen, titlu, sub, atr, principala = false) => {
+  const tag = atr.startsWith("href") ? "a" : "button";
+  return `<${tag} class="tigla${principala ? " principala" : ""}" ${atr}><span class="decor ${desen}" aria-hidden="true"></span><span class="text"><b>${titlu}</b><small>${sub}</small></span></${tag}>`;
+};
 function ecranAcasa() {
   const ex = stocare.get("examen", null);
   const r = D.runda;
@@ -217,7 +230,7 @@ function ecranAcasa() {
     if (grile.length) txt += `<span class="mic">Grile: ${test} / ${cer.length} cerințe testate</span><div class="bara"><i style="width:${pct(test, cer.length)}%"></i></div>`;
     if (inl) txt += `<span class="mic">Lexic: ${st} / ${inl} stăpânite</span><div class="bara alama"><i style="width:${pct(st, inl)}%"></i></div>`;
     if (!txt) txt = `<span class="mic">Fără date încă: ${m.fisiere.length} ${m.fisiere.length === 1 ? "fișier" : "fișiere"} în Bibliotecă, nimic importat.</span>`;
-    return `<button class="placa" data-materie="${m.id}"><span class="desen">${decor(m.decor)}<span class="initiala">${esc(m.nume[0])}</span></span><span class="text"><b>${esc(m.nume)}</b>${txt}</span></button>`;
+    return `<button class="placa" data-materie="${m.id}"><span class="desen">${m.decor ? decor(m.decor) : ""}<span class="initiala">${esc(m.nume[0])}</span></span><span class="text"><b>${esc(m.nume)}</b>${txt}</span></button>`;
   }).join("");
   $("#continut").innerHTML = antet("acasa", "Bun venit, Andrei", "Medicină generală · Anul II") + `
     <div class="acasa-sus">
@@ -226,19 +239,27 @@ function ecranAcasa() {
         <p class="regula"><b>Regula:</b> întâi revenirile (grilele greșite la ultima încercare și cele corecte o singură dată, într-o zi trecută), apoi capitolul cu cea mai mică parte de răspunsuri corecte (cel puțin 3 grile în scor), apoi primul capitol neînceput${ex ? ", toate din bibliografia examenului" : ""}.</p></div>
       <div class="card" id="card-predictie"><h2>Predicția pentru examen</h2>${pred}${ex ? regulaPred : ""}</div>
     </div>
-    <h2 style="margin:4px 0 10px">Materiile</h2>
+    ${sectiune("Materiile")}
     <div class="placi">${placi}</div>
-    <h2 style="margin:18px 0 10px">Acces rapid</h2>
-    <div class="acces">
-      <button class="buton" data-ecran-dus="grile">Începe grilele</button>
-      <button class="buton al-doilea" data-ecran-dus="dictionar">Caută un termen</button>
-      <button class="buton al-doilea" data-ecran-dus="statistici">Statistici</button>
-      <a class="buton al-doilea" href="https://chatgpt.com/">Corvus: deschide ChatGPT ↗</a>
-      <button class="buton al-doilea in-curand-b" disabled>OSPE / OSCE</button>
-      <button class="buton al-doilea in-curand-b" disabled>Cazuri clinice</button>
-      <button class="buton al-doilea in-curand-b" disabled>Hărțile Corvus</button>
+    <div class="acasa-jos">
+      <div>${sectiune("Acces rapid")}
+        <div class="acces">
+          <div class="acces-tigle">
+            ${tigla("tyto", "Începe grilele", "Tyto", 'data-ecran-dus="grile"', true)}
+            ${tigla("apis", "Caută un termen", "Apis · Dicționar", 'data-ecran-dus="dictionar"')}
+            ${tigla("statistici", "Statistici", "rezultate și acoperire", 'data-ecran-dus="statistici"')}
+            ${tigla("corvus", "Corvus", "deschide ChatGPT ↗", 'href="https://chatgpt.com/"')}
+            ${tigla("biblioteca", "Bibliotecă", "materialele anului II", 'data-ecran-dus="biblioteca"')}
+          </div>
+          <div class="acces-curand">
+            <button class="buton al-doilea in-curand-b" disabled>OSPE / OSCE</button>
+            <button class="buton al-doilea in-curand-b" disabled>Cazuri clinice</button>
+            <button class="buton al-doilea in-curand-b" disabled>Hărțile Corvus</button>
+          </div>
+        </div></div>
+      <div>${sectiune("Ritmul de studiu")}${cardZile(false)}</div>
     </div>`;
-  $("#panou").innerHTML = cardProgresGeneral() + cardZile(false) + cardAgenti() + `<div class="loc-obiect">${decor("obiect-microscop.png", "obiect")}</div>`;
+  $("#panou").innerHTML = cardProgresGeneral() + cardAgenti() + obiecte("carti", "craniu", "microscop");
   const c = $("#continua");
   if (c) c.onclick = () => { S = sesiuneDinRunda(); mergi("grile"); };
   const sel = $("#alege-examen");
@@ -306,7 +327,7 @@ function ecranGrile() {
   if (!S) corp = nDisp ? `<div class="card"><p>Alege filtrele și apasă „Sesiune nouă”: ${Math.min(20, nDisp)} grile din ${nDisp} potrivite.</p></div>`
     : `<div class="card"><p class="gol">${f.materie && !materiiCuGrile.has(f.materie) ? `Pentru ${esc(MAT.get(f.materie).nume)} nu există încă grile în bază.` : "Nicio grilă nu se potrivește cu filtrele alese."}</p></div>`;
   else corp = corpSesiune();
-  $("#continut").innerHTML = `<div class="antet" style="height:112px"><div class="titlu"><h1>Tyto</h1><p>Grilele: verificare și examen</p></div><div class="antet-desen tyto" aria-hidden="true"></div></div>` + filtre + corp;
+  $("#continut").innerHTML = antet("tyto", "Tyto", "Grilele: verificare și examen") + filtre + corp;
   panouGrile();
   // legăturile
   $("#f-materie").onchange = e => { f.materie = e.target.value; f.carte = ""; f.cap = ""; ecranGrile(); };
@@ -418,7 +439,7 @@ function panouGrile() {
   $("#panou").innerHTML = `<div class="card" id="rezultate-ranguri"><h3>Rezultatele pe ranguri</h3><table class="tabel"><tr><th>Rang</th><th></th><th class="n">În total</th><th class="n">Acum</th></tr>${rows}</table>
       <p class="mic" style="margin-top:6px">„În total”: încercările în scor din bază (${IN_SCOR.length} din ${D.incercari.length}; celelalte erau pe grile încă nesigure). SS nu există încă în registru.</p></div>
     ${s ? `<div class="card"><h3>Acoperirea cărții</h3><p style="margin:0">${esc(s.titlu)}</p><div class="bara" style="margin:6px 0"><i style="width:${pct(t, cer.length)}%"></i></div><p class="mic" style="margin:0">${t} din ${cer.length} cerințe testate</p></div>` : ""}
-    <div class="loc-obiect">${decor("obiect-clepsidra.png", "obiect")}</div>`;
+    ${obiecte("craniu", "pana")}`;
 }
 
 // ---------- caseta de după greșeală ----------
@@ -505,7 +526,18 @@ function cardFeluri(xs) {
     X += w;
   }
   const bara = `<svg class="grafic" viewBox="0 0 520 34" role="img" aria-label="corect ${c.corect}, parțial ${c.partial}, greșit ${c.gresit}">${dr}</svg>`;
-  return `${bara}<div class="lista-cifre" style="margin-top:8px"><span class="ok">corect</span><b>${c.corect} (${pct(c.corect, n)}%)</b><span class="part">parțial</span><b>${c.partial} (${pct(c.partial, n)}%)</b><span class="ko">greșit</span><b>${c.gresit} (${pct(c.gresit, n)}%)</b></div>
+  // gogoașa: aceleași trei părți, pe cerc
+  const R = 46, C = 2 * Math.PI * R;
+  let pus = 0, inel = "";
+  for (const [k, cul] of [["corect", "#2F5A2A"], ["partial", "#C9A66B"], ["gresit", "#8C2F1A"]]) {
+    if (!c[k]) continue;
+    const l = C * c[k] / n;
+    inel += `<circle cx="64" cy="64" r="${R}" fill="none" stroke="${cul}" stroke-width="18" stroke-dasharray="${l.toFixed(1)} ${(C - l).toFixed(1)}" stroke-dashoffset="${(-pus).toFixed(1)}" transform="rotate(-90 64 64)"/>`;
+    pus += l;
+  }
+  const gogoasa = `<svg width="128" height="128" viewBox="0 0 128 128" role="img" aria-label="${n} grile în scor">${inel}<circle cx="64" cy="64" r="${R + 13}" fill="none" stroke="#9C7A43" stroke-width="1"/>
+    <text x="64" y="66" text-anchor="middle" style="font:600 28px 'Cormorant Garamond',serif;fill:#1F1A15">${n}</text><text x="64" y="84" text-anchor="middle" style="font:600 13px Manrope,sans-serif;fill:#463A2E">în scor</text></svg>`;
+  return `<div class="gogoasa">${gogoasa}<div>${bara}<div class="lista-cifre" style="margin-top:8px"><span class="ok">corect</span><b>${c.corect} (${pct(c.corect, n)}%)</b><span class="part">parțial</span><b>${c.partial} (${pct(c.partial, n)}%)</b><span class="ko">greșit</span><b>${c.gresit} (${pct(c.gresit, n)}%)</b></div></div></div>
     <p class="regula"><b>Regula:</b> grilele se notează tot sau nimic. „Parțial” e o grilă greșită la care ai judecat bine 4 din 5 variante.</p>`;
 }
 function cardRanguri(xs) {
@@ -521,6 +553,21 @@ function cardAcoperire(f) {
     return `<tr class="${t ? "" : "fara"}"><td>${c.nr}. ${esc(c.titlu)}</td><td><div class="bara"><i style="width:${pct(t, cer.length)}%"></i></div></td><td class="n">${t} / ${cer.length}</td><td class="n">${conf}</td></tr>`; }).join("")}</table>
     <p class="mic" style="margin-top:6px">Testată: cerința are cel puțin o grilă încercată în scor. Confirmată: o grilă a ei a ieșit corect și la revenire.</p>`;
 }
+function medalii(f, xs) {
+  const ok = xs.filter(x => x.v === "corect").length;
+  const carti = D.surse.filter(s => !f.materie || s.materie === f.materie).filter(s => !f.carte || s.id === f.carte);
+  const caps = D.capitole.filter(c => carti.some(s => s.id === c.sursa) && (!f.cap || c.id === f.cap));
+  const active = new Set(xs.map(x => (GRILA.get(x.item) || {}).cap).filter(c => caps.some(k => k.id === c))).size;
+  const cuTimp = xs.filter(x => x.ms), ms = cuTimp.reduce((a, x) => a + x.ms, 0), s = serii();
+  const timp = ms >= 3600000 ? `${Math.floor(ms / 3600000)} h ${Math.round(ms % 3600000 / 60000)} min` : `${Math.round(ms / 60000)} min`;
+  const m = (semn, cifra, txt, id = "") => `<div class="card medalie"${id ? ` id="${id}"` : ""}><span class="semn-desen" aria-hidden="true">${semn}</span><div><span class="cifra">${cifra}</span><span class="mic">${txt}</span></div></div>`;
+  return `<div class="medalii" id="medalii">
+    ${m(xs.length ? inel(ok / xs.length, "Răspunsuri corecte", 56) : decor("emblema-tyto.png"), xs.length ? pct(ok, xs.length) + "%" : "—", xs.length ? `corecte, din ${xs.length} grile în scor` : "nicio grilă în scor aici", "med-corecte")}
+    ${m(decor("obiect-carti.png"), `${active} / ${caps.length}`, "capitole cu grile în scor")}
+    ${m(decor("obiect-sfera.png"), s.total, `zile de studiu · seria de acum ${s.actuala}`)}
+    ${m(decor("obiect-clepsidra.png"), cuTimp.length ? timp : "—", cuTimp.length ? `timp măsurat, pe ${cuTimp.length} grile` : "nicio grilă cu timp măsurat")}
+  </div>`;
+}
 function ecranStatistici() {
   const f = ST.st;
   const carti = D.surse.filter(s => !f.materie || s.materie === f.materie);
@@ -534,7 +581,7 @@ function ecranStatistici() {
     <label class="camp">Rangul<select id="s-rang"><option value="">toate</option>${RANGURI.map(r => `<option ${f.rang === r ? "selected" : ""}>${r}</option>`).join("")}</select></label></div>`;
   const file = [["general", "General"], ["materii", "Pe materii"], ["bibliografie", "Pe bibliografie"], ["niveluri", "Pe niveluri"]];
   let corp;
-  if (f.fila === "general") corp = `<div class="grila-2">
+  if (f.fila === "general") corp = `${medalii(f, xs)}${sectiune("Rezultatele")}<div class="grila-2">
       <div class="card"><h3>Evoluția</h3>${graficEvolutie(xs)}</div>
       <div class="stiva"><div class="card" id="st-feluri"><h3>Corect, parțial, greșit</h3>${cardFeluri(xs)}</div>
         <div class="card"><h3>Rezultatele pe ranguri</h3>${cardRanguri(xs)}</div></div>
@@ -566,7 +613,7 @@ function ecranStatistici() {
   $("#panou").innerHTML = `<div class="card"><h3>Pe scurt</h3><div class="lista-cifre"><span>Grile în scor (filtrate)</span><b>${xs.length}</b><span>Corecte</span><b>${pct(xs.filter(x => x.v === "corect").length, xs.length)}%</b>
       <span>Timp mediu pe grilă</span><b>${xs.filter(x => x.ms).length ? Math.round(xs.filter(x => x.ms).reduce((a, x) => a + x.ms, 0) / xs.filter(x => x.ms).length / 1000) + " s" : "—"}</b><span>Zile de studiu</span><b>${serii().total}</b></div></div>
     <div class="card"><h3>Estimarea pentru examen</h3>${!ex ? '<p class="gol">Niciun examen ales; îl alegi pe Acasă.</p>' : !e.total ? `<p class="gol">${esc(MAT.get(ex).nume)} nu are încă bibliografie în bază.</p>` : e.n < 5 ? `<p class="gol">Prea puține cerințe testate (${e.n}).</p>` : `<p><span class="cifra">${pct(e.k, e.n)}%</span> <span class="mic">interval ${Math.round(e.interval[0] * 100)}–${Math.round(e.interval[1] * 100)}%</span></p><p class="mic">pe ${e.n} din ${e.total} cerințe; regula e pe Acasă.</p>`}</div>
-    <div class="loc-obiect">${decor("obiect-microscop.png", "obiect")}</div>`;
+    ${obiecte("microscop", "carti")}`;
   const leg = (id, k) => { $(id).onchange = e => { f[k] = e.target.value; if (k === "materie") { f.carte = ""; f.cap = ""; } if (k === "carte") f.cap = ""; ecranStatistici(); }; };
   leg("#s-perioada", "perioada"); leg("#s-materie", "materie"); leg("#s-carte", "carte"); leg("#s-cap", "cap"); leg("#s-rang", "rang");
   $$("[data-fila]").forEach(b => b.onclick = () => { f.fila = b.dataset.fila; ecranStatistici(); });
@@ -637,7 +684,7 @@ function ecranDictionar() {
   $("#panou").innerHTML = `<div class="card"><h3>Lexicul</h3>${D.materii.filter(m => m.reg).map(m => { const st = D.lexic.stapanite[m.reg] || 0, n = D.lexic.in_lexic[m.reg] || 0, t = D.dictionar.filter(e => e.materie === m.reg).length;
       return `<div style="margin-top:8px"><b>${esc(m.nume)}</b>${reg === m.reg ? ' <span class="mic">· termenul de acum</span>' : ""}<div class="mic">${t} în dicționar · ${st} din ${n} stăpânite</div><div class="bara alama"><i style="width:${pct(st, n)}%"></i></div></div>`; }).join("")}
       <p class="mic" style="margin-top:8px">Celelalte ${D.materii.filter(m => !m.reg).length} materii nu au încă termeni. ${nCuDesc} termeni au structura cuvântului.</p></div>
-    <div class="loc-obiect">${decor("obiect-carti.png", "obiect")}</div>`;
+    ${obiecte("carti", "pana")}`;
   const q = $("#q-dictionar");
   q.oninput = () => { f.q = q.value; const poz = q.selectionStart; ecranDictionar(); const n = $("#q-dictionar"); n.focus(); n.setSelectionRange(poz, poz); };
   $$("[data-el]").forEach(b => b.onclick = () => { f.id = b.dataset.el; if (f.q && !cautaDictionar(f).some(e => e.id === f.id)) f.q = ""; ecranDictionar(); });
@@ -652,7 +699,7 @@ function ecranBiblioteca() {
     return `<div class="card"><h3>${esc(m.nume)}</h3>${surse.map(s => `<p style="margin:0 0 6px"><b>În bază:</b> ${esc(s.titlu)} (${esc(s.autor)}, ${s.an}) · ${D.cerinte.filter(c => (CAP.get(c.cap) || {}).sursa === s.id).length} cerințe · ${D.grile.filter(g => g.sursa === s.id).length} grile</p>`).join("")}
       ${m.fisiere.length ? `<ul class="mic" style="margin:0;padding-left:18px">${m.fisiere.slice(0, 8).map(x => `<li>${esc(x)}</li>`).join("")}${m.fisiere.length > 8 ? `<li>și încă ${m.fisiere.length - 8}</li>` : ""}</ul>` : '<p class="gol">Dosarul e gol.</p>'}
       ${!surse.length ? '<p class="mic" style="margin-top:6px">Nimic importat încă în bază.</p>' : ""}</div>`; }).join("")}</div>`;
-  $("#panou").innerHTML = cardProgresGeneral() + `<div class="loc-obiect">${decor("obiect-carti.png", "obiect")}</div>`;
+  $("#panou").innerHTML = cardProgresGeneral() + obiecte("carti", "craniu");
 }
 
 // ---------- modul focus, tastele, pornirea ----------

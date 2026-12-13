@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Prototipul aplicației Cognito (sarcina 263): face index.html din sursele de aici și din datele reale.
+"""Prototipul aplicației Cognito (sarcinile 263 și 264): face index.html din sursele de aici și din datele reale.
 
     python3 genereaza.py /tmp/copie [/tmp/copie/tablou.json]
 
@@ -8,7 +8,8 @@ dacă există, incercari.jsonl) sau chiar acel Sistem/. Al doilea argument e o c
 (Atelier/Echipa/Coada/stare/tablou.json), pentru uzura agenților; implicit `tablou.json` din copie.
 Scriptul doar citește (baza e deschisă read-only) și refuză folderul real Sistem/.
 Sursele paginii: sablon.html, stil.css, app.js. Fonturile vin din ../../fonturi, decorul din ../decor (după nume;
-când un fișier lipsește, pagina folosește fundalul desenat în CSS). Biblioteca e doar listată (nume de fișiere).
+când un fișier lipsește, pagina folosește fundalul desenat în CSS). Plăcile materiilor primesc materie-<nume>.png
+doar dacă fișierul există acum în ../decor (altfel rămâne inițiala, fără cerere spre un fișier care lipsește). Biblioteca e doar listată (nume de fișiere).
 """
 import datetime
 import json
@@ -22,6 +23,7 @@ REAL = (pathlib.Path.home() / "Desktop" / "Medicina" / "Cognito" / "Sistem").res
 BIBLIOTECA = pathlib.Path.home() / "Desktop" / "Medicina" / "Biblioteca" / "Anul II"
 # calea relativă din prototip/cognito/ până la Biblioteca/ (Tyto-nou și Biblioteca stau amândouă în Medicina/)
 BIBLIOTECA_REL = "../../../Biblioteca/Anul II"
+DECOR = AICI.parent / "decor"
 
 # Cele 8 materii din Biblioteca/Anul II: dosarul, numele afișat, numele din dicționar/Lexic, imaginea de decor.
 MATERII = [
@@ -213,6 +215,12 @@ def date_agenti(f):
     return {"actualizat": t.get("actualizat"), "agenti": ag}
 
 
+def placa(materie):
+    """Numele imaginii plăcii (materie-genetica.png…), doar dacă fișierul e în ../decor."""
+    f = "materie-" + materie.lower() + ".png"
+    return f if (DECOR / f).is_file() else None
+
+
 def json_in_html(o):
     return json.dumps(o, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
 
@@ -225,7 +233,7 @@ def main():
     acum = datetime.datetime.now()
     bib = biblioteca()
     date = {"generat": acum.strftime("%Y-%m-%d %H:%M"), "azi": acum.date().isoformat(), "copie": str(d),
-            "materii": [{"id": m, "nume": n, "reg": r, "decor": "materie-" + m.lower() + ".png", "fisiere": bib[m]} for m, n, r in MATERII],
+            "materii": [{"id": m, "nume": n, "reg": r, "decor": placa(m), "fisiere": bib[m]} for m, n, r in MATERII],
             **date_baza(d), **date_lexic(d), "agenti": date_agenti(tablou)}
     html = (AICI / "sablon.html").read_text()
     html = (html.replace("/*CSS*/", (AICI / "stil.css").read_text()).replace("/*DATE*/", json_in_html(date))

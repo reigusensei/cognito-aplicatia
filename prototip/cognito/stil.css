@@ -1,10 +1,11 @@
-/* Cognito, prototip (sarcina 263). Paleta: pergament, cerneală, sanguină, alamă. Fără albastru și fără cyan.
+/* Cognito, prototip (sarcinile 263 și 264). Paleta: pergament, cerneală, sanguină, alamă. Fără albastru și fără cyan.
    Contrastul textului pe pergament ≥ 7:1 (verificat de test.cjs pe perechile de mai jos). */
 :root {
   /* pergamentul (conținutul) */
   --perg: #F5EDDB;          /* cardurile: aici stă textul */
   --perg-2: #ECE0C4;        /* fundalul conținutului, când lipsește fundal-pergament.png */
   --perg-3: #E4D4B2;        /* pastile, rânduri alese */
+  --perg-antet: #F1E1C5;    /* hârtia goală din antet, unde stă titlul (pergamentul acoperit 80% cu --perg) */
   --cerneala: #1F1A15;      /* textul */
   --cerneala-2: #463A2E;    /* textul secundar (tot ≥ 7:1) */
   --linie: rgba(70, 50, 30, .22);
@@ -25,6 +26,9 @@
   --f-ui: "Manrope", system-ui, sans-serif;
   --f-text: "Atkinson Hyperlegible", "Manrope", system-ui, sans-serif;
   --f-titlu: "Cormorant Garamond", Georgia, serif;
+  /* antetul: 220–240 px, desenul la înălțimea întreagă (raportul imaginilor antet-*.png: 1672 × 941) */
+  --antet-h: clamp(220px, 27vh, 240px);
+  --antet-w: calc(var(--antet-h) * 1672 / 941);
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
@@ -59,15 +63,20 @@ h1, h2, h3 { font-family: var(--f-titlu); font-weight: 600; margin: 0; letter-sp
 .sigla { display: flex; align-items: center; gap: 12px; color: var(--pe-lemn); text-decoration: none; min-width: 190px; }
 .sigla b { display: block; font: 600 32px/1 var(--f-titlu); color: var(--pe-lemn); }
 .sigla small { display: block; font-size: 14px; color: var(--pe-lemn-2); letter-spacing: .04em; }
-.emblema {
-  position: relative; display: inline-grid; place-items: center; width: 40px; height: 40px; flex: none;
-  border: 1.5px solid var(--alama-deschis); border-radius: 50%; color: var(--alama-deschis);
-  box-shadow: inset 0 0 0 3px rgba(214,178,110,.18);
+.emblema { position: relative; display: inline-block; width: 44px; height: 44px; flex: none; }
+.emblema.mare { width: 62px; height: 62px; }
+.emblema .litera {
+  width: 100%; height: 100%; display: grid; place-items: center; border-radius: 50%;
+  border: 1.5px solid var(--alama-deschis); color: var(--alama-deschis); box-shadow: inset 0 0 0 3px rgba(214,178,110,.18);
+  font: 600 22px/1 var(--f-titlu);
 }
-.emblema.mare { width: 54px; height: 54px; }
-.emblema img { position: absolute; inset: -6px; width: calc(100% + 12px); height: calc(100% + 12px); object-fit: contain; }
+/* gravura (cercul ei e la înălțimea întreagă a imaginii) stă pe un disc de pergament de aceeași mărime */
+.emblema img {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;   /* doar cercul din mijlocul imaginii 3:2 */
+  background: radial-gradient(circle closest-side, #EFDDB8 0, #E6CFA2 93%, transparent 95%);
+  filter: drop-shadow(0 1px 2px rgba(0,0,0,.55));
+}
 .emblema img:not(.lipsa) + .litera { visibility: hidden; }
-.emblema .litera { font: 600 22px/1 var(--f-titlu); }
 .sisteme { display: flex; gap: 2px; flex: 1; justify-content: center; }
 .sisteme > * {
   display: flex; align-items: center; gap: 10px; padding: 8px 16px; min-height: 56px;
@@ -88,11 +97,16 @@ h1, h2, h3 { font-family: var(--f-titlu); font-weight: 600; margin: 0; letter-sp
   background: linear-gradient(180deg, #4a3523, #2d1f15); color: var(--pe-lemn); min-height: 36px;
 }
 .buton-rama[aria-pressed="true"] { background: var(--alama); color: var(--lemn); }
+/* colțul din dreapta-sus al ramei: pana, după unelte (nu peste ele); doar unde bara are loc (vezi @media) */
+.colt-sus { display: flex; align-items: flex-end; align-self: stretch; padding: 8px 0 4px; }
+.colt-sus .obiect.o-pana { height: 60px; }
 
-#meniu { grid-area: meniu; display: flex; flex-direction: column; padding: 14px 10px; border-right: 2px solid var(--alama); overflow: auto; }
+#meniu { grid-area: meniu; display: flex; flex-direction: column; padding: 14px 10px 8px; border-right: 2px solid var(--alama); overflow: auto; }
 #meniu nav { display: flex; flex-direction: column; gap: 3px; }
+#meniu nav .emblema { width: 32px; height: 32px; }
+#meniu nav .emblema .litera { font-size: 17px; }
 #meniu nav > * {
-  display: flex; align-items: baseline; gap: 8px; padding: 10px 14px; border-radius: 6px; min-height: 42px;
+  display: flex; align-items: center; gap: 10px; padding: 7px 12px; border-radius: 6px; min-height: 46px;
   background: none; border: 1px solid transparent; color: var(--pe-lemn); text-align: left; text-decoration: none; font-size: 17px;
 }
 #meniu nav small { color: var(--pe-lemn-2); font-size: 14px; }
@@ -101,8 +115,27 @@ h1, h2, h3 { font-family: var(--f-titlu); font-weight: 600; margin: 0; letter-sp
 .in-curand h3 { font-size: 18px; color: var(--alama-deschis); }
 .in-curand span { color: var(--pe-lemn-2); font-size: 15px; }
 .in-curand span::after { content: " · în curând"; font-size: 14px; }
-.loc-obiect { margin-top: auto; display: grid; place-items: end center; min-height: 0; }
-.obiect { max-width: 100%; max-height: 210px; object-fit: contain; filter: drop-shadow(0 6px 8px rgba(0,0,0,.5)); }
+/* coloana laterală: foaia desenată sub elementele meniului, estompată spre lemn; se scurtează când e puțin loc */
+.coloana {
+  display: block; flex: 0 1 auto; min-height: 0; width: 100%; height: auto; margin: 14px 0 4px;
+  object-fit: cover; object-position: 50% 12%; opacity: .9;
+  -webkit-mask-image: radial-gradient(ellipse 68% 60% at 50% 46%, #000 52%, transparent 100%);
+  mask-image: radial-gradient(ellipse 68% 60% at 50% 46%, #000 52%, transparent 100%);
+}
+/* obiectele: pe „raftul” lor, la baza meniului și a panoului; ocupă locul lor din flux, deci nu acoperă nimic */
+.loc-obiect {
+  margin-top: auto; flex: none; display: flex; align-items: flex-end; justify-content: space-evenly; gap: 4px; padding: 10px 2px 2px;
+  background: radial-gradient(ellipse 50% 100% at 50% 100%, rgba(0,0,0,.5), transparent 75%) bottom / 100% 22px no-repeat;
+}
+/* fiecare obiect e decupat la conturul lui (raportul și poziția din cadrul pixelilor opaci ai imaginii), ca lățimile
+   să se poată socoti: cele mai mari încap în 262 px (panoul îngust) și în 190 px (meniul îngust), fără să se strângă */
+.obiect { display: block; flex: none; width: auto; object-fit: cover; filter: drop-shadow(0 6px 7px rgba(0,0,0,.55)); }
+.o-sfera { height: clamp(104px, 16vh, 150px); aspect-ratio: .687; object-position: 51% 50%; }
+.o-clepsidra { height: clamp(96px, 15vh, 138px); aspect-ratio: .455; object-position: 51% 50%; }
+.o-microscop { height: clamp(112px, 17vh, 150px); aspect-ratio: .448; object-position: 56% 50%; }
+.o-carti { height: clamp(64px, 9.5vh, 84px); aspect-ratio: 1.34; object-position: 51% 50%; }
+.o-pana { height: clamp(54px, 8vh, 72px); aspect-ratio: 1.425; object-position: 72% 50%; }
+.o-craniu { height: clamp(54px, 8vh, 72px); aspect-ratio: .915; object-position: 60% 50%; }
 
 #panou { grid-area: panou; padding: 14px 14px 10px; border-left: 2px solid var(--alama); overflow: auto; display: flex; flex-direction: column; gap: 12px; }
 
@@ -135,26 +168,47 @@ h1, h2, h3 { font-family: var(--f-titlu); font-weight: 600; margin: 0; letter-sp
 .stiva { display: flex; flex-direction: column; gap: 14px; }
 .rand { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 
-/* antetul fiecărui ecran: titlul în stânga, desenul în dreapta (niciodată sub text) */
-.antet { display: grid; grid-template-columns: minmax(300px, 1fr) 1.6fr; gap: 0; height: 148px; margin-bottom: 14px;
-  border: 1px solid #B89766; border-radius: 6px; overflow: hidden; background: var(--perg); box-shadow: 0 2px 6px rgba(40,25,10,.18); }
-.antet .titlu { padding: 18px 22px; display: flex; flex-direction: column; justify-content: center; }
-.antet h1 { font-size: 42px; line-height: 1.05; }
-.antet p { margin: 6px 0 0; color: var(--cerneala-2); font-size: 17px; }
-.antet-desen {
-  border-left: 1px solid var(--linie);
-  background-repeat: no-repeat, no-repeat, no-repeat, repeat; background-position: right center, center, center, center;
-  background-size: cover, auto, 1px 80%, auto;
-  background-image: var(--antet),
-    radial-gradient(circle at 50% 52%, transparent 54px, rgba(110,60,30,.28) 55px, transparent 56.5px),
-    linear-gradient(rgba(110,60,30,.22), rgba(110,60,30,.22)),
-    repeating-linear-gradient(0deg, rgba(110,80,40,.07) 0 1px, transparent 1px 22px);
+/* antetul fiecărui ecran: titlul pe hârtia goală din stânga; desenul în dreapta, întreg (la înălțimea antetului,
+   lățimea din raportul imaginii), cu foaia goală din imagine estompată în pergament. Titlul și desenul sunt coloane
+   separate, deci desenul nu ajunge niciodată sub text. */
+.antet {
+  display: grid; grid-template-columns: minmax(0, 1fr) var(--antet-w); height: var(--antet-h); margin-bottom: 16px;
+  border: 1px solid #B89766; border-radius: 6px; overflow: hidden; box-shadow: 0 2px 6px rgba(40,25,10,.18);
+  background:
+    linear-gradient(90deg, rgba(245,237,219,.82) 0, rgba(245,237,219,.8) 55%, rgba(245,237,219,.45) 100%),
+    url(../decor/fundal-pergament.png) center / 760px,
+    var(--perg-antet);
 }
-.antet-desen.acasa { --antet: url(../decor/antet-acasa.png); }
-.antet-desen.tyto { --antet: url(../decor/antet-tyto.png); }
-.antet-desen.statistici { --antet: url(../decor/antet-statistici.png); }
-.antet-desen.apis { --antet: url(../decor/antet-apis.png); }
-.antet-desen.biblioteca { --antet: url(../decor/antet-biblioteca.png); }
+.antet .titlu { padding: 18px 20px 18px 26px; display: flex; flex-direction: column; justify-content: center; min-width: 0; }
+.antet h1 { font-size: clamp(34px, 3.1vw, 48px); line-height: 1.04; }
+.antet p { margin: 8px 0 0; color: var(--cerneala-2); font-size: 17px; }
+.antet .titlu::after { content: ""; display: block; width: min(220px, 70%); height: 7px; margin-top: 12px;
+  background: linear-gradient(var(--sanguina), var(--sanguina)) 0 1px / 100% 1px no-repeat,
+              linear-gradient(rgba(163,71,43,.45), rgba(163,71,43,.45)) 0 5px / 72% 1px no-repeat; }
+.antet-desen {
+  height: 100%; width: var(--antet-w);
+  background: var(--antet) right center / contain no-repeat;
+  -webkit-mask-image: linear-gradient(90deg, transparent 3%, #000 27%);
+  mask-image: linear-gradient(90deg, transparent 3%, #000 27%);
+}
+.antet-desen.acasa, .tigla .acasa { --antet: url(../decor/antet-acasa.png); }
+.antet-desen.tyto, .tigla .tyto { --antet: url(../decor/antet-tyto.png); }
+.antet-desen.statistici, .tigla .statistici { --antet: url(../decor/antet-statistici.png); }
+.antet-desen.apis, .tigla .apis { --antet: url(../decor/antet-apis.png); }
+.antet-desen.biblioteca, .tigla .biblioteca { --antet: url(../decor/antet-biblioteca.png); }
+.antet-desen.corvus, .tigla .corvus { --antet: url(../decor/antet-corvus.png); }
+
+/* separatoarele desenate: o linie dublă în sanguină, de o parte și de alta a titlului (niciodată sub el) */
+.sectiune { display: flex; align-items: center; gap: 14px; margin: 18px 0 12px; font-size: 26px; }
+.sectiune::before, .sectiune::after {
+  content: ""; flex: 1; height: 9px; min-width: 24px;
+  background:
+    radial-gradient(circle, var(--sanguina) 2.5px, transparent 3px) var(--capat, right) center / 9px 9px no-repeat,
+    linear-gradient(var(--sanguina), var(--sanguina)) center 2px / 100% 1px no-repeat,
+    linear-gradient(rgba(163,71,43,.45), rgba(163,71,43,.45)) center 6px / 100% 1px no-repeat;
+}
+.sectiune::after { --capat: left; }
+.sectiune:first-child { margin-top: 4px; }
 
 /* butoane pe pergament */
 .buton {
@@ -186,25 +240,48 @@ label.camp { display: flex; flex-direction: column; gap: 3px; font-size: 15px; c
 
 /* ---------- Acasă ---------- */
 .acasa-sus { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px; margin-bottom: 14px; }
-.placi { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; }
+.placi { display: grid; grid-template-columns: repeat(auto-fill, minmax(178px, 1fr)); gap: 12px; }
 .placa {
   display: flex; flex-direction: column; text-align: left; padding: 0; overflow: hidden;
-  background: var(--perg); border: 1px solid #B89766; border-radius: 6px; box-shadow: 0 2px 5px rgba(40,25,10,.16);
+  background: var(--perg); border: 1px solid #B89766; border-radius: 6px;
+  box-shadow: 0 2px 5px rgba(40,25,10,.16), inset 0 0 0 3px var(--perg), inset 0 0 0 4px rgba(156,122,67,.3);
 }
 .placa .desen {
-  height: 92px; display: grid; place-items: center; border-bottom: 1px solid var(--linie);
-  background: repeating-linear-gradient(0deg, rgba(110,80,40,.06) 0 1px, transparent 1px 18px), #EFE3C9;
+  height: 156px; display: grid; place-items: center; border-bottom: 1px solid var(--linie); position: relative;
+  background:
+    radial-gradient(circle at 50% 50%, transparent 41px, rgba(110,60,30,.25) 42px, transparent 43.5px),
+    linear-gradient(rgba(110,60,30,.16), rgba(110,60,30,.16)) center / 1px 86% no-repeat,
+    linear-gradient(rgba(110,60,30,.16), rgba(110,60,30,.16)) center / 70% 1px no-repeat,
+    repeating-linear-gradient(0deg, rgba(110,80,40,.06) 0 1px, transparent 1px 18px), #EFE3C9;
 }
-.placa .desen img { width: 100%; height: 100%; object-fit: cover; }
+/* plăcile sunt foi în portret (2:3), cu studiul pe la mijloc: se vede banda din mijloc, cât cuprinde desenul */
+.placa .desen img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 50%; }
 .placa .desen img:not(.lipsa) + .initiala { display: none; }
-.placa .initiala { width: 56px; height: 56px; border-radius: 50%; border: 1.5px solid var(--alama); display: grid; place-items: center;
-  font: 600 30px/1 var(--f-titlu); color: var(--sanguina-text); }
+.placa .initiala { width: 60px; height: 60px; border-radius: 50%; border: 1.5px solid var(--alama); display: grid; place-items: center;
+  font: 600 32px/1 var(--f-titlu); color: var(--sanguina-text); background: var(--perg); }
 .placa .text { padding: 8px 12px 10px; display: flex; flex-direction: column; gap: 4px; }
-.placa b { font: 600 20px/1.1 var(--f-titlu); }
-.acces { display: flex; gap: 10px; flex-wrap: wrap; }
+.placa b { font: 600 21px/1.1 var(--f-titlu); }
+.acasa-jos { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(300px, 1fr); gap: 16px; align-items: start; }
+.acasa-jos .sectiune { margin-top: 0; }
+.acces-tigle { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.tigla {
+  display: flex; flex-direction: column; padding: 0; overflow: hidden; text-align: left; text-decoration: none; color: var(--cerneala);
+  background: var(--perg); border: 1px solid #B89766; border-radius: 6px; box-shadow: 0 2px 5px rgba(40,25,10,.16);
+}
+/* doar partea desenată a antetului (fără foaia goală din stânga) */
+.tigla .decor { display: block; height: 78px; border-bottom: 1px solid var(--linie); background: var(--antet) 100% 42% / 150% auto no-repeat, #EBD9B4; }
+.tigla .text { padding: 7px 11px 9px; display: flex; flex-direction: column; }
+.tigla b { font: 600 19px/1.15 var(--f-titlu); }
+.tigla small { font-size: 14px; color: var(--cerneala-2); }
+.tigla.principala { border: 2px solid var(--sanguina-text); }
+.tigla.principala b { color: var(--sanguina-text); }
+.acces-curand { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
 .acces .in-curand-b { border-style: dashed; }
-.acces .in-curand-b::after { content: " · în curând"; font-weight: 400; }
+.in-curand-b::after { content: " · în curând"; font-weight: 400; }
 
+/* inelul de progres (cadranul de alamă) */
+.inel { display: block; margin: 2px auto 8px; }
+.progres-inel { display: grid; gap: 4px; }
 /* arcul de sextant */
 .sextant { display: flex; gap: 12px; align-items: center; }
 .sextant svg { flex: none; }
@@ -285,6 +362,13 @@ label.camp { display: flex; flex-direction: column; gap: 3px; font-size: 15px; c
 .legatura { background: none; border: none; padding: 0; color: var(--sanguina-text); text-decoration: underline; font: inherit; }
 
 /* ---------- Statistici ---------- */
+.medalii { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 4px; }
+.medalie { display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: center; padding: 12px 14px; }
+.medalie .semn-desen { width: 56px; height: 56px; display: grid; place-items: center; }
+.medalie .semn-desen img { max-width: 56px; max-height: 56px; object-fit: contain; }
+.medalie .cifra { display: block; }
+.medalie span.mic { display: block; }
+.gogoasa { display: grid; grid-template-columns: auto 1fr; gap: 14px; align-items: center; }
 .file { display: flex; gap: 4px; margin-bottom: 12px; border-bottom: 2px solid var(--alama); }
 .file button { padding: 10px 18px; border: 1px solid var(--linie-tare); border-bottom: none; border-radius: 6px 6px 0 0; background: var(--perg-2); font-weight: 600; }
 .file button[aria-selected="true"] { background: var(--cerneala); color: var(--perg); border-color: var(--cerneala); }
@@ -316,14 +400,21 @@ label.camp { display: flex; flex-direction: column; gap: 3px; font-size: 15px; c
 
 /* ferestre înguste (aplicația pornește la 1200 × 820) */
 @media (max-width: 1440px) { .sisteme small, .sigla small { display: none; } .sisteme > * { padding: 8px 12px; } #q-sus { width: 170px; } }
-@media (max-width: 1280px) { .sisteme .emblema { display: none; } #app { grid-template-columns: 200px minmax(520px, 1fr) 290px; } }
+@media (max-width: 1679px) { .colt-sus { display: none; } }
+@media (max-width: 1280px) { .sisteme .emblema { display: none; } #app { grid-template-columns: 200px minmax(520px, 1fr) 290px; }
+  .acasa-jos { grid-template-columns: 1fr; } }
 
 /* ---------- modul focus: fără decor, doar conținutul ---------- */
 #iesi-focus { display: none; position: fixed; top: 10px; right: 14px; z-index: 10; }
 body.focus #iesi-focus { display: inline-flex; gap: 8px; }
 body.focus #app { grid-template: "continut" 1fr / 1fr; }
-body.focus #sus, body.focus #meniu, body.focus #panou, body.focus .decor, body.focus .antet-desen, body.focus .loc-obiect { display: none !important; }
+body.focus #sus, body.focus #meniu, body.focus #panou, body.focus .decor, body.focus .antet-desen, body.focus .loc-obiect,
+body.focus .coloana, body.focus .colt-sus { display: none !important; }
+body.focus .sectiune::before, body.focus .sectiune::after, body.focus .antet .titlu::after { display: none; }
 body.focus #continut { background: var(--perg-2); box-shadow: none; padding: 24px max(24px, calc((100vw - 1000px) / 2)) 40px; }
-body.focus .antet { grid-template-columns: 1fr; height: auto; }
+body.focus .antet { grid-template-columns: 1fr; height: auto; background: var(--perg); }
 body.focus .card { box-shadow: none; }
 body.focus .placa .desen { display: none; }
+body.focus .medalie { grid-template-columns: 1fr; }
+body.focus .medalie .semn-desen { display: none; }
+.acasa-jos .zile { max-width: 340px; }

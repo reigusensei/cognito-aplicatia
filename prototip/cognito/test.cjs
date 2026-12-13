@@ -1,4 +1,4 @@
-// Proba prototipului Cognito (sarcina 263), cu jsdom, ca test_nou.cjs:
+// Proba prototipului Cognito (sarcinile 263 și 264), cu jsdom, ca test_nou.cjs:
 //   export PATH="$HOME/.local/node/bin:$PATH"; export NODE_PATH=~/.tyto-build/lucru/node_modules
 //   node test.cjs /tmp/copie/Sistem/cognito.db [sămânța]      (TOATE=1 compară toate cifrele, nu trei la întâmplare)
 // Baza dată e copia din care s-a făcut index.html; se deschide doar pentru citire.
@@ -25,11 +25,12 @@ const nuanta = ([r, g, b]) => { r /= 255; g /= 255; b /= 255; const M = Math.max
   const h = M === r ? 60 * (((g - b) / d) % 6) : M === g ? 60 * ((b - r) / d + 2) : 60 * ((r - g) / d + 4); return (h + 360) % 360; };
 const albastre = [...hex.map(h => [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4), 16)]), ...rgbs].filter(c => { const h = nuanta(c); return h != null && h > 160 && h < 270; });
 ok("fără albastru și fără cyan în culori", !albastre.length && !/\b(blue|cyan|aqua|teal|navy|azure)\b/i.test(surse.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|\s)\/\/[^\n]*/g, "")), JSON.stringify(albastre.slice(0, 5)));
-ok("fără resurse din rețea", !/https?:\/\//.test(surse));
+// singura adresă din rețea permisă e legătura Corvus spre ChatGPT (se deschide în browser, nu e o resursă a paginii)
+ok("fără resurse din rețea", !/https?:\/\//.test(surse.replace(/href="https:\/\/chatgpt\.com\/"/g, "")));
 const vars = Object.fromEntries([...fs.readFileSync(path.join(AICI, "stil.css"), "utf8").matchAll(/--([\w-]+):\s*(#[0-9A-Fa-f]{6})/g)].map(m => [m[1], m[2]]));
 const lum = h => { const c = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(v => v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
 const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
-const perechi = [["cerneala", "perg"], ["cerneala", "perg-2"], ["cerneala", "perg-3"], ["cerneala-2", "perg"], ["cerneala-2", "perg-2"], ["cerneala-2", "perg-3"],
+const perechi = [["cerneala", "perg"], ["cerneala", "perg-2"], ["cerneala", "perg-3"], ["cerneala-2", "perg"], ["cerneala-2", "perg-2"], ["cerneala-2", "perg-3"], ["cerneala", "perg-antet"], ["cerneala-2", "perg-antet"],
   ["sanguina-text", "perg"], ["sanguina-text", "perg-3"], ["verde-text", "perg"], ["verde-text", "perg-3"], ["hartie-pe-fond", "verde"], ["hartie-pe-fond", "rosu"],
   ["hartie-pe-fond", "sanguina-text"], ["perg", "cerneala"], ["pe-lemn", "lemn"], ["pe-lemn", "lemn-2"], ["pe-lemn-2", "lemn"], ["pe-lemn-2", "lemn-2"]];
 const slabe = perechi.map(([a, b]) => [a, b, contrast(vars[a], vars[b])]).filter(([, , c]) => !(c >= 7));
@@ -60,7 +61,7 @@ const nr = s => +String(s).replace(/[^\d]/g, "");
   ok("Acasă: cele 8 materii ca plăci", d.querySelectorAll(".placa").length === 8, [...d.querySelectorAll(".placa b")].map(b => b.textContent).join(", "));
   ok("Acasă: fără examen ales, predicția cere examenul", d.getElementById("card-predictie").textContent.includes("Alege examenul") && !!d.getElementById("alege-examen"));
   ok("Acasă: OSPE, cazurile clinice și hărțile Corvus doar „în curând”", d.querySelectorAll(".acces .in-curand-b[disabled]").length === 3);
-  ok("Corvus deschide aplicația Claude", d.getElementById("corvus-sus").getAttribute("href") === "claude://");
+  ok("Corvus deschide ChatGPT", d.getElementById("corvus-sus").getAttribute("href") === "https://chatgpt.com/");
   clic(w, d.getElementById("continua"));
   const r0 = DATE.runda, n0 = Object.keys(r0.raspunsuri).length;
   ok("„Continuă” reia runda din bază, cu răspunsurile ei", d.querySelectorAll("[data-patrat]").length === r0.itemi.length && d.querySelectorAll(".patrat.corect, .patrat.gresit").length === n0, `${r0.itemi.length} pătrate, ${n0} răspunsuri`);
@@ -71,11 +72,41 @@ const nr = s => +String(s).replace(/[^\d]/g, "");
   ok("decorul nu are text deasupra (antet, obiecte)", [...d.querySelectorAll(".antet-desen, .loc-obiect")].every(e => !e.textContent.trim()));
   ok("imaginile de decor se ascund singure când lipsesc", [...d.querySelectorAll("img.decor")].every(i => /lipsa/.test(i.getAttribute("onerror") || "") && i.getAttribute("src").startsWith("../decor/")));
 
+  // decorul (sarcina 264)
+  const DECOR = path.join(AICI, "..", "decor");
+  const fisDecor = fs.existsSync(DECOR) ? fs.readdirSync(DECOR).filter(f => f.endsWith(".png")) : [];
+  const ceruteSurse = new Set([...surse.matchAll(/\.\.\/decor\/([\w-]+\.png)/g)].map(m => m[1]));
+  for (const m of DATE.materii) if (m.decor) ceruteSurse.add(m.decor);
+  for (const i of d.querySelectorAll('img[src^="../decor/"]')) ceruteSurse.add(i.getAttribute("src").slice(9));   // și cele puse de app.js pe Acasă
+  const lipsa = [...ceruteSurse].filter(f => !fisDecor.includes(f));
+  ok("decorul: fiecare imagine cerută de pagină există în decor/", !lipsa.length, lipsa.join(", "));
+  const nefolosite = fisDecor.filter(f => !/^(referinta|materie)-/.test(f) && !ceruteSurse.has(f));
+  ok("decorul: toate imaginile din decor/ sunt folosite (fără referințe și plăci)", !nefolosite.length, nefolosite.join(", ") || `${ceruteSurse.size} imagini`);
+  const placiCuImg = DATE.materii.map(m => [m.id, !!d.querySelector(`.placa[data-materie="${m.id}"] .desen img`), fisDecor.includes("materie-" + m.id.toLowerCase() + ".png")]);
+  ok("plăcile: imaginea materiei doar când fișierul există, altfel inițiala", placiCuImg.every(([, img, f]) => img === f) && [...d.querySelectorAll(".placa .initiala")].length === 8,
+    placiCuImg.map(([m, img]) => `${m}:${img ? "imagine" : "inițială"}`).join(" "));
+  const embl = sel => [...d.querySelectorAll(sel + " .emblema img")].map(i => i.getAttribute("src").replace("../decor/emblema-", "").replace(".png", ""));
+  ok("emblemele în bara de sus", ["cognito", "apis", "corvus", "tyto"].every(e => embl("#sus").includes(e)), embl("#sus").join(","));
+  ok("emblemele în meniu", ["cognito", "apis", "corvus", "tyto"].every(e => embl("#meniu").includes(e)), embl("#meniu").join(","));
+  ok("coloana laterală în meniu, sub elemente", !!d.querySelector("#meniu nav ~ img.coloana[src$='coloana-laterala.png']"));
+  const obAcasa = [...d.querySelectorAll("img.obiect")].map(i => i.getAttribute("src").replace("../decor/obiect-", "").replace(".png", ""));
+  ok("Acasă: cele șase obiecte în ramă", ["sfera", "carti", "microscop", "clepsidra", "pana", "craniu"].every(o => obAcasa.includes(o)), obAcasa.join(","));
+  ok("obiectele stau doar în ramă (meniu, panou, colțul de sus), pe locul lor", [...d.querySelectorAll("img.obiect")].every(i => i.closest(".loc-obiect, .colt-sus") && i.closest("#meniu, #panou, #sus")) &&
+    [...d.querySelectorAll(".loc-obiect, .colt-sus")].every(e => !e.textContent.trim() && !e.querySelector("button, a, input, select")));
+  ok("obiectele la baza meniului și a panoului", d.querySelector("#meniu > .loc-obiect:last-child") && d.querySelector("#panou > .loc-obiect:last-child"));
+  const cssText = fs.readFileSync(path.join(AICI, "stil.css"), "utf8");
+  const h = cssText.match(/--antet-h:\s*clamp\((\d+)px,\s*[\d.]+vh,\s*(\d+)px\)/);
+  ok("antetele au 220–240 px și desenul la înălțimea întreagă (lățimea din raportul imaginii)", h && +h[1] >= 220 && +h[2] <= 240 && /--antet-w:\s*calc\(var\(--antet-h\) \* 1672 \/ 941\)/.test(cssText) &&
+    /\.antet-desen \{[^}]*\/ contain no-repeat/.test(cssText), h && h[0]);
+  ok("titlul antetului e pe foaia goală, în afara desenului", [...d.querySelectorAll(".antet")].every(a => a.querySelector(".titlu h1") && !a.querySelector(".antet-desen *") && a.querySelector(".titlu").nextElementSibling.classList.contains("antet-desen")));
+  ok("Acasă: inelul de progres, separatoarele desenate, accesul ilustrat", !!d.querySelector("#card-progres svg.inel") && d.querySelectorAll("#continut .sectiune").length >= 3 && d.querySelectorAll(".acces .tigla .decor").length === 5);
+
   // modul focus
   tasta(w, "f");
   ok("F pornește modul focus", d.body.classList.contains("focus") && w.getComputedStyle(d.getElementById("meniu")).display === "none" && w.getComputedStyle(d.getElementById("panou")).display === "none",
     `display meniu: ${w.getComputedStyle(d.getElementById("meniu")).display}`);
-  ok("în focus, decorul e ascuns", [...d.querySelectorAll(".decor, .antet-desen")].every(e => w.getComputedStyle(e).display === "none"));
+  ok("în focus, decorul e ascuns", [...d.querySelectorAll(".decor, .antet-desen, .coloana, .loc-obiect, .colt-sus, img")].every(e => w.getComputedStyle(e).display === "none" || !e.closest("body") || [...d.querySelectorAll("#sus, #meniu, #panou")].some(r => r.contains(e)) && w.getComputedStyle(e.closest("#sus, #meniu, #panou")).display === "none"),
+    [...d.querySelectorAll(".decor, .antet-desen, img")].filter(e => w.getComputedStyle(e).display !== "none" && !e.closest("#sus, #meniu, #panou")).map(e => e.className).join(","));
   tasta(w, "f");
   ok("F îl oprește", !d.body.classList.contains("focus") && w.getComputedStyle(d.getElementById("meniu")).display !== "none");
   clic(w, d.getElementById("bfocus")); ok("butonul Focus", d.body.classList.contains("focus")); clic(w, d.getElementById("iesi-focus"));
@@ -125,6 +156,7 @@ const nr = s => +String(s).replace(/[^\d]/g, "");
   ok("Statistici: cele 4 file", [...d.querySelectorAll("[data-fila]")].map(b => b.textContent).join("|") === "General|Pe materii|Pe bibliografie|Pe niveluri");
   ok("Statistici: filtrele perioadă, materie, carte, capitol, rang", ["s-perioada", "s-materie", "s-carte", "s-cap", "s-rang"].every(i => d.getElementById(i)));
   const gen = d.getElementById("continut").textContent;
+  ok("Statistici: medaliile de sus și gogoașa", d.querySelectorAll("#medalii .medalie").length === 4 && !!d.querySelector("#st-feluri .gogoasa svg") && !!d.querySelector("#continut .sectiune"));
   ok("Statistici: graficele (evoluția, corect/parțial/greșit, ranguri, acoperire, zile)", ["Evoluția", "Corect, parțial, greșit", "Rezultatele pe ranguri", "Acoperirea pe capitole", "Zilele de studiu"].every(t => gen.includes(t)));
   for (const f of ["materii", "bibliografie", "niveluri"]) { clic(w, d.querySelector(`[data-fila="${f}"]`)); ok(`Statistici: fila ${f}`, !!d.getElementById("tabel-" + f)); }
   const s = d.getElementById("s-materie"); s.value = "Histologie"; s.dispatchEvent(new w.Event("change")); clic(w, d.querySelector('[data-fila="general"]'));
@@ -144,7 +176,8 @@ const nr = s => +String(s).replace(/[^\d]/g, "");
 
   // trei cifre la întâmplare, față de copia bazei
   clic(w, d.querySelector('#meniu [data-ecran="acasa"]'));
-  const cifra = (sel, eticheta) => { const el = [...d.querySelectorAll(sel + " .lista-cifre span")].find(x => x.textContent === eticheta); return el ? el.nextElementSibling.textContent : null; };
+  // cifrele de pe Acasă se citesc mereu de pe Acasă (o cifră din Statistici, aleasă înainte, schimbă ecranul)
+  const cifra = (sel, eticheta) => { clic(w, d.querySelector('#meniu [data-ecran="acasa"]')); const el = [...d.querySelectorAll(sel + " .lista-cifre span")].find(x => x.textContent === eticheta); return el ? el.nextElementSibling.textContent : null; };
   const caps = sql("SELECT id FROM sectiuni WHERE parinte IS NULL ORDER BY pagina_de");
   const candidati = [
     ["Grile în bancă (Acasă)", () => nr(cifra("#card-progres", "Grile în bancă")), () => unu("SELECT count(*) FROM itemi WHERE tip = 'grila' AND stare = 'verificat' AND inlocuit_de IS NULL")],
