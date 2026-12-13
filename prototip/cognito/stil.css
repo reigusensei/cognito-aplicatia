@@ -120,7 +120,7 @@ h1, h2, h3 { font-family: var(--f-titlu); font-weight: 600; margin: 0; letter-sp
   position: relative; background: var(--perg); border: 1px solid #B89766; border-radius: 6px; padding: 14px 16px;
   box-shadow: 0 2px 6px rgba(40,25,10,.18), inset 0 0 0 3px var(--perg), inset 0 0 0 4px rgba(156,122,67,.35);
 }
-#panou .card { padding: 12px 14px; }
+#panou .card { padding: 12px 14px; color: var(--cerneala); }
 .card h2 { font-size: 23px; margin-bottom: 8px; }
 .card h3 { font-size: 20px; margin-bottom: 6px; }
 .card .sub { color: var(--cerneala-2); font-size: 15px; }
@@ -143,11 +143,11 @@ h1, h2, h3 { font-family: var(--f-titlu); font-weight: 600; margin: 0; letter-sp
 .antet p { margin: 6px 0 0; color: var(--cerneala-2); font-size: 17px; }
 .antet-desen {
   border-left: 1px solid var(--linie);
-  background-repeat: no-repeat; background-position: right center, center, center, center;
-  background-size: cover, auto, auto, auto;
+  background-repeat: no-repeat, no-repeat, no-repeat, repeat; background-position: right center, center, center, center;
+  background-size: cover, auto, 1px 80%, auto;
   background-image: var(--antet),
     radial-gradient(circle at 50% 52%, transparent 54px, rgba(110,60,30,.28) 55px, transparent 56.5px),
-    linear-gradient(rgba(110,60,30,.22), rgba(110,60,30,.22)) center / 1px 80% no-repeat,
+    linear-gradient(rgba(110,60,30,.22), rgba(110,60,30,.22)),
     repeating-linear-gradient(0deg, rgba(110,80,40,.07) 0 1px, transparent 1px 22px);
 }
 .antet-desen.acasa { --antet: url(../decor/antet-acasa.png); }

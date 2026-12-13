@@ -128,7 +128,7 @@ h1, h2, h3 { font-family: var(--f-titlu); font-weight: 600; margin: 0; letter-sp
   position: relative; background: var(--perg); border: 1px solid #B89766; border-radius: 6px; padding: 14px 16px;
   box-shadow: 0 2px 6px rgba(40,25,10,.18), inset 0 0 0 3px var(--perg), inset 0 0 0 4px rgba(156,122,67,.35);
 }
-#panou .card { padding: 12px 14px; }
+#panou .card { padding: 12px 14px; color: var(--cerneala); }
 .card h2 { font-size: 23px; margin-bottom: 8px; }
 .card h3 { font-size: 20px; margin-bottom: 6px; }
 .card .sub { color: var(--cerneala-2); font-size: 15px; }
@@ -151,11 +151,11 @@ h1, h2, h3 { font-family: var(--f-titlu); font-weight: 600; margin: 0; letter-sp
 .antet p { margin: 6px 0 0; color: var(--cerneala-2); font-size: 17px; }
 .antet-desen {
   border-left: 1px solid var(--linie);
-  background-repeat: no-repeat; background-position: right center, center, center, center;
-  background-size: cover, auto, auto, auto;
+  background-repeat: no-repeat, no-repeat, no-repeat, repeat; background-position: right center, center, center, center;
+  background-size: cover, auto, 1px 80%, auto;
   background-image: var(--antet),
     radial-gradient(circle at 50% 52%, transparent 54px, rgba(110,60,30,.28) 55px, transparent 56.5px),
-    linear-gradient(rgba(110,60,30,.22), rgba(110,60,30,.22)) center / 1px 80% no-repeat,
+    linear-gradient(rgba(110,60,30,.22), rgba(110,60,30,.22)),
     repeating-linear-gradient(0deg, rgba(110,80,40,.07) 0 1px, transparent 1px 22px);
 }
 .antet-desen.acasa { --antet: url(../decor/antet-acasa.png); }
@@ -347,7 +347,7 @@ body.focus .placa .desen { display: none; }
     </a>
     <nav class="sisteme" aria-label="Sistemele">
       <button data-ecran="dictionar"><span class="emblema"><img class="decor" src="../decor/emblema-apis.png" alt="" onerror="this.classList.add('lipsa')"><span class="litera">A</span></span><span><b>Apis</b><small>Dicționar</small></span></button>
-      <a class="extern" href="claude://" id="corvus-sus" title="Deschide aplicația Claude, în chat normal"><span class="emblema"><img class="decor" src="../decor/emblema-corvus.png" alt="" onerror="this.classList.add('lipsa')"><span class="litera">C</span></span><span><b>Corvus</b><small>deschide Claude ↗</small></span></a>
+      <a class="extern" href="https://chatgpt.com/" id="corvus-sus" title="Deschide Corvus în ChatGPT, în chat normal"><span class="emblema"><img class="decor" src="../decor/emblema-corvus.png" alt="" onerror="this.classList.add('lipsa')"><span class="litera">C</span></span><span><b>Corvus</b><small>deschide ChatGPT ↗</small></span></a>
       <button data-ecran="grile"><span class="emblema"><img class="decor" src="../decor/emblema-tyto.png" alt="" onerror="this.classList.add('lipsa')"><span class="litera">T</span></span><span><b>Tyto</b><small>Grile</small></span></button>
       <button data-ecran="statistici"><span class="emblema"><span class="litera">%</span></span><span><b>Statistici</b><small>Progres</small></span></button>
       <button data-ecran="biblioteca"><span class="emblema"><span class="litera">B</span></span><span><b>Bibliotecă</b><small>Materiale</small></span></button>
@@ -365,7 +365,7 @@ body.focus .placa .desen { display: none; }
       <button data-ecran="dictionar">Dicționar <small>Apis</small></button>
       <button data-ecran="statistici">Statistici</button>
       <button data-ecran="biblioteca">Bibliotecă</button>
-      <a class="extern" href="claude://">Corvus <small>Claude ↗</small></a>
+      <a class="extern" href="https://chatgpt.com/">Corvus <small>ChatGPT ↗</small></a>
     </nav>
     <div class="in-curand">
       <h3>În curând</h3>
@@ -621,7 +621,7 @@ function ecranAcasa() {
       <button class="buton" data-ecran-dus="grile">Începe grilele</button>
       <button class="buton al-doilea" data-ecran-dus="dictionar">Caută un termen</button>
       <button class="buton al-doilea" data-ecran-dus="statistici">Statistici</button>
-      <a class="buton al-doilea" href="claude://">Corvus: deschide Claude ↗</a>
+      <a class="buton al-doilea" href="https://chatgpt.com/">Corvus: deschide ChatGPT ↗</a>
       <button class="buton al-doilea in-curand-b" disabled>OSPE / OSCE</button>
       <button class="buton al-doilea in-curand-b" disabled>Cazuri clinice</button>
       <button class="buton al-doilea in-curand-b" disabled>Hărțile Corvus</button>

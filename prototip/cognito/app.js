@@ -233,7 +233,7 @@ function ecranAcasa() {
       <button class="buton" data-ecran-dus="grile">Începe grilele</button>
       <button class="buton al-doilea" data-ecran-dus="dictionar">Caută un termen</button>
       <button class="buton al-doilea" data-ecran-dus="statistici">Statistici</button>
-      <a class="buton al-doilea" href="claude://">Corvus: deschide Claude ↗</a>
+      <a class="buton al-doilea" href="https://chatgpt.com/">Corvus: deschide ChatGPT ↗</a>
       <button class="buton al-doilea in-curand-b" disabled>OSPE / OSCE</button>
       <button class="buton al-doilea in-curand-b" disabled>Cazuri clinice</button>
       <button class="buton al-doilea in-curand-b" disabled>Hărțile Corvus</button>
