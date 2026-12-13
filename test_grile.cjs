@@ -300,6 +300,19 @@ async function pana(cond, ms = 3000) { const t = Date.now(); while (Date.now() -
   const rVechi = await fisiere.salveazaIncercareGrila(ROOT, {id: "rev-3", item: I3, revizie: 1, raspuns: {bifate: ["A", "B"]}, data: d1b});
   ok("un răspuns dat pe grila veche (afișată înainte de corectare): verdict după cheia ei, în afara scorului, fără stare",
     rVechi.verdict === "corect" && !rVechi.in_scor && rVechi.revizie === 1 && rVechi.stare == null, JSON.stringify(rVechi));
+  // sarcina 259: SQLite 3.55 poate salva în item_revizii variantele ca text JSON (o listă scrisă ca șir)
+  {
+    const d = new DatabaseSync(DB), k0 = d.prepare("SELECT cheie FROM item_revizii WHERE item = ? AND revizie = 1").get(I3).cheie, c0 = JSON.parse(k0);
+    d.prepare("UPDATE item_revizii SET cheie = ? WHERE item = ? AND revizie = 1").run(JSON.stringify({...c0, variante: JSON.stringify(c0.variante)}), I3); d.close();
+    let rT, eT = null;
+    try { rT = await fisiere.salveazaIncercareGrila(ROOT, {id: "rev-3t", item: I3, revizie: 1, raspuns: {bifate: ["A", "B"]}, data: d1b}); } catch (e) { eT = e; }
+    let eR = null; try { await fisiere.citesteRegistru(ROOT); } catch (e) { eR = e; }
+    const rG = eT ? null : await fisiere.salveazaIncercareGrila(ROOT, {id: "rev-3g", item: I3, revizie: 1, raspuns: {bifate: ["A"]}, data: d1b}).catch(e => ({e}));
+    ok("revizie veche cu variantele salvate ca text (SQLite 3.55): fără eroare, aceeași cheie (A+B corect, doar A greșit), în afara scorului",
+      !eT && !eR && rT.verdict === "corect" && !rT.in_scor && rT.stare == null && rG && rG.verdict === "gresit", String(eT || eR || JSON.stringify(rG)));
+    const d2b = new DatabaseSync(DB); d2b.prepare("UPDATE item_revizii SET cheie = ? WHERE item = ? AND revizie = 1").run(k0, I3);
+    d2b.prepare("DELETE FROM incercari WHERE id IN ('rev-3t', 'rev-3g')").run(); d2b.close();
+  }
   a = await deschide();
   a.click(a.$("#aOpen")); await sleep(100);
   a.click(a.$('#amain [data-gsec="proba2005:c1:s2"]')); await sleep(60);
