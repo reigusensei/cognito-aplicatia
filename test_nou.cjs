@@ -295,6 +295,9 @@ function corecteAfisate(a) { const bune = CORECTE[item(a)], ord = afisate(a); re
   const verdict0 = a.$("#gmain").innerHTML, poz0 = a.$("#gprog").textContent;
   a.click(a.$("#gpag")); await sleep(10);
   ok("„Vezi pagina” deschide panoul sursei, cu justificarea deasupra", a.vizibil("#sursa") && a.$("#tlay").classList.contains("cu-sursa") && a.$("#sursa .jus").textContent.length > 5 && /p\. \d+/.test(a.$("#sursa .sh b").textContent), a.$("#sursa").textContent);
+  { const h = a.$("#sursa .sh b").textContent, titluri = PROBA.surse.map(x => x.titlu);
+    ok("titlul cărții: antetul paginii arată „Titlu, p. N”, nu „Autor an, p. N”",
+      titluri.some(t => h.startsWith(t + ", p. ")) && !PROBA.surse.some(x => h.includes(`${x.autor} ${x.an}`)), h); }
   ok("panoul arată imaginea paginii reale din Biblioteca/ (PDF-ul sursei, cu decalajul)", await pana(() => { const i = a.$("#sursa img"); return !!i && i.src.startsWith("data:image/jpeg;base64,") && i.src.length > 1000; }, 20000), a.$("#sfig") && a.$("#sfig").textContent);
   a.key("Escape"); await sleep(10);
   ok("Esc închide pagina: verdictul și poziția sunt identice", a.$("#sursa").hidden && a.vizibil("#grile") && a.$("#gmain").innerHTML === verdict0 && a.$("#gprog").textContent === poz0);
@@ -690,6 +693,29 @@ function corecteAfisate(a) { const bune = CORECTE[item(a)], ord = afisate(a); re
   ok("…și după repornirea aplicației", foc() && a.$("#gfocus").getAttribute("aria-pressed") === "true");
   ok("nicio eroare în pagină (focus)", !a.errors.length, a.errors.join(" | "));
   a.close();
+
+  // ------------------------------------------------------------------ titlul cărții în locul „autor an” (doar afișarea)
+  {
+    const JUS = " (Proba 2005, p. 12; Referință 2010, p. 3; Necunoscut 1999, p. 4; Proba 2010)";
+    const d = new DatabaseSync(DB), jus0 = d.prepare("SELECT item, litera, justificare FROM variante").all().map(r => ({...r}));
+    d.prepare("UPDATE variante SET justificare = justificare || ?").run(JUS); d.close();
+    const T1 = PROBA.surse.find(x => x.id === "proba2005").titlu, T2 = PROBA.surse.find(x => x.id === "ref2010").titlu;
+    a = await deschide();
+    a.click(a.$("#totBib")); await pana(() => !!item(a)); await neraspunsa(a);
+    bifeazaTaste(a, corecteAfisate(a)); a.click(a.$("#gok")); await pana(() => !!a.$("#gnext"));
+    const just = a.$$("#gmain .gopt .just").map(x => x.textContent).join(" | ");
+    ok("titlul cărții: în justificări „Proba 2005, p. 12” devine „Titlu, p. 12” (și „Referință 2010”)",
+      just.includes(`(${T1}, p. 12; ${T2}, p. 3;`) && !/Proba 2005|Referință 2010/.test(just), just.slice(0, 300) || (a.$("#gmain") && a.$("#gmain").innerHTML.slice(0, 400)));
+    ok("titlul cărții: o sursă care nu e în registru (sau alt an) rămâne cum e scrisă",
+      just.includes("Necunoscut 1999, p. 4; Proba 2010)"), just.slice(0, 300));
+    const jus1 = sql("SELECT item, litera, justificare FROM variante");
+    ok("titlul cărții: datele rămân neschimbate (justificările din bază au tot „Proba 2005”)",
+      jus1.length === jus0.length && jus1.every(r => r.justificare.endsWith(JUS)));
+    ok("nicio eroare în pagină (titlul cărții)", !a.errors.length, a.errors.join(" | "));
+    a.close();
+    const d2 = new DatabaseSync(DB), up = d2.prepare("UPDATE variante SET justificare = ? WHERE item = ? AND litera = ?");
+    jus0.forEach(r => up.run(r.justificare, r.item, r.litera)); d2.close();
+  }
 
   // ------------------------------------------------------------------ fisiere.js: semnalările sub lacătul comun
   const lacat = path.join(SIS, "lexic.json.lock");

@@ -739,7 +739,7 @@ function scanLinks(text, self) {
   return out;
 }
 function linkify(text, self, seen) {
-  text = String(text || "");
+  text = cuTitlu(text || "");
   let out = "", last = 0;
   for (const {st, en, hit} of scanLinks(text, self)) {
     if (seen && seen.has(hit.id)) continue;
@@ -749,6 +749,29 @@ function linkify(text, self, seen) {
   }
   return out + esc(text.slice(last));
 }
+// trimiterea la carte după autor și an („Pascanu 2005, p. 34”) se arată cu titlul din registru (surse.titlu);
+// doar afișarea: datele rămân neschimbate. Fără sursă potrivită (sau cu două potrivite), textul rămâne cum e.
+const normNume = x => String(x || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+let CARTI = {rg: undefined, chei: new Map()};
+function indexCarti() {
+  if (CARTI.rg === RG) return CARTI.chei;
+  const chei = new Map();
+  if (RG) for (const src of RG.surse.values()) {
+    if (!src.titlu || !src.an) continue;
+    for (const nume of new Set(String(src.autor || "").split(/[\s,;]+/).map(normNume).filter(w => w.length > 1))) {
+      const k = nume + " " + src.an;
+      chei.set(k, chei.has(k) && chei.get(k) !== src.titlu ? null : src.titlu);
+    }
+  }
+  CARTI = {rg: RG, chei}; return chei;
+}
+const titluSursa = src => src ? (src.titlu || `${src.autor}${src.an ? " " + src.an : ""}`) : "";
+function cuTitlu(text) {
+  const chei = indexCarti(), t = String(text ?? "");
+  if (!chei.size) return t;
+  return t.replace(/(^|[^\p{L}])(\p{Lu}[\p{L}'’-]*) (\d{4})(?![\d\p{L}])/gu, (m, pre, nume, an) => { const tl = chei.get(normNume(nume) + " " + an); return tl ? pre + tl : m; });
+}
+const escT = s => esc(cuTitlu(s));
 
 // ======================================================================= loturile
 const lotName = k => { const l = LOTS[k] || {}; return `${l.materie || "?"} · lotul ${l.nr ?? "?"}`; };
@@ -854,7 +877,7 @@ function renderItem() {
     : (x.hint ? `<p class="hint">${esc(x.hint)}</p>` : "") + `<form id="f"><input type="text" id="in" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${esc(input)}" aria-label="${esc(input)}"><p id="inerr" class="err"></p></form>`;
   $("#main").innerHTML = `<div class="card">
     <div class="meta"><span><span class="badge">treapta ${x.t} · ${esc(stepName(x.mod, x.t))}</span></span><span>${R.i + 1} / ${R.items.length}</span></div>
-    <p class="prompt${String(prompt).length > 48 ? " long" : ""}">${esc(prompt)}</p><p class="ask">${esc(ask)}</p>${body}
+    <p class="prompt${String(prompt).length > 48 ? " long" : ""}">${escT(prompt)}</p><p class="ask">${esc(ask)}</p>${body}
     <div id="fb"></div><div class="row" id="act">${x.opts ? "" : `<button id="dk">Nu știu</button><span class="sp"></span><button class="pri" id="ok">Verifică ↵</button>`}</div></div>`;
   if (x.opts) document.querySelectorAll(".opt").forEach(b => b.onclick = () => answer("", x.opts[+b.dataset.i]));
   else {
@@ -907,8 +930,8 @@ function renderFeedback() {
   }
   if (x.kind === "parte" && PARTIN.get(e.id)) h += `<p class="dec">Apare în: ${esc([...new Set(PARTIN.get(e.id).map(t => dn(t)))].slice(0, 6).join(", "))}</p>`;
   if (x.kind === "data") {
-    if (x.d.nota) h += `<p class="dec">${esc(x.d.nota)}</p>`;
-    if (x.d.context) h += `<p class="ctx"><b>Din casetă:</b> ${esc(x.d.context)}</p>`;
+    if (x.d.nota) h += `<p class="dec">${escT(x.d.nota)}</p>`;
+    if (x.d.context) h += `<p class="ctx"><b>Din casetă:</b> ${escT(x.d.context)}</p>`;
   }
   h += `</div>`;
   $("#fb").innerHTML = h;
@@ -1015,7 +1038,7 @@ function relHTML(e) {
 function lotsOf(e) { return [e.lot, ...(e.aparitii || []).map(a => a.lot)].filter(k => k && LOTS[k]).map(lotName); }
 function dataHTML(list) {
   if (!list.length) return "";
-  return `<div class="datel"><span class="lbl">Date de examen:</span>` + list.map(it => { const v = stLabel(it.key); return `<p><span class="q">${esc(it.d.intrebare)}</span> → <b>${esc(it.d.raspuns)}</b> ${v ? `<span class="tr ${v[1]}">${esc(v[0])}</span>` : ""}</p>`; }).join("") + `</div>`;
+  return `<div class="datel"><span class="lbl">Date de examen:</span>` + list.map(it => { const v = stLabel(it.key); return `<p><span class="q">${escT(it.d.intrebare)}</span> → <b>${escT(it.d.raspuns)}</b> ${v ? `<span class="tr ${v[1]}">${esc(v[0])}</span>` : ""}</p>`; }).join("") + `</div>`;
 }
 function card(e, comp) {
   const seen = new Set([e.id]), lk = t => linkify(t, e.id, seen);
@@ -1076,7 +1099,7 @@ function showLot(k) {
   VIEW = {name: "lot", lot: k}; retineActivitatea({tip: "lot", lot: k}); show("lotv"); TESTS.clear(); NT = 0;
   const l = LOTS[k], list = ELOT.get(k) || [];
   let h = `<p class="crumbp">Lectură · ${esc(lotStates(LEX, LOTORD, ELOT)[k] === "deschis" ? "în lucru" : "lot")}</p><h2>${esc(lotName(k))}</h2>`;
-  if (l.surse || l.presupune) h += `<div class="intro">${l.surse ? `<p>${esc(l.surse)}</p>` : ""}${l.presupune ? `<p><span class="lbl">Presupune:</span>${linkify(l.presupune)}</p>` : ""}</div>`;
+  if (l.surse || l.presupune) h += `<div class="intro">${l.surse ? `<p>${escT(l.surse)}</p>` : ""}${l.presupune ? `<p><span class="lbl">Presupune:</span>${linkify(l.presupune)}</p>` : ""}</div>`;
   h += `<p class="small">${list.length} elemente, în ordinea în care le-a scris Apis. Testul din lot include și părțile de cuvânt de care au nevoie termenii lui.</p>`;
   const pos = lotPosition(k), pe = pos ? list.find(x => x.e.id === pos) : null;
   h += modeButtons({k: "lot", lot: k}, VIEW);
@@ -1359,9 +1382,9 @@ function deschideSursa(pag) {
   const pune = html => { if (SURSA && SURSA.item === it.id && SURSA.pag === pag && $("#sfig")) $("#sfig").innerHTML = html; };
   const cheie = src ? src.id + "|" + pdf : "";
   if (!src) pune(`<div class="wait">Grila nu are o sursă în registru.</div>`);
-  else if (PAGINI.has(cheie)) pune(`<img alt="Pagina ${pag} din ${esc(src.autor || "")}" src="${PAGINI.get(cheie)}">`);
+  else if (PAGINI.has(cheie)) pune(`<img alt="Pagina ${pag} din ${esc(titluSursa(src))}" src="${PAGINI.get(cheie)}">`);
   else if (!F.paginaSursa) pune(`<div class="wait">Imaginea paginii se vede doar în aplicația „Tyto nou”.</div>`);
-  else F.paginaSursa(ROOT, src.id, pdf, 1400).then(r => { PAGINI.set(cheie, r.img); pune(`<img alt="Pagina ${pag} din ${esc(src.autor || "")}" src="${r.img}">`); })
+  else F.paginaSursa(ROOT, src.id, pdf, 1400).then(r => { PAGINI.set(cheie, r.img); pune(`<img alt="Pagina ${pag} din ${esc(titluSursa(src))}" src="${r.img}">`); })
     .catch(e => pune(`<div class="wait">Pagina nu s-a putut deschide: ${esc(e && e.message)}</div>`));
   $("#sX").onclick = () => inchideSursa();
 }
@@ -1434,7 +1457,7 @@ function restulFisei(e) {
     if (inr.length) h += sec("Înrudite", p(lista(inr)));
   }
   const date = (LEGIDX.get(e.id) || []).filter(it => !exclus(it.key));
-  if (date.length) h += sec("Date de examen", date.map(it => { const v = stLabel(it.key); return `<p><span class="small">${esc(it.d.intrebare)}</span> → <b>${esc(it.d.raspuns)}</b> ${v ? `<span class="tr ${v[1]}">${esc(v[0])}</span>` : ""}</p>`; }).join(""));
+  if (date.length) h += sec("Date de examen", date.map(it => { const v = stLabel(it.key); return `<p><span class="small">${escT(it.d.intrebare)}</span> → <b>${escT(it.d.raspuns)}</b> ${v ? `<span class="tr ${v[1]}">${esc(v[0])}</span>` : ""}</p>`; }).join(""));
   const b = badges(e), l = lotsOf(e);
   if (b || l.length) h += sec("În Tyto", `<p>${b}${l.length ? ` <span class="small">${esc(l.join(" · "))}</span>` : ""}</p>`);
   return `<div class="ent" data-id="${esc(e.id)}">${h || `<p class="small">Fișa n-are alte părți.</p>`}</div>`;
@@ -1466,8 +1489,8 @@ function openRevizie(g) {
   const it = g.it, afis = l => LIT[g.ordine.indexOf(l)];
   const vs = it.variante.slice().sort((a, b) => afis(a.litera).localeCompare(afis(b.litera)));
   deschideFereastraFisei(`<div class="dh"><b>Grila greșită · rangul ${esc(it.rang)}</b><button class="mini" id="dX" aria-label="Închide">Închide <kbd>esc</kbd></button></div>
-    <p class="glosa" style="font:400 19px/1.45 var(--txt)">${esc(it.enunt)}</p>
-    <ul style="padding-left:0;list-style:none;font-family:var(--txt)">${vs.map(v => `<li style="margin:8px 0"><b>${afis(v.litera)}</b> ${esc(v.text)}<br><span class="small"><b>${stareVarianta(v.corecta, g.bifate.includes(v.litera)).t}</b> · ${linkify(v.justificare, null, new Set())} · ${esc(paginaSursa(it, v.pagina))}</span></li>`).join("")}</ul>
+    <p class="glosa" style="font:400 19px/1.45 var(--txt)">${escT(it.enunt)}</p>
+    <ul style="padding-left:0;list-style:none;font-family:var(--txt)">${vs.map(v => `<li style="margin:8px 0"><b>${afis(v.litera)}</b> ${escT(v.text)}<br><span class="small"><b>${stareVarianta(v.corecta, g.bifate.includes(v.litera)).t}</b> · ${linkify(v.justificare, null, new Set())} · ${esc(paginaSursa(it, v.pagina))}</span></li>`).join("")}</ul>
     ${it.pas_decisiv ? `<p class="dec"><span class="lbl">Pasul decisiv:</span>${esc(it.pas_decisiv)}</p>` : ""}`);
 }
 function closeDrawer() {
@@ -1628,7 +1651,7 @@ function showPagina(v) {
   if (v === "biblioteca") {
     const surse = RG ? [...RG.surse.values()] : [];
     $("#bmain").innerHTML = `<h2>Bibliotecă</h2><p>Ecranul întreg vine în etapa 5. Până atunci, sursele din registru:</p>` +
-      (surse.length ? `<ul>${surse.map(s => { const n = [...RG.cer.values()].filter(c => (RG.sect.get(c.sectiune) || {}).sursa === s.id).length; return `<li><b>${esc(s.autor)}${s.an ? " " + s.an : ""}</b>: ${esc(s.titlu)} <span class="small">· ${n} ${n === 1 ? "cerință" : "cerințe"} · Biblioteca/${esc(s.fisier || "?")}</span></li>`; }).join("")}</ul>` : `<p class="empty">Registrul nu are încă surse.</p>`) +
+      (surse.length ? `<ul>${surse.map(s => { const n = [...RG.cer.values()].filter(c => (RG.sect.get(c.sectiune) || {}).sursa === s.id).length; return `<li><b>${esc(titluSursa(s))}</b> <span class="small">· ${esc(s.autor || "")}${s.an ? " " + s.an : ""} · ${n} ${n === 1 ? "cerință" : "cerințe"} · Biblioteca/${esc(s.fisier || "?")}</span></li>`; }).join("")}</ul>` : `<p class="empty">Registrul nu are încă surse.</p>`) +
       `<p class="small">Importul îl fac agenții: cererea pentru Claude Code e „Material: Pascanu 2005, capitolul N”.</p>` + loturiHTML();
   } else if (v === "semnalari") {
     const l = SEMN ? [...(SEMN.semnalari || []).map(x => ({...x, fel: "Nu-mi place"})), ...(SEMN.idei || []).map(x => ({...x, fel: "Idee"}))].sort((a, b) => String(b.la).localeCompare(String(a.la))) : [];
@@ -1775,7 +1798,7 @@ function renderSearch(q) {
   const dh = DATA.filter(it => !exclus(it.key) && dataInProf(it) && norm(it.d.intrebare + " " + it.d.raspuns).includes(nq)).slice(0, 30);
   $("#dl").innerHTML = `<p class="lhead"><b>„${esc(q)}”</b><span>${hits.length} ${hits.length === 1 ? "intrare" : "intrări"}${dh.length ? `, ${dh.length} date` : ""}</span></p>` +
     (hits.length ? `<ul class="hits">${hits.slice(0, 80).map(([, e]) => rowHTML(e, "hit")).join("")}</ul>` : "") +
-    (dh.length ? `<p class="dsec">Date de examen</p><ul class="hits">${dh.map(it => { const el = BYID.get(it.leg); return `<li><button class="er hit dh" ${el ? `data-sel="${esc(el.id)}"` : "disabled"}><i class="dot d0" aria-hidden="true"></i><b class="en">${esc(it.d.intrebare)} → ${esc(it.d.raspuns)}</b><span class="eg">${esc(el ? el.element : it.leg)}</span></button></li>`; }).join("")}</ul>` : "") +
+    (dh.length ? `<p class="dsec">Date de examen</p><ul class="hits">${dh.map(it => { const el = BYID.get(it.leg); return `<li><button class="er hit dh" ${el ? `data-sel="${esc(el.id)}"` : "disabled"}><i class="dot d0" aria-hidden="true"></i><b class="en">${escT(it.d.intrebare)} → ${escT(it.d.raspuns)}</b><span class="eg">${esc(el ? el.element : it.leg)}</span></button></li>`; }).join("")}</ul>` : "") +
     (!hits.length && !dh.length ? `<p class="empty">Nimic găsit. Căutarea nu ține cont de diacritice și caută în nume, abrevieri, forme lungi, glose, sensuri, definiții, descompuneri, origini și date.</p>` : "");
   $("#cont").scrollTop = 0; seeRow();
 }
@@ -1888,9 +1911,9 @@ function renderGrila() {
   $("#gmain").innerHTML = `<div class="card" data-item="${esc(it.id)}">
     <div class="meta"><span><button class="badge rang" id="grang" aria-expanded="false" aria-controls="granguri" title="Ce înseamnă rangul">rangul ${esc(it.rang)} ▾</button>${(g.bifate ? g.inScor : inScor(it)) ? "" : ` <span class="badge nes" title="Nu intră în scor până nu o verifică celălalt model">nesigură, în afara scorului</span>`}</span><span>${G.i + 1} / ${G.items.length}</span></div>
     ${rangHTML(it.rang)}
-    <p class="prompt long">${esc(it.enunt)}</p><p class="ask" id="gask">Bifează toate variantele corecte: una sau mai multe (tastele A–E).</p>
+    <p class="prompt long">${escT(it.enunt)}</p><p class="ask" id="gask">Bifează toate variantele corecte: una sau mai multe (tastele A–E).</p>
     <div id="gfb" aria-live="polite"></div>
-    <div class="gopts" role="group" aria-label="Variantele">${g.ordine.map((l, k) => `<button class="gopt" role="checkbox" aria-checked="false" data-l="${l}"><kbd>${LIT[k]}</kbd><span class="gt">${esc(V.get(l).text)}</span></button>`).join("")}</div>
+    <div class="gopts" role="group" aria-label="Variantele">${g.ordine.map((l, k) => `<button class="gopt" role="checkbox" aria-checked="false" data-l="${l}"><kbd>${LIT[k]}</kbd><span class="gt">${escT(V.get(l).text)}</span></button>`).join("")}</div>
     <div class="row" id="gact"><span class="small">Punctaj: tot sau nimic.</span><span class="sp"></span><button class="pri" id="gok">Verifică ↵</button></div></div>`;
   document.querySelectorAll(".gopt").forEach(b => { b.onclick = () => bifeaza(b.dataset.l); });
   $("#gok").onclick = verificaGrila;
@@ -1909,10 +1932,10 @@ function verificaGrila() {
   RG.runda = salveazaRundaGrile(G); GPEND.push({inc, runda: RG.runda}); persistGrile();
   renderCorectareGrila(); renderGprog(); sus();
 }
-// pagina din sursă, ca în Nucleu §3: „Autor an, p. 34 (PDF 40)”
+// pagina din sursă, ca în Nucleu §3, afișată cu titlul cărții: „Titlu, p. 34 (PDF 40)”
 function paginaSursa(it, pag) {
   const c = RG.cer.get(it.familie) || RG.cer.get(it.cerinte[0]), s = c && RG.sect.get(c.sectiune), src = s && RG.surse.get(s.sursa);
-  return `${src ? `${src.autor}${src.an ? " " + src.an : ""}, ` : ""}p. ${pag}${s && s.decalaj_pdf ? ` (PDF ${pag + s.decalaj_pdf})` : ""}`;
+  return `${src ? `${titluSursa(src)}, ` : ""}p. ${pag}${s && s.decalaj_pdf ? ` (PDF ${pag + s.decalaj_pdf})` : ""}`;
 }
 // Tyto §2, câte un rând pe rang (la clic pe „rangul X”)
 const RANG_DESCRIERE = {
@@ -1991,7 +2014,7 @@ function textDiscutie(g) {
   const omise = corecte.filter(l => !g.bifate.includes(l)), plus = g.bifate.filter(l => !V.get(l).corecta);
   const {src} = sursaGrilei(it), ex = it.explicatie;
   const r = ["Vreau să discutăm o grilă din Tyto: n-am înțeles-o doar din explicație.", "",
-    `Grila (rangul ${it.rang}${src ? `; ${src.autor}${src.an ? " " + src.an : ""}` : ""}; ${it.id}):`, it.enunt, "",
+    `Grila (rangul ${it.rang}${src ? `; ${titluSursa(src)}` : ""}; ${it.id}):`, cuTitlu(it.enunt), "",
     ...g.ordine.map((l, k) => `${LIT[k]}. ${V.get(l).text}`), "",
     `Cheia: ${lista(corecte)}`,
     `Eu am bifat: ${lista(g.bifate)} (${g.ok ? "corect" : "greșit" + [omise.length ? `; am omis ${lista(omise)}` : "", plus.length ? `; am bifat în plus ${lista(plus)}` : ""].join("")})`, "",
@@ -2000,7 +2023,7 @@ function textDiscutie(g) {
   if (ex && (ex.de_ce || ex.capcana)) r.push("", "Explicația din Tyto:", ...(ex.de_ce ? ["De ce: " + ex.de_ce] : []), ...(ex.capcana ? ["Capcana: " + ex.capcana] : []));
   if (it.pas_decisiv) r.push("", "Pasul decisiv: " + it.pas_decisiv);
   r.push("", "Ce nu înțeleg: ");
-  return r.join("\n");
+  return cuTitlu(r.join("\n"));
 }
 async function discutaGrila(g) {
   if (!g || !g.bifate) return;
@@ -2020,7 +2043,7 @@ function urmatoareaGrila() {
   if (avanseazaRundaGrile(G)) { pasRunda(salveazaRundaGrile(G)); renderGrila(); sus(); return; }
   pasRunda(null);
   const rev = grileRunda().filter(deRevenit).length;
-  const list = G.gresite.map(g => `<li><button class="go" data-rev="${G.items.indexOf(g)}">${esc(cut(g.it.enunt, 110))}</button>: corecte ${g.it.variante.filter(v => v.corecta).map(v => LIT[g.ordine.indexOf(v.litera)]).sort().join(", ")}, ai bifat ${g.bifate.length ? g.bifate.map(l => LIT[g.ordine.indexOf(l)]).sort().join(", ") : "nimic"}</li>`).join("");
+  const list = G.gresite.map(g => `<li><button class="go" data-rev="${G.items.indexOf(g)}">${escT(cut(g.it.enunt, 110))}</button>: corecte ${g.it.variante.filter(v => v.corecta).map(v => LIT[g.ordine.indexOf(v.litera)]).sort().join(", ")}, ai bifat ${g.bifate.length ? g.bifate.map(l => LIT[g.ordine.indexOf(l)]).sort().join(", ") : "nimic"}</li>`).join("");
   $("#gprog").textContent = "";
   $("#gmain").innerHTML = `<div class="card sum"><h2>Grile, runda ${G.nr}: ${G.ok}/${G.items.length}</h2>
     <p class="small">${G.scor.n < G.items.length ? `În scor: ${G.scor.ok}/${G.scor.n}; ${G.items.length - G.scor.n} ${G.items.length - G.scor.n === 1 ? "grilă nesigură" : "grile nesigure"}, în afara scorului. ` : ""}${G.gresite.length ? "Cele greșite revin în runda următoare, amestecate cu altele." : "Nicio greșeală."}</p>
@@ -2099,7 +2122,7 @@ function showAcoperire(pastreaza) {
       s.copii.slice().sort(ordSec).map(bloc).join("") + `</div>`;
   };
   const surse = [...RG.surse.values()].filter(src => cer.some(c => (RG.sect.get(c.sectiune) || {}).sursa === src.id));
-  surse.forEach(src => { h += `<h3>${esc(src.autor)}${src.an ? " " + src.an : ""}: ${esc(src.titlu)}</h3>` + [...RG.sect.values()].filter(s => s.sursa === src.id && !s.parinte).sort(ordSec).map(bloc).join(""); });
+  surse.forEach(src => { h += `<h3>${esc(titluSursa(src))}</h3>` + [...RG.sect.values()].filter(s => s.sursa === src.id && !s.parinte).sort(ordSec).map(bloc).join(""); });
   if (!surse.length) h += `<p class="empty">${RG.cer.size ? "Nicio cerință în bibliografia aleasă." : "Registrul nu are încă cerințe."} Cerințele intră în registru cu registru.py.</p>`;
   $("#amain").innerHTML = h;
   marcheazaTinta(); crumb();

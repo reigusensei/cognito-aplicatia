@@ -313,7 +313,11 @@ async function salveazaIncercareGrila(radacina, inc, runda) {
       else {
         const k = Number.isInteger(rev) && rev >= 1 && rev < it.revizie && db.prepare("SELECT cheie FROM item_revizii WHERE item = ? AND revizie = ?").get(inc.item, rev);
         if (!k) throw new Error(`Itemul ${inc.item} n-are revizia ${inc.revizie} (revizia curentă: ${it.revizie}).`);
-        corecte = (JSON.parse(k.cheie).variante || []).filter(v => Number(v[2]) === 1).map(v => v[0]).sort();
+        // SQLite 3.55 poate salva în cheie lista variantelor ca text JSON (ca registru.chei_evaluare_egale)
+        let vs = JSON.parse(k.cheie).variante;
+        if (typeof vs === "string") vs = JSON.parse(vs);
+        if (vs != null && !Array.isArray(vs)) throw new Error(`Cheia reviziei ${rev} a itemului ${inc.item} nu are o listă de variante.`);
+        corecte = (vs || []).filter(v => Number(v[2]) === 1).map(v => v[0]).sort();
       }
       const verdict = corecte.join() === bifate.join() ? "corect" : "gresit";
       const nou = !db.prepare("SELECT 1 FROM incercari WHERE id = ?").get(inc.id), zi = inc.data.slice(0, 10);
