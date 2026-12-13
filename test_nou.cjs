@@ -560,6 +560,8 @@ function corecteAfisate(a) { const bune = CORECTE[item(a)], ord = afisate(a); re
   vc[kc].corecta = !vc[kc].corecta;
   const fc = path.join(path.dirname(ROOT), path.basename(ROOT) + "-corectare.json");
   fs.writeFileSync(fc, JSON.stringify({id: ic, variante: vc, motiv: "test: cheia schimbată"})); py("item", "corecteaza", fc); fs.rmSync(fc);
+  // de aici înainte grila corectată n-are explicație: probele care urmează nu se mai așteaptă la ea
+  delete EXPL[ic]; CORECTE[ic] = vc.map((v, k) => v.corecta ? "ABCDE"[k] : null).filter(Boolean);
   const rg2 = await fisiere.citesteRegistru(ROOT), ver = py("verifica");
   ok("grila corectată după explicație: aplicația n-o mai arată, registru.py verifica cere recitirea",
     rg2.itemi.find(i => i.id === ic).explicatie === null && rg2.itemi.find(i => i.id === "proba2005:c2:r01:g1").explicatie !== null &&
@@ -715,6 +717,65 @@ function corecteAfisate(a) { const bune = CORECTE[item(a)], ord = afisate(a); re
     a.close();
     const d2 = new DatabaseSync(DB), up = d2.prepare("UPDATE variante SET justificare = ? WHERE item = ? AND litera = ?");
     jus0.forEach(r => up.run(r.justificare, r.item, r.litera)); d2.close();
+  }
+
+  // ------------------------------------------------------------------ sarcina 121: „/” în Dicționar, rândul „ultima sesiune”, Enter din ⌘K
+  {
+    // rândul despre ultima sesiune: grilele de azi (ultima încercare pe revizia curentă), câte complete, greșeala frecventă și Lexicul
+    const pad2 = n => String(n).padStart(2, "0"), d0 = new Date(), azi = `${d0.getFullYear()}-${pad2(d0.getMonth() + 1)}-${pad2(d0.getDate())}`;
+    const rg = await fisiere.citesteRegistru(ROOT), ult = rg.ultime.filter(u => String(u.data).slice(0, 10) === azi);
+    const lx = Object.values(JSON.parse(fs.readFileSync(path.join(SIS, "lexic.json"), "utf8")).elemente || {}).filter(s => s && s.ultima && String(s.ultima).slice(0, 10) === azi).length;
+    a = await deschide();
+    const ul = a.$("#ultima"), tx = ul ? ul.textContent : "";
+    const nc = ult.filter(u => u.verdict === "corect").length, gr = ult.length - nc;
+    ok("Start: rândul „ultima sesiune” spune „azi”, câte grile și câte complete, din încercările de azi",
+      ult.length > 0 && tx.startsWith(`azi: ${ult.length} ${ult.length === 1 ? "grilă" : "grile"}, ${nc} complete`), `${tx} / ${ult.length}, ${nc}`);
+    ok("…cu greșeala frecventă doar dacă azi a fost o grilă greșită, și cu elementele de Lexic de azi",
+      /greșeala frecventă: „/.test(tx) === gr > 0 && (lx ? tx.includes(`${lx} ${lx === 1 ? "element" : "elemente"} de Lexic`) : !/de Lexic/.test(tx)), `${tx} / greșite ${gr}, lexic ${lx}`);
+    a.close();
+    // fără nicio încercare și fără Lexic, rândul lipsește
+    a = await deschide({}, {citesteRegistru: async () => { const r = await fisiere.citesteRegistru(ROOT); return {...r, ultime: []}; },
+      citeste: async (_, n) => { const t = await fisiere.citeste(ROOT, n); if (n !== "lexic.json") return t; const x = JSON.parse(t); Object.values(x.elemente || {}).forEach(s => { if (s) delete s.ultima; }); return JSON.stringify(x); }});
+    ok("…și lipsește când nu există nicio sesiune", a.vizibil("#start") && !a.$("#ultima") && !a.errors.length, (a.$("#ultima") || {}).textContent || a.errors.join(" | "));
+    a.close();
+
+    // Enter din ⌘K pe o secțiune, o pagină sau o cerință duce în Progres, cu ținta marcată
+    a = await deschide();
+    const tip = s => { a.$("#pq").value = s; a.$("#pq").dispatchEvent(new a.w.Event("input", {bubbles: true})); };
+    const alege = async (q, re) => {
+      a.key("k", {metaKey: true}); await pana(() => a.vizibil("#pal")); tip(q);
+      const k0 = a.$$("#pres .pr").findIndex(b => re.test(b.querySelector(".lt").textContent));
+      for (let k = 0; k < k0; k++) a.key("ArrowDown");
+      a.key("Enter"); await pana(() => a.vizibil("#acop") && !!a.$("#amain .tinta"));
+      return k0;
+    };
+    const sCic = rg.sectiuni.find(s => /Ciclul celular/.test(s.titlu));
+    const k1 = await alege("ciclul", /Ciclul celular/), t1 = a.$("#amain .tinta");
+    ok("⌘K, Enter pe o secțiune: se deschide Progres, cu secțiunea marcată, iar căutarea se închide",
+      k1 >= 0 && a.vizibil("#acop") && a.$("#pal").hidden && !!t1 && t1.matches(".sec") && !!sCic && t1.dataset.sec === sCic.id && a.$$("#amain .tinta").length === 1, t1 && t1.outerHTML.slice(0, 120));
+    a.key("Escape"); await sleep(30);
+    const cTel = rg.cerinte.find(c => /Telomerii sunt capetele/.test(c.text));
+    const k2 = await alege("telomerii sunt", /Telomerii sunt capetele/), t2 = a.$("#amain .tinta");
+    ok("⌘K, Enter pe o cerință: Progres, cu cerința marcată și secțiunea ei desfăcută",
+      k2 >= 0 && a.vizibil("#acop") && !!t2 && t2.matches("li[data-cer]") && !!cTel && t2.dataset.cer === cTel.id && (!t2.closest("details") || t2.closest("details").open), t2 && t2.outerHTML.slice(0, 120));
+    a.key("Escape"); await sleep(30);
+    const k3 = await alege("p. 8", /Structura cromozomului/), t3 = a.$("#amain .tinta");
+    ok("⌘K, Enter pe o pagină: Progres, cu secțiunea paginii marcată", k3 >= 0 && !!t3 && t3.matches(".sec") && /Structura cromozomului/.test(t3.querySelector("b").textContent), t3 && t3.outerHTML.slice(0, 120));
+    ok("nicio eroare în pagină (Enter din ⌘K)", !a.errors.length, a.errors.join(" | "));
+
+    // „/” în Dicționar duce în căutare; în câmp se scrie ca orice literă; pe alt ecran nu face nimic
+    a.click(a.$('.side [data-nav="dict"]')); await pana(() => a.vizibil("#dict"));
+    if (a.w.document.activeElement && a.w.document.activeElement.blur) a.w.document.activeElement.blur();
+    const ev1 = new a.w.KeyboardEvent("keydown", {key: "/", bubbles: true, cancelable: true}); a.w.document.body.dispatchEvent(ev1);
+    ok("Dicționar: tasta „/” duce în căutare", ev1.defaultPrevented && a.w.document.activeElement === a.$("#q"));
+    const ev2 = new a.w.KeyboardEvent("keydown", {key: "/", bubbles: true, cancelable: true}); a.$("#q").dispatchEvent(ev2);
+    ok("…iar în căutare „/” se scrie ca orice caracter", !ev2.defaultPrevented && a.w.document.activeElement === a.$("#q"));
+    a.click(a.$('.side [data-nav="start"]')); await pana(() => a.vizibil("#start"));
+    if (a.w.document.activeElement && a.w.document.activeElement.blur) a.w.document.activeElement.blur();
+    const ev3 = new a.w.KeyboardEvent("keydown", {key: "/", bubbles: true, cancelable: true}); a.w.document.body.dispatchEvent(ev3);
+    ok("…și pe alt ecran (Start) „/” nu face nimic", !ev3.defaultPrevented && a.w.document.activeElement !== a.$("#q"));
+    ok("nicio eroare în pagină (tasta /)", !a.errors.length, a.errors.join(" | "));
+    a.close();
   }
 
   // ------------------------------------------------------------------ fisiere.js: semnalările sub lacătul comun

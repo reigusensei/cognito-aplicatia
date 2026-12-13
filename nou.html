@@ -1678,6 +1678,8 @@ document.addEventListener("keydown", ev => {
   if (ev.metaKey && ev.key === "[") { ev.preventDefault(); navBack(); return; }
   if (ev.altKey && ev.key === "ArrowLeft" && !/INPUT|TEXTAREA/.test(tag)) { ev.preventDefault(); navBack(); return; }
   if (ev.key === "Escape") { ev.preventDefault(); navBack(); return; }
+  // „/” duce în căutarea din Dicționar (ca în Tyto, index.html), dacă nu scrii deja într-un câmp
+  if (ev.key === "/" && ECRAN === "dict" && !ovr() && !ev.metaKey && !ev.ctrlKey && !ev.altKey && !/INPUT|TEXTAREA|SELECT/.test(tag)) { ev.preventDefault(); $("#q").focus(); return; }
   if (ev.key === "Enter" && !ev.isComposing && ECRAN === "start" && !ovr() && !/INPUT|TEXTAREA|SELECT/.test(tag) && (tag !== "BUTTON" || a.id === "testeaza")) { ev.preventDefault(); testeaza(); }
 });
 // butonul „înapoi” al mouse-ului
