@@ -1,0 +1,1060 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#0c0a09">
+<title>Acasă · Codexul viu · Cognito</title>
+<style>
+@font-face{font-family:"Cormorant Garamond";font-weight:500;font-style:normal;font-display:swap;src:url("../../fonturi/cormorant-garamond-latin-500-normal.woff2") format("woff2");}
+@font-face{font-family:"Cormorant Garamond";font-weight:500;font-style:normal;font-display:swap;src:url("../../fonturi/cormorant-garamond-latin-ext-500-normal.woff2") format("woff2");unicode-range:U+0100-024F,U+1E00-1EFF,U+20A0-20AB,U+2C60-2C7F,U+A720-A7FF;}
+@font-face{font-family:"Cormorant Garamond";font-weight:500;font-style:italic;font-display:swap;src:url("../../fonturi/cormorant-garamond-latin-500-italic.woff2") format("woff2");}
+@font-face{font-family:"Cormorant Garamond";font-weight:500;font-style:italic;font-display:swap;src:url("../../fonturi/cormorant-garamond-latin-ext-500-italic.woff2") format("woff2");unicode-range:U+0100-024F,U+1E00-1EFF,U+20A0-20AB,U+2C60-2C7F,U+A720-A7FF;}
+@font-face{font-family:"Manrope";font-weight:500;font-style:normal;font-display:swap;src:url("../../fonturi/manrope-latin-500-normal.woff2") format("woff2");}
+@font-face{font-family:"Manrope";font-weight:500;font-style:normal;font-display:swap;src:url("../../fonturi/manrope-latin-ext-500-normal.woff2") format("woff2");unicode-range:U+0100-024F,U+1E00-1EFF,U+20A0-20AB,U+2C60-2C7F,U+A720-A7FF;}
+@font-face{font-family:"Manrope";font-weight:600;font-style:normal;font-display:swap;src:url("../../fonturi/manrope-latin-600-normal.woff2") format("woff2");}
+@font-face{font-family:"Manrope";font-weight:600;font-style:normal;font-display:swap;src:url("../../fonturi/manrope-latin-ext-600-normal.woff2") format("woff2");unicode-range:U+0100-024F,U+1E00-1EFF,U+20A0-20AB,U+2C60-2C7F,U+A720-A7FF;}
+:root {
+  color-scheme: dark;
+  --canvas:#0c0a09; --plate:#14110f; --raised:#191613; --ink:#efe7d8; --stone:#a69b8c;
+  --brass:#c5a670; --light:#e4d3b6; --red:#8a2229; --green:#3e8e68; --amber:#d49b38;
+  --ruby:#a8323a; --rest:#2a2420; --line:rgba(220,200,165,.11);
+  --serif:"Cormorant Garamond",Georgia,serif; --ease:cubic-bezier(.22,1,.36,1);
+  --rail:228px; --pad:clamp(28px,3.2vw,56px); --gap:clamp(16px,1.4vw,24px);
+}
+* {box-sizing:border-box}
+html {scroll-behavior:smooth; scroll-padding-top:18px; scrollbar-color:#514332 var(--canvas)}
+body {margin:0; color:var(--ink); background:radial-gradient(ellipse 65vw 560px at 94% -6%,#b07b3213,transparent 71%),var(--canvas);
+  font:500 14px/1.45 Manrope,sans-serif; font-variant-numeric:tabular-nums; -webkit-font-smoothing:antialiased}
+h1,h2,h3,p,ul {margin:0}
+h1,h2,h3,em {font:500 1em/1.06 var(--serif)}
+em {font-style:italic}
+a,button,input {font:inherit;color:inherit;letter-spacing:inherit;-webkit-tap-highlight-color:transparent}
+a,button {text-decoration:none;cursor:pointer;touch-action:manipulation}
+button,input {background:none;border:0;padding:0}
+button {text-align:inherit}
+button:active,.act:active {transform:translateY(1px)}
+button:disabled {opacity:.55;cursor:default}
+[hidden] {display:none!important}
+:focus-visible {outline:1px solid var(--light);outline-offset:3px}
+::selection {background:#715637;color:#fff4df}
+svg {display:block;flex-shrink:0;overflow:visible}
+.ico {width:18px;height:18px;stroke:currentColor;stroke-width:1.45;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.row,.line,.action,.icon-btn {display:flex;align-items:center}
+.line {justify-content:space-between;gap:12px}
+.action,.icon-btn {justify-content:center;gap:8px}
+.icon-btn {height:30px;width:30px;border-radius:50%;color:var(--stone)}
+.icon-btn:hover {color:var(--ink);background:#d6b87f10}
+.eyebrow {color:var(--brass);font:600 10.5px/1.4 Manrope,sans-serif;text-transform:uppercase;letter-spacing:.16em}
+.muted {color:var(--stone)}
+.gem {display:inline-block;flex:none;width:6px;height:6px;transform:rotate(45deg);background:var(--brass)}
+/* Cotor și semn de carte */
+aside {position:fixed;inset:0 auto 0 0;z-index:5;width:var(--rail);background:#100e0c;
+  border-right:1px solid var(--line);display:flex;flex-direction:column;padding:36px 21px 26px}
+.brand {display:block;width:max-content;max-width:100%;margin:0 auto}
+.word {gap:10px;font:500 38px/1 var(--serif);letter-spacing:-.042em}
+.sigil {width:47px;height:47px;color:var(--brass)}
+.ex {font-size:9px;letter-spacing:.176em;text-align:center;margin-top:12px;color:#b29c76}
+nav {position:relative;display:grid;gap:5px;margin:clamp(40px,7vh,82px) 0 0;isolation:isolate}
+nav a,nav button {height:44px;padding:0 15px;display:flex;align-items:center;gap:15px;color:#b8ad9e;
+  font-size:14px;letter-spacing:.005em;transition:color .25s}
+nav .ico {width:19px;height:19px;stroke-width:1.38}
+nav :is(a,button):hover,nav [aria-current] {color:var(--light)}
+nav [aria-current] .ico {stroke:var(--brass)}
+nav small {margin-left:auto;font-size:11px;color:#de9993;min-width:20px;text-align:center;background:#72212840;border-radius:6px;padding:2px 4px}
+#bookmark {position:absolute;width:100%;top:0;left:0;height:44px;border-radius:7px;pointer-events:none;z-index:-1;
+  background:#c5a67012;transition:transform .44s var(--ease)}
+#bookmark::before {content:"";position:absolute;top:8px;bottom:8px;width:2px;border-radius:3px;
+  background:var(--brass)}
+.rule {height:1px;margin:16px;background:var(--line)}
+.quotas {position:relative;margin:auto 4px 0}
+#quota-btn {width:100%;padding:11px 15px;border:1px solid var(--line);border-radius:24px;gap:11px;
+  font-size:12px;color:#c5b9a7;background:#f7d59005;transition:background .3s}
+#quota-btn:hover,#quota-btn[aria-expanded=true] {background:#c5a67012;color:var(--ink)}
+#quota-btn .ico:last-child {width:15px;margin-left:auto;transition:transform .3s}
+[aria-expanded=true] .chevron {transform:rotate(180deg)}
+#quota-btn>.seal {color:var(--brass);width:19px}
+.glass {position:absolute;z-index:6;border:1px solid #d5b57740;border-radius:13px;
+  background:rgba(30,25,21,.94);box-shadow:inset 0 1px #fff3d719,0 16px 54px #000a;
+  -webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);animation:appear .32s var(--ease)}
+#quotas {width:247px;bottom:calc(100% + 10px);padding:19px;left:0}
+#quotas .line {font-size:13px;margin-top:16px}
+#quotas .line span:last-child {color:var(--light);font-size:12px}
+main {margin-left:var(--rail);padding:0 var(--pad) 60px}
+.page {max-width:1370px;margin:auto}
+.top {min-height:68px;color:var(--stone);font-size:13px}
+.identity {gap:11px}
+.identity strong {font-weight:600;color:var(--ink);font-size:14px}
+.sep {display:inline-block;width:3px;height:3px;background:var(--brass);border-radius:50%}
+.vline {width:1px;height:22px;background:var(--line)}
+#search {font-size:12px;color:#bdb19e;height:35px;padding:0 6px 0 11px;gap:9px;border-radius:8px;
+  background:#eac48b07;border:1px solid #d4b47a2c;transition:background .25s}
+#search:hover {background:#d4b47a13;color:var(--ink)}
+#search .ico {width:16px}
+kbd {font:500 11px/1.3 Manrope,sans-serif;color:#d4c7b1;padding:3px 6px;border-radius:5px;background:#f7d28f0a;border:1px solid var(--line)}
+#search kbd {margin-left:18px}
+
+/* Suprafețe mate. Reflexia rămâne doar pe muchie. */
+.metal {position:relative;isolation:isolate;border:1px solid var(--line);border-radius:16px;background:var(--plate)}
+@supports ((mask-composite:exclude) or (-webkit-mask-composite:xor)) {
+  .metal::after {content:"";position:absolute;inset:-1px;z-index:3;pointer-events:none;border-radius:inherit;
+    padding:1px;opacity:0;transition:opacity .45s;background:radial-gradient(240px at var(--x,50%) var(--y,50%),#c5a67080,transparent);
+    -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);-webkit-mask-composite:xor;
+    mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);mask-composite:exclude}
+  @media (hover:hover) {.metal:hover::after {opacity:1}}
+}
+.eyebrow .ico {width:17px;height:17px}
+.eyebrow.row {gap:10px}
+.session {display:grid;grid-template-columns:43% 30% 27%;padding-block:clamp(20px,1.65vw,27px)}
+.session article {min-width:0;padding:0 clamp(22px,1.95vw,34px);display:flex;flex-direction:column;justify-content:space-between}
+.session article+article {border-left:1px solid var(--line)}
+.round h1 {display:flex;align-items:baseline;gap:.26em;font-size:clamp(31px,2.52vw,42px);letter-spacing:-.02em;margin:10px 0 14px;white-space:nowrap}
+.round h1 em,.section-title em,.chamber h2 em {color:var(--brass)}
+.round h1 .sep {align-self:center;width:4px;height:4px}
+.round h1 small {font:500 13px/1.2 Manrope,sans-serif;letter-spacing:0;color:var(--stone);margin-left:4px}
+.steps {display:flex;gap:5px;width:100%;margin-bottom:10px}
+.steps i {height:3px;border-radius:1px;flex:1;background:#39312a;position:relative}
+.steps .past {background:var(--ruby)}
+.steps .now {background:var(--brass)}
+.steps .now::after {content:"";position:absolute;background:var(--light);left:50%;top:-2px;height:7px;width:1px}
+#progress {font-size:clamp(11.5px,.86vw,13.5px);color:#c1b6a6}
+#progress b {color:var(--ink);font-weight:600}
+.round-actions {margin-top:19px;gap:clamp(14px,1.45vw,26px)}
+.act {display:inline-flex;align-items:center;justify-content:center;gap:12px;min-height:40px;padding:0 17px;
+  font-size:13px;font-weight:600;border-radius:8px;color:#fff0df;white-space:nowrap;
+  border:1px solid #bc46494a;background:var(--red);transition:background .25s}
+.act:hover {background:#9e2931}
+.act .ico,.begin .ico {width:17px;transition:transform .35s var(--ease)}
+.act:hover .ico,.subject:hover .begin .ico {transform:translateX(3px)}
+.fragile {gap:9px;color:#d4c6b6;font-size:clamp(11.5px,.855vw,13px);min-height:32px}
+.fragile:hover {color:var(--ink);text-decoration:underline;text-underline-offset:5px;text-decoration-color:#8a5b53}
+.fragile .gem {background:var(--ruby);flex-shrink:0;margin-inline:3px}
+.forecast .icon-btn {margin:-6px -6px -6px 0}
+.forecast .icon-btn svg {width:16px;height:16px}
+.estimate {gap:clamp(14px,1.3vw,24px)}
+#rate {font:500 clamp(54px,4.35vw,76px)/1 var(--serif);letter-spacing:-.055em;font-variant-numeric:lining-nums;color:#f6ebd6}
+#rate span {font-size:.55em;color:var(--brass);margin-left:4px}
+.interval {display:grid;gap:1px;border-left:1px solid var(--line);padding-left:clamp(13px,1.14vw,20px);color:var(--stone);font-size:11.5px;margin-top:8px}
+.interval b {font-weight:500;font-size:16px;color:var(--ink)}
+.scale {position:relative;margin:8px 3px 4px;color:var(--stone)}
+#ruler {width:100%;height:20px}
+.scale-labels {font-size:10px;margin-top:4px}
+.scale-labels span:nth-child(2) {position:absolute;left:50%;transform:translateX(-50%);color:var(--brass)}
+#needle {position:absolute;top:-2px;width:1px;height:23px;background:var(--ink);animation:measure .7s var(--ease) both}
+#needle::before {content:"";position:absolute;top:-2px;left:-2.5px;border-top:5px solid var(--ink);border-inline:3px solid transparent}
+@keyframes measure {from {left:0;opacity:.2}}
+#attempts,#streak {font-size:12px;color:var(--stone)}
+#attempts strong,#streak strong {font-weight:600;color:#d8cab4}
+#rhythm {display:grid;grid-template-columns:repeat(5,1fr);gap:clamp(5px,.62vw,12px);margin:18px 0}
+.day {text-align:center;display:grid;gap:7px;line-height:1.2;justify-items:center;color:var(--stone);font-size:12px}
+.day .calendar {font-size:12px;white-space:nowrap}
+.day .calendar b {display:block;font:500 24px/1.16 var(--serif);font-variant-numeric:lining-nums;color:#c3b6a4;margin-top:3px}
+.day.done .calendar b {color:var(--ink)}
+.day i {width:24px;height:24px;border-radius:50%;background:#191613;border:1px solid #40382f;display:grid;place-items:center}
+.day .ico {width:14px;height:14px;stroke-width:1.95;color:#796b59}
+.day.done i {border-color:#c5a67060;background:#c5a67018}
+.day.done .ico {color:var(--brass)}
+#streak {gap:7px}
+#streak .ico {color:var(--brass);height:16px;width:16px}
+
+/* La stânga, o singură planșă. Ambele expuneri au aceeași geometrie. */
+#codex {display:grid;grid-template-columns:46% 54%;margin-top:var(--gap);background:var(--canvas);z-index:2}
+.chamber {display:flex;flex-direction:column;align-items:center;justify-content:center;
+  text-align:center;min-width:0;align-self:start;position:sticky;top:clamp(20px,7vh,72px);isolation:isolate;overflow:hidden;border-radius:16px 0 0 16px;
+  padding:clamp(24px,100vh - 60vw - 10px,60px) 0 32px}
+.chamber h2 {font-size:clamp(38px,3.2vw,51px);letter-spacing:-.035em;margin-bottom:11px}
+.chamber .eyebrow {color:var(--brass);font-size:10px;display:flex;align-items:center;gap:15px}
+.chamber .eyebrow::before,.chamber .eyebrow::after {content:"";width:31px;height:1px;background:#c5a67056}
+.canvas {width:100%;position:relative;aspect-ratio:1/1;flex:none;margin:0 auto;overflow:hidden;
+  -webkit-mask-image:linear-gradient(transparent,black 6% 94%,transparent);
+  mask-image:linear-gradient(transparent,black 6% 94%,transparent)}
+.plate-art {position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:105%;aspect-ratio:3/4;
+  isolation:isolate;background:var(--canvas);
+  -webkit-mask-image:linear-gradient(90deg,transparent 2.4%,black 6% 94%,transparent 97.6%);
+  mask-image:linear-gradient(90deg,transparent 2.4%,black 6% 94%,transparent 97.6%)}
+.plate-art img {position:absolute;inset:0;display:block;width:100%;height:100%;mix-blend-mode:lighten;user-select:none;pointer-events:none}
+.dormant {opacity:.28;filter:saturate(.58)}
+@property --rx {syntax:"<percentage>";inherits:false;initial-value:10%}
+@property --ry {syntax:"<percentage>";inherits:false;initial-value:9%}
+#illumination {opacity:0;transition:--rx .88s var(--ease),--ry .88s var(--ease),opacity .65s var(--ease);
+  -webkit-mask-image:radial-gradient(ellipse var(--rx) var(--ry) at 51% 41%,black 12%,rgba(0,0,0,.92) 39%,rgba(0,0,0,.55) 66%,transparent 100%);
+  mask-image:radial-gradient(ellipse var(--rx) var(--ry) at 51% 41%,black 12%,rgba(0,0,0,.92) 39%,rgba(0,0,0,.55) 66%,transparent 100%)}
+.pulse {position:absolute;left:51.1%;top:40.1%;width:30%;aspect-ratio:1;border-radius:50%;
+  background:radial-gradient(closest-side,#c48a4263,#902d2540 40%,transparent 100%);
+  transform:translate(-50%,-50%);animation:pulse 5.5s ease-in-out infinite}
+@keyframes pulse {
+  0%,100% {opacity:.25;transform:translate(-50%,-50%) scale(.83)}
+  38% {opacity:.78;transform:translate(-50%,-50%) scale(1.09)}
+  58% {opacity:.56;transform:translate(-50%,-50%) scale(1)}
+}
+#focus-dot {position:absolute;left:51.1%;top:40.1%;width:20px;height:20px;transform:translate(-50%,-50%);
+  border-radius:50%;border:1px solid #c5a670dc;transition:left .65s var(--ease),top .65s var(--ease);pointer-events:none}
+#focus-dot::before {content:"";position:absolute;inset:-30px;border-radius:50%;background:radial-gradient(#d19b5c37,transparent 68%)}
+#focus-dot::after {content:"";position:absolute;width:4px;height:4px;left:7px;top:7px;background:#ead4ae;border-radius:50%}
+#readout {font-size:13px;color:var(--stone);gap:10px;justify-content:center}
+#readout b {font-weight:500;color:var(--ink)}
+#readout .sep {width:3px;height:3px}
+.preview {margin-top:18px;display:flex;align-items:center;padding:3px;border-radius:9px;background:#14110f;border:1px solid var(--line)}
+.preview button {text-align:center;font-size:11px;padding:7px 12px;color:var(--stone);border-radius:6px;transition:color .25s,background .25s}
+.preview button:hover {color:var(--ink)}
+.preview [aria-pressed=true] {background:#c5a67018;color:var(--brass)}
+/* Partea dreaptă */
+.register {min-width:0;background:var(--plate);padding:clamp(20px,1.85vw,32px);border-left:1px solid var(--line);border-radius:0 16px 16px 0}
+.register-top {position:relative;z-index:2}
+#volume {font-size:12px;color:#b9ad9c}
+#volume a {gap:6px}
+#volume .ico {width:14px;height:14px;color:var(--brass)}
+#volume a:hover {color:var(--ink)}
+.switch {position:relative;display:flex;align-items:center;gap:2px;isolation:isolate;padding:4px;
+  background:#100d0b;border:1px solid var(--line);border-radius:10px}
+.switch>button {height:30px;position:relative;min-width:95px;padding:0 14px;font-size:12px;
+  color:#b5aa9a;text-align:center;transition:color .3s;white-space:nowrap;gap:7px}
+.switch>button:hover {color:var(--ink)}
+.switch>button[aria-pressed=true] {color:var(--brass)}
+.switch>#others {padding:0 9px;min-width:0}
+#others .ico {width:15px;transition:transform .3s}
+.switch>.vline {height:16px;margin-inline:3px}
+#slider {position:absolute;left:0;top:4px;bottom:4px;z-index:-1;background:#c5a6701a;border:1px solid #c5a67026;
+  border-radius:6px;transition:transform .46s var(--ease),width .46s var(--ease)}
+#menu {top:calc(100% + 8px);right:0;width:255px;padding:7px}
+#menu button {border-radius:7px;width:100%;padding:11px 12px;color:#dacdb8;font-size:13px}
+#menu button:hover,#menu [aria-pressed=true] {background:#c5a67015;color:var(--brass)}
+#menu small {color:var(--stone)}
+#totals {display:grid;grid-template-columns:1fr 1.3fr .8fr 1.04fr;gap:10px;padding:20px 4px}
+.metric {display:flex;flex-direction:column-reverse;gap:3px;align-items:flex-start}
+.metric b {font:500 clamp(30px,2.2vw,37px)/1 var(--serif);font-variant-numeric:lining-nums}
+.metric .row {gap:7px;color:#c6baaa;font-size:clamp(11.5px,.87vw,13px)}
+.jewel {display:inline-block;width:7px;height:7px;flex-shrink:0;border-radius:50%;background:var(--color)}
+.jewel.rest {box-shadow:inset 0 0 0 1px #796956}
+#panel {background:var(--raised);border:1px solid var(--line);padding:18px 20px;border-radius:12px}
+#panel .eyebrow {font-size:10px;letter-spacing:.15em}
+#panel h3 {font-size:clamp(25px,2.1vw,32px);letter-spacing:-.014em;line-height:1.08;min-height:2.16em;
+  display:flex;align-items:center;margin:9px 0 13px;text-wrap:balance}
+.detail-metrics {gap:8px 15px;flex-wrap:wrap;font-size:clamp(11px,.83vw,13px);color:var(--stone)}
+.detail-metrics .row {gap:6px}
+.detail-metrics b {font-weight:600;color:var(--ink)}
+.panel-actions {gap:9px;margin-top:18px;flex-wrap:wrap}
+.fine,.book-link {display:inline-flex;align-items:center;justify-content:center;gap:7px;border-radius:7px;min-height:34px;
+  color:var(--light);font-size:clamp(11.5px,.855vw,13px);transition:background .25s,border-color .25s}
+.fine {padding-inline:13px;background:#c5a6700a;border:1px solid #c5a67039}
+.fine:hover {background:#c5a67020;border-color:#c5a67085}
+.fine.burgundy {background:#8a222935;color:#edc1b7;border-color:#b954555e}
+.fine.burgundy:hover {background:#8a22296b}
+.book-link {color:#c9beab;margin-left:6px}
+.book-link .ico {width:15px;height:15px}
+.book-link:hover {color:var(--brass)}
+#panel p {font-size:13px;line-height:1.65;color:var(--stone)}
+#panel p + .fine {margin-top:18px}
+#chapters {display:grid;margin-top:16px;gap:1px}
+.chapter {display:grid;align-items:center;grid-template-columns:32px minmax(0,1fr) 24% 51px;gap:10px;padding:0 12px 0 6px;
+  border-radius:6px;position:relative;color:#cfc4b4;font-size:clamp(12.5px,.93vw,14.5px);min-height:clamp(29px,2.14vw,34px);
+  transition:color .2s,background .2s;white-space:nowrap}
+.chapter .index {text-align:center;font:500 15px/1 var(--serif);color:var(--brass)}
+.chapter .score {color:var(--stone);font-size:.89em;text-align:right}
+.chapter .label {overflow:hidden;text-overflow:ellipsis}
+.chapter::before {content:"";position:absolute;left:0;top:25%;bottom:25%;width:2px;border-radius:2px;background:var(--brass);opacity:0}
+.chapter[aria-pressed=true] {background:#c5a67010;color:var(--light)}
+.chapter[aria-pressed=true]::before {opacity:1}
+.chapter[aria-pressed=true] .score {color:var(--light)}
+.filament {height:4px;border-radius:2px;overflow:hidden;display:flex;background:var(--rest)}
+.filament i {background:var(--color);height:100%}
+.filament i.unknown {background:#3a332b}
+#chapters.short {gap:6px}
+.short .chapter {min-height:41px}
+#codex.idle .register {display:flex;flex-direction:column}
+#codex.idle #panel {margin:auto 0;background:none;text-align:center;padding:38px;border:none}
+#codex.idle #panel h3 {margin:16px auto;min-height:auto;font-size:34px;justify-content:center}
+#codex.idle #panel .ico {color:var(--brass)}
+#codex.idle .chamber,#codex.compact .chamber {padding-block:30px;align-self:center;position:relative;top:auto}
+#codex.idle .canvas,#codex.compact .canvas {max-width:470px}
+
+/* Colecția */
+#subjects {position:relative}
+#subjects .section-title {margin-top:32px}
+#subjects .eyebrow {color:var(--stone);font-size:10px}
+.plates {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--gap)}
+.subject {text-align:left;padding:22px 24px;transition:border-color .3s,transform .3s var(--ease)}
+.subject:hover {border-color:#c5a67059;transform:translateY(-2px)}
+.subject[aria-pressed=true] {border-color:#c5a67066}
+.subject .name {font:500 28px/1.1 var(--serif)}
+.subject .ico {width:17px;color:var(--brass)}
+.subject .motif {width:37px;height:37px;color:var(--brass);margin-right:16px}
+.subject .summary {font-size:12px;color:var(--stone);margin-top:6px}
+#dormant {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px var(--gap);margin-top:var(--gap)}
+.sleep {padding:15px 20px;gap:12px;background:var(--plate);border-radius:11px}
+.sleep b {font-weight:500;font-size:14px;color:#d9cebb}
+.sleep small {display:block;font-size:11px;color:var(--stone);margin-top:3px}
+.sleep .ico {opacity:.65}
+.sleep .motif {width:29px;height:29px;opacity:.85}
+/* Ferestre de studiu și paleta de comenzi */
+dialog {inset:0;position:fixed;max-height:88vh;overflow:auto;overscroll-behavior:contain;
+  margin:auto;padding:0;color:var(--ink);width:min(510px,92vw);border-radius:18px;border:1px solid #d5b57747;
+  box-shadow:inset 0 1px #fff3d717,0 30px 120px #000b;background:var(--raised)}
+dialog::backdrop {background:#080604ab;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+dialog[open],dialog[open]::backdrop {animation:appear .3s var(--ease)}
+dialog[open]::backdrop {animation-name:veil}
+body:has(dialog[open]) {overflow:hidden}
+#palette {width:min(620px,92vw);margin:clamp(28px,15vh,190px) auto auto}
+.find {padding:19px 22px;gap:14px;border-bottom:1px solid var(--line);color:var(--brass)}
+.find .ico {width:22px;height:22px}
+#query {width:100%;outline:0;font:500 17px/1.6 Manrope,sans-serif;color:var(--ink)}
+#query::placeholder {color:#b4a694}
+#results {padding:9px;overflow:auto;max-height:min(52vh,394px);scroll-padding:9px;scrollbar-width:thin}
+.result {display:flex;align-items:center;gap:15px;min-height:47px;border-radius:8px;
+  padding:10px 14px;cursor:pointer;color:#dfd3bf;font-size:14px}
+.result .ico {color:var(--brass)}
+.result[aria-selected=true] {background:#c5a6701d;color:#fff2d6}
+.result small {font-size:11px;color:#b5a995;margin-left:auto;white-space:nowrap}
+.hints {gap:18px;padding:14px 22px;border-top:1px solid var(--line);font-size:11px;color:var(--stone)}
+.hints kbd {margin-right:3px}
+#sheet {padding:28px 30px 30px}
+#sheet h2 {font-size:36px;margin:17px 0 10px}
+#sheet p,#results p {color:#bfb29f;font-size:14px;line-height:1.75;margin-block:14px}
+#results p {padding:8px 18px}
+#sheet .context {font-size:13px;color:var(--brass)}
+#sheet .data-line {padding:13px 0;border-top:1px solid var(--line);font-size:13px;color:#d9cebb}
+.data-line b {color:var(--light);font-weight:500}
+@keyframes appear {from {opacity:0;transform:translateY(9px)}to {opacity:1;transform:translateY(0)}}
+@keyframes veil {from {opacity:0}to {opacity:1}}
+.intro {animation:appear .58s var(--ease) backwards;animation-delay:var(--delay,0s)}
+.section-title {margin:30px 0 16px}
+.section-title h2 {font-size:clamp(32px,2.48vw,43px);letter-spacing:-.025em}
+.subject .filament {margin-top:17px}
+.retake {font-size:11px;color:#e5a89e;background:#8a22292b;padding:5px 10px;border-radius:20px;margin-right:15px}
+.begin {gap:5px;color:var(--brass);font-size:12px}
+.sleep .begin .ico {opacity:1;width:15px}
+.sleep .motif {margin-right:11px}
+@media(min-width:961px) and (max-height:925px) {
+  .top {min-height:62px}
+  .session {padding-block:19px}
+  .round-actions {margin-top:16px}
+  .round h1 {margin:8px 0 12px}
+  .chamber .canvas {max-width:clamp(365px,100vh - 388px,535px)}
+}
+@media(min-width:961px) and (max-height:840px) {
+  .chamber {padding-top:22px}
+  .chamber .canvas {max-width:clamp(365px,100vh - 356px,484px)}
+  .chamber h2 {margin-bottom:9px}
+  .session {padding-block:17px}
+}
+@media(min-width:1201px) and (max-width:1340px) {
+  :root {--pad:32px}
+  .session article {padding-inline:20px}
+  .round-actions {gap:14px}
+  .act {padding-inline:14px;font-size:12.5px}
+  .register {padding-inline:21px}
+  .sleep {padding-inline:14px}
+}
+@media(max-width:1200px) {
+  :root {--rail:182px;--pad:20px;--gap:14px}
+  aside {padding-inline:12px}.word {font-size:32px;gap:7px}.sigil {width:40px}.ex {font-size:8px}
+  nav a {gap:12px;font-size:13px}
+  .session article {padding-inline:16px}
+  .act {padding-inline:12px;font-size:12px;gap:7px}
+  .round-actions {gap:12px}
+  .fragile {font-size:11px}
+  .register {padding:18px}
+  .switch>button {padding-inline:9px;min-width:0}
+  .detail-metrics {column-gap:11px}
+  #panel {padding:17px 15px}
+  .panel-actions {gap:7px}
+  .fine {padding-inline:10px}
+  .book-link {margin-left:2px}
+  .chapter {grid-template-columns:30px minmax(0,1fr) 21% 47px;gap:7px}
+  .subject {padding:17px}
+  .sleep {padding:14px 12px;gap:6px}
+  .sleep .motif {width:24px;margin-right:8px}
+  .sleep b {font-size:13px}
+  .begin {font-size:11px}
+}
+@media(max-width:1090px) {
+  :root {--rail:76px;--pad:18px}
+  aside {padding-inline:10px}
+  .word span,.ex,nav .text,nav small,#quota-btn span,#quota-btn .chevron {display:none}
+  nav a {justify-content:center}
+  #quota-btn {padding:12px;justify-content:center}
+  .quotas {margin:auto 0 0}
+  #codex {grid-template-columns:44% 56%}
+}
+@media(max-width:960px) {
+  .session {grid-template-columns:1fr 1fr;row-gap:22px}
+  .session .rhythm {grid-column:1/-1;flex-direction:row;align-items:center;border:0;border-top:1px solid var(--line);padding-top:16px}
+  #rhythm {margin:0;gap:16px}
+  .day {display:flex;flex-direction:column;align-items:center}
+  .day .calendar b {display:inline;font:inherit}
+  #codex {grid-template-columns:40% 60%}
+  #codex .canvas {width:100%}
+  .preview button {padding:7px}
+  #readout {font-size:11px;gap:6px}
+  .sleep .motif {display:none}
+  .register {padding:17px}
+  .detail-metrics {display:grid;grid-template-columns:1fr 1fr}
+  .fine,.book-link {font-size:11px}
+  .panel-actions {gap:7px}
+  .subject .name {font-size:24px}
+  .retake {margin-right:6px}
+}
+@media(max-width:850px) {
+  #codex {grid-template-columns:1fr}
+  .chamber {padding:26px 0;position:relative;top:auto}
+  .canvas {max-width:485px}
+  .register {border-left:0;border-top:1px solid var(--line);border-radius:0 0 16px 16px;padding:24px}
+  .chamber h2 {font-size:36px}
+  .preview button {padding:8px 12px}
+  #readout {font-size:13px}
+  .detail-metrics {display:flex}
+  .chapter {min-height:34px}
+  #panel h3 {min-height:0}
+  .round h1 {font-size:27px}
+  .round h1 small {font-size:11px}
+  .round-actions {flex-wrap:wrap;gap:5px}
+  .plates {grid-template-columns:1fr}
+  #dormant {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .sleep .motif {display:block}
+}
+@media(max-width:720px) {
+  :root {--rail:0px;--pad:14px;--gap:12px}
+  aside {width:100%;height:62px;inset:auto 0 0 0;flex-direction:row;align-items:center;padding:0 10px;
+    background:#15120ff5;backdrop-filter:blur(15px);border-top:1px solid var(--line)}
+  nav {margin:0;display:flex;flex:1;justify-content:space-around;gap:0}
+  nav a {padding:0 8px;flex:1}
+  #bookmark,.brand,.rule {display:none}
+  #quota-btn {padding:9px;margin:0}
+  #quotas {left:auto;right:0}
+  main {padding-bottom:94px}
+  .top {min-height:61px}
+  .identity {font-size:11px;gap:7px}
+  .identity strong {font-size:13px}
+  .quotas {margin:0}
+  #search {padding:0 9px}#search kbd {display:none}
+  .session {grid-template-columns:1fr 1fr;padding:18px;gap:19px 14px}
+  .session article {padding:0}
+  .session article+article {border:none}
+  .session .round {grid-column:1/-1;border-bottom:1px solid var(--line);padding-bottom:17px}
+  .round-actions {margin-top:16px;gap:12px}
+  .round h1 {font-size:32px}
+  .round h1 small {font-size:12px}
+  .session .rhythm {grid-column:auto;flex-direction:column;align-items:stretch;padding:0}
+  .day .calendar b {display:block}
+  #rhythm {gap:5px}
+  .estimate {gap:9px}
+  .interval {padding-left:9px;font-size:11px}
+  #rate {font-size:48px}
+  .eyebrow {font-size:9px;letter-spacing:.13em}
+  .eyebrow.row {gap:6px}
+  .register {padding:17px}
+  .register-top {flex-wrap:wrap;gap:9px}
+  .switch>button {font-size:11.5px}
+  .detail-metrics {display:grid}
+  .sleep .motif {display:none}
+  .hints {gap:8px;font-size:10px;padding:12px}
+  #sheet {padding:21px}
+}
+@media(max-width:525px) {
+  .session {grid-template-columns:1fr}
+  .session .forecast {gap:8px}
+  .session .rhythm {border-top:1px solid var(--line);padding-top:16px;gap:13px}
+  .day .calendar b {display:inline;font:inherit}
+  .round-actions {gap:5px 11px}
+  .interval {padding-left:18px}
+  .estimate {gap:19px}
+  .switch {max-width:100%}
+  #others span {display:block;max-width:20vw;overflow:hidden;text-overflow:ellipsis}
+  .switch>button {font-size:11px;padding-inline:8px}
+  #volume {display:none}
+  #totals {grid-template-columns:1fr 1fr;gap:12px}
+  .metric {flex-direction:row;align-items:center;justify-content:space-between;padding-right:10px}
+  .metric b {font-size:21px}
+  .metric .row {font-size:10px;gap:4px}
+  .chapter {grid-template-columns:24px minmax(0,1fr) 14% 42px;font-size:11.5px;gap:5px;padding-inline:4px}
+  .chapter .index {font-size:13px}
+  .book-link {min-height:30px}
+  .detail-metrics {font-size:10px}
+  #dormant {grid-template-columns:1fr}
+  .subject .motif {width:26px;margin-right:9px}
+  .sleep .motif {display:block}
+  .subject .summary {font-size:11px}
+  .subject .name {font-size:23px}
+  .plate {padding-inline:13px}
+  .retake {padding:4px 8px}
+  .hints span:last-child {display:none}
+  #query {font-size:14px}
+}
+@media(prefers-reduced-motion:reduce) {
+  *,*::before,*::after,dialog::backdrop {transition:none!important;animation:none!important;scroll-behavior:auto!important}
+}
+</style>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true">
+<defs>
+ <symbol id="home" viewBox="0 0 24 24"><path d="M3 10 12 3l9 7v9.5A1.5 1.5 0 0 1 19.5 21h-5v-7h-5v7h-5A1.5 1.5 0 0 1 3 19.5z"/></symbol>
+ <symbol id="layers" viewBox="0 0 24 24"><path d="m12 3 10 5-10 5L2 8Zm-10 9 10 5 10-5M2 16l10 5 10-5"/></symbol>
+ <symbol id="books" viewBox="0 0 24 24"><path d="M3 4h4v16H3zm0 4h4m-4 9h4M10 3v17m3-15 4-1 4 15-4 1zm1 3 4-1"/></symbol>
+ <symbol id="book" viewBox="0 0 24 24"><path d="M12 6C9 4 5 4 2 4.5v14C5 18 9 18 12 20c3-2 7-2 10-1.5v-14C19 4 15 4 12 6Zm0 0v14"/></symbol>
+ <symbol id="quiz" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="m7.5 9 1.3 1.5L12 7m2 2h3M8 15h.8m3.7 0H17"/></symbol>
+ <symbol id="repeat" viewBox="0 0 24 24"><path d="M3 4v6h6M3 10a9 9 0 1 1 .8 6M12 7v5l3 2"/></symbol>
+ <symbol id="stats" viewBox="0 0 24 24"><path d="M3 20h18M5 16v-5m5 5V6m5 10V9m5 7V3"/></symbol>
+ <symbol id="lens" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></symbol>
+ <symbol id="up" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></symbol>
+ <symbol id="down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+ <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+ <symbol id="out" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+ <symbol id="sun" viewBox="0 0 24 24"><path d="M2 16h20M5 20h14M12 2v3M4 5l2 2m14-2-2 2M1.5 11l2 .5m19-.5-2 .5M6 16a6 6 0 1 1 12 0"/></symbol>
+ <symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M11 11h1v5m-1 0h2.5M12 7.5h.02" stroke-width="1.7"/></symbol>
+ <symbol id="close" viewBox="0 0 24 24"><path d="M5 5l14 14m0-14L5 19"/></symbol>
+ <symbol id="star" viewBox="0 0 24 24"><path d="m12 1 2.8 8.2L23 12l-8.2 2.8L12 23l-2.8-8.2L1 12l8.2-2.8z"/></symbol>
+ <symbol id="seal" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" stroke-dasharray="48 12" transform="rotate(-74 12 12)"/><circle cx="12" cy="12" r="6" stroke-dasharray="24 15" transform="rotate(150 12 12)"/><circle cx="12" cy="12" r="2" fill="currentColor" stroke="none"/></symbol>
+ <symbol id="apis" viewBox="0 0 24 24"><path d="M5 19V5a2 2 0 0 1 2-2h12v18H7a2 2 0 0 1 0-4h12M9 13l3-7 3 7m-5-2h4"/></symbol>
+ <symbol id="map" viewBox="0 0 24 24"><path d="m3 5 6-2 6 2 6-2v16l-6 2-6-2-6 2ZM9 3v16m6-14v16"/></symbol>
+ <symbol id="check" viewBox="0 0 24 24"><path d="m5 12 4.5 4.5L19 7"/></symbol>
+ <symbol id="minus" viewBox="0 0 24 24"><path d="M7 12h10"/></symbol>
+ <symbol id="calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4m8-4v4M8 14h.1m4 0h.1m4 0h.1m-8 3h.1m4 0h.1"/></symbol>
+ <symbol id="scale-icon" viewBox="0 0 24 24"><path d="M2 18a10 10 0 1 1 20 0M5 14h2m5-9v2m5 7h2M12 16l5-7"/><circle cx="12" cy="16" r="1.5"/></symbol>
+ <symbol id="flame" viewBox="0 0 24 24"><path d="M12 22c-4.1 0-7-2.8-7-7 0-2.3 1.5-5 3.8-7 0 2 .3 3.5 1.8 4.5C14 9 14 5 13 2c4 3.2 6 8.4 6 12.5C19 19 16 22 12 22Z"/></symbol>
+</defs>
+</svg>
+<aside>
+ <a href="#home-page" class="brand" aria-label="Cognito · Acasă">
+  <div class="word row">
+   <svg class="sigil" viewBox="0 0 60 60" fill="none" stroke="currentColor" stroke-width=".85" aria-hidden="true">
+    <circle cx="30" cy="30" r="26.4"/><circle cx="30" cy="30" r="22.5" stroke-dasharray="1 2.53"/>
+    <path d="M30 0v60M0 30h60M10 10l40 40m0-40L10 50" stroke-width=".55"/>
+    <path d="m30 4 26 26-26 26L4 30Z"/><path d="M11.5 11.5h37v37h-37z"/>
+    <g transform="translate(30 30)"><ellipse rx="9" ry="25"/><ellipse rx="9" ry="25" transform="rotate(90)"/>
+     <path d="M0-21 4-4 21 0 4 4 0 21-4 4-21 0-4-4Z" fill="#13100d"/><circle r="3" fill="currentColor"/>
+    </g>
+   </svg>
+   <span>Cognito</span>
+  </div>
+  <div class="eyebrow ex">Ex libris · Andrei · An II</div>
+ </a>
+ <nav aria-label="Navigare principală">
+  <span id="bookmark"></span>
+  <a href="#home-page" aria-label="Acasă" aria-current="page"><svg class="ico"><use href="#home"/></svg><span class="text">Acasă</span></a>
+  <a href="cognito-biblioteca.html" aria-label="Bibliotecă"><svg class="ico"><use href="#books"/></svg><span class="text">Bibliotecă</span></a>
+  <a href="cognito-apis.html" aria-label="Dicționar Apis"><svg class="ico"><use href="#apis"/></svg><span class="text">Dicționar Apis</span></a>
+  <span class="rule"></span>
+  <a href="cognito-grile.html" aria-label="Grile"><svg class="ico"><use href="#quiz"/></svg><span class="text">Grile</span><small id="due"></small></a>
+  <a href="#codex" aria-label="Plan și progres"><svg class="ico"><use href="#map"/></svg><span class="text">Plan și progres</span></a>
+  <a href="cognito-statistici.html" aria-label="Statistici"><svg class="ico"><use href="#stats"/></svg><span class="text">Statistici</span></a>
+ </nav>
+ <div class="quotas">
+  <button id="quota-btn" class="row" aria-label="Cote agenți" aria-controls="quotas" aria-expanded="false">
+   <svg class="ico seal"><use href="#seal"/></svg><span>Cote agenți</span><svg class="ico chevron"><use href="#up"/></svg>
+  </button>
+  <div class="glass" hidden id="quotas"></div>
+ </div>
+</aside>
+<main id="home-page">
+ <div class="page">
+  <header class="top line intro">
+   <div class="identity row"><strong>Andrei</strong><span class="sep"></span><span>Medicină Anul II</span></div>
+    <button id="search" class="row" aria-label="Caută în Cognito" aria-haspopup="dialog" aria-keyshortcuts="Meta+k Control+k"><svg class="ico"><use href="#lens"/></svg><span>Caută</span><kbd>⌘ K</kbd></button>
+  </header>
+  <section class="session metal intro" style="--delay:40ms" aria-labelledby="today">
+   <article class="round">
+    <div id="today" class="eyebrow row"><svg class="ico"><use href="#sun"/></svg>Sesiunea de azi</div>
+    <h1>Genetică <i class="sep"></i> <em>Cap. I,</em> <small>Pașcanu 2005</small></h1>
+    <div id="progress"></div>
+    <div class="row round-actions">
+     <a class="act" href="cognito-grile.html?reia=1">Continuă runda <svg class="ico"><use href="#arrow"/></svg></a>
+     <a class="fragile row" href="cognito-grile.html?lot=reveniri" title="Deschide lotul de grile pentru reveniri"><i class="gem"></i><span id="retake"></span></a>
+    </div>
+   </article>
+   <article class="forecast">
+    <div class="line"><h2 class="eyebrow row"><svg class="ico"><use href="#scale-icon"/></svg>Estimare la examen</h2>
+     <button class="icon-btn" id="explain" aria-label="Despre estimarea la examen" aria-haspopup="dialog"><svg class="ico"><use href="#info"/></svg></button>
+    </div>
+    <div class="row estimate"><div id="rate"></div><div class="interval">Interval probabil<b id="range"></b></div></div>
+    <div class="scale" aria-label="Prag de trecere 50%">
+     <svg id="ruler" viewBox="0 0 400 20" preserveAspectRatio="none" aria-hidden="true"></svg>
+     <div id="needle"></div>
+     <div class="scale-labels line"><span>0</span><span>Prag 50%</span><span>100</span></div>
+    </div>
+    <div id="attempts"></div>
+   </article>
+   <article class="rhythm">
+    <h2 class="eyebrow row"><svg class="ico"><use href="#calendar"/></svg>Ritmul de studiu</h2>
+    <div id="rhythm" role="list" aria-label="Ultimele cinci zile"></div>
+    <div id="streak" class="row"></div>
+   </article>
+  </section>
+  <section id="codex" class="metal intro" style="--delay:85ms" aria-labelledby="codex-title chart-title">
+   <div class="chamber">
+    <h2 id="codex-title">Codexul <em>viu</em></h2>
+    <div class="eyebrow" id="chart-title">Harta de stăpânire</div>
+    <div class="canvas" role="img" aria-label="Corpul Vitruvian">
+     <div class="plate-art" aria-hidden="true">
+      <div class="pulse"></div>
+      <img class="dormant" src="surse/vitruvian.jpg" width="864" height="1152" alt="">
+      <img id="illumination" src="surse/vitruvian.jpg" width="864" height="1152" alt="">
+      <i id="focus-dot"></i>
+     </div>
+    </div>
+    <div id="readout" class="row"></div>
+    <div class="preview" role="group" aria-label="Previzualizează iluminarea corpului">
+     <button data-level="real" aria-pressed="true">Stare reală</button>
+     <button data-level="45" aria-pressed="false">Simulează 45%</button>
+     <button data-level="85" aria-pressed="false">Simulează 85%</button>
+    </div>
+   </div>
+   <div class="register">
+    <div class="register-top line">
+     <div class="switch" role="group" aria-label="Materia din Codex">
+      <i id="slider"></i>
+      <button data-subject="Genetica">Genetică</button>
+      <button data-subject="Farmacologie">Farmacologie</button>
+      <span class="vline"></span>
+      <button id="others" class="row" aria-expanded="false" aria-controls="menu"><span>Alte materii</span><svg class="ico chevron"><use href="#down"/></svg></button>
+      <div id="menu" class="glass" hidden></div>
+     </div>
+     <div id="volume"></div>
+    </div>
+    <div id="totals" aria-label="Totaluri pe materie" role="group"></div>
+    <article id="panel" aria-live="polite" aria-atomic="true"></article>
+    <div id="chapters" role="group" aria-label="Cuprins"></div>
+   </div>
+  </section>
+  <section id="subjects" class="intro" style="--delay:120ms" aria-labelledby="subject-title">
+   <div class="section-title line"><h2 id="subject-title">Materiile <em>tale</em></h2><span class="eyebrow">Anul II</span></div>
+   <div id="active" class="plates"></div>
+   <div id="dormant"></div>
+  </section>
+ </div>
+</main>
+<dialog id="palette" aria-label="Caută în Cognito">
+ <div class="row find"><svg class="ico"><use href="#lens"/></svg>
+  <input id="query" type="text" role="combobox" aria-label="Caută o materie, un capitol sau o acțiune" placeholder="Caută o materie, un capitol, o acțiune…" autocomplete="off" spellcheck="false" aria-autocomplete="list" aria-expanded="true" aria-controls="results">
+  <button class="icon-btn" data-close aria-label="Închide"><kbd>Esc</kbd></button>
+ </div>
+ <div id="results" role="listbox" aria-label="Rezultate"></div>
+ <div class="row hints"><span><kbd>↑</kbd><kbd>↓</kbd> navigare</span><span><kbd>↵</kbd> deschide</span><span><kbd>esc</kbd> închide</span></div>
+</dialog>
+<dialog id="sheet" aria-labelledby="sheet-title">
+ <div class="line"><div id="section" class="eyebrow"></div><button class="icon-btn" data-close aria-label="Închide"><svg class="ico"><use href="#close"/></svg></button></div>
+ <h2 id="sheet-title"></h2>
+ <div id="body"></div>
+</dialog>
+<script id="date" type="application/json">{"carte":"Pașcanu 2005","sursa":"pascanu2005","pdf":"../../../Biblioteca/Anul%20II/Genetica/Pascanu%202005%20-%20Aplicatii%20practice%20in%20genetica%20umana.pdf","capitole":[{"id":"pascanu2005:c1","nr":"I","titlu":"Ereditatea la nivel celular – citogenetica umană","eticheta":"Citogenetică","de":7,"paginaPdf":10,"total":21,"testate":12,"confirmate":0,"fragile":5,"consolidare":7,"grile":28,"region":{"arm":"p","start":0,"end":20100000,"label":"1p36.33–1p36.13"}},{"id":"pascanu2005:c2","nr":"II","titlu":"Tehnici de evidențiere a cromozomilor umani","eticheta":"Tehnici de evidențiere","de":21,"paginaPdf":24,"total":36,"testate":0,"confirmate":0,"fragile":0,"consolidare":0,"grile":36,"region":{"arm":"p","start":20100000,"end":39600000,"label":"1p36.12–1p34.3"}},{"id":"pascanu2005:c3","nr":"III","titlu":"Cariotipul uman normal","eticheta":"Cariotipul normal","de":30,"paginaPdf":33,"total":48,"testate":0,"confirmate":0,"fragile":0,"consolidare":0,"grile":48,"region":{"arm":"p","start":39600000,"end":60800000,"label":"1p34.2–1p32.1"}},{"id":"pascanu2005:c4","nr":"IV","titlu":"Mutații genetice","eticheta":"Mutații","de":41,"paginaPdf":44,"total":20,"testate":0,"confirmate":0,"fragile":0,"consolidare":0,"grile":20,"region":{"arm":"p","start":60800000,"end":84400000,"label":"1p31.3–1p31.1"}},{"id":"pascanu2005:c5","nr":"V","titlu":"Sindroamele heterozomale cromozomiale","eticheta":"Sindroame heterozomale","de":51,"paginaPdf":54,"total":32,"testate":0,"confirmate":0,"fragile":0,"consolidare":0,"grile":32,"region":{"arm":"p","start":84400000,"end":101800000,"label":"1p22.3–1p21.2"}},{"id":"pascanu2005:c6","nr":"VI","titlu":"Anomaliile cromozomiale structurale","eticheta":"Anomalii structurale","de":58,"paginaPdf":61,"total":12,"testate":0,"confirmate":0,"fragile":0,"consolidare":0,"grile":12,"region":{"arm":"p","start":101800000,"end":121700000,"label":"1p21.1–1p11.2"}},{"id":"pascanu2005:c7","nr":"VII","titlu":"Nomenclatura cromozomilor umani","eticheta":"Nomenclatură","de":79,"paginaPdf":82,"total":16,"testate":0,"confirmate":0,"fragile":0,"consolidare":0,"grile":16,"region":{"arm":"q","start":125100000,"end":143200000,"label":"1q12"}},{"id":"pascanu2005:c8","nr":"VIII","titlu":"Cromatina sexuală","eticheta":"Cromatina sexuală","de":86,"paginaPdf":89,"total":8,"testate":0,"confirmate":0,"fragile":0,"consolidare":0,"grile":8,"region":{"arm":"q","start":143200000,"end":160500000,"label":"1q21.1–1q23.2"}},{"id":"pascanu2005:c9","nr":"IX","titlu":"Constituirea arborelui genealogic","eticheta":"Arborele genealogic","de":97,"paginaPdf":100,"total":12,"testate":0,"confirmate":0,"fragile":0,"consolidare":0,"grile":12,"region":{"arm":"q","start":160500000,"end":176100000,"label":"1q23.3–1q25.1"}},{"id":"pascanu2005:c10","nr":"X","titlu":"Caractere ereditare fiziologice determinate monogenic","eticheta":"Caractere monogenice","de":115,"paginaPdf":118,"total":11,"testate":0,"confirmate":0,"fragile":0,"consolidare":0,"grile":11,"region":{"arm":"q","start":176100000,"end":193800000,"label":"1q25.2–1q31.2"}},{"id":"pascanu2005:c11","nr":"XI","titlu":"Principiile și metodele analizei moleculare a materialului genetic","eticheta":"Analiza moleculară","de":130,"paginaPdf":133,"total":21,"testate":0,"confirmate":0,"fragile":0,"consolidare":0,"grile":21,"region":{"arm":"q","start":193800000,"end":214400000,"label":"1q31.3–1q32.3"}},{"id":"pascanu2005:c12","nr":"XII","titlu":"Screening-ul și diagnosticul prenatal","eticheta":"Screening prenatal","de":149,"paginaPdf":152,"total":9,"testate":0,"confirmate":0,"fragile":0,"consolidare":0,"grile":9,"region":{"arm":"q","start":214400000,"end":230500000,"label":"1q41–1q42.13"}},{"id":"pascanu2005:c13","nr":"XIII","titlu":"Posibilități actuale de tratament etiopatogenic în bolile genetice","eticheta":"Tratament","de":159,"paginaPdf":162,"total":5,"testate":0,"confirmate":0,"fragile":0,"consolidare":0,"grile":5,"region":{"arm":"q","start":230500000,"end":248956422,"label":"1q42.2–1q44"}}],"totalCerinte":251,"totalTestate":12,"totalConfirmate":0,"totalFragile":5,"estimate":{"rate":0.375,"low":0.18480982554752806,"high":0.613593529020652,"tested":16},"zile":[["2026-12-09",false],["2026-12-10",true],["2026-12-11",true],["2026-12-12",false],["2026-12-13",true]],"serie":1,"runda":{"total":10,"raspunse":1,"curenta":1,"gresite":1,"profil":"Genetică, capitolul 1 Pașcanu","modificat":"2026-12-13T12:09:32.247Z"},"agenti":[{"id":"claude","nume":"Claude","cota":0.25},{"id":"codex","nume":"GPT","cota":0.15},{"id":"agy","nume":"Gemini","cota":0.879},{"id":"ollama","nume":"Model local","cota":null}],"materii":[{"id":"Genetica","nume":"Genetică","nota":"12 / 251 cerințe testate"},{"id":"Histologie","nume":"Histologie","nota":"2 materiale"},{"id":"Farmacologie","nume":"Farmacologie","nota":"2 / 4 intrări stăpânite"},{"id":"Fiziologie","nume":"Fiziologie","nota":"4 materiale"},{"id":"Fiziopatologie","nume":"Fiziopatologie","nota":"10 materiale"},{"id":"Microbiologie","nume":"Microbiologie","nota":"9 materiale"},{"id":"Embriologie","nume":"Embriologie","nota":"1 material"},{"id":"Anatopatologie","nume":"Anatomie patologică","nota":"1 material"}],"cromozom":{"name":"chr1","assembly":"GRCh38/hg38","length":248956422,"centromere":[121700000,123400000,125100000],"bands":[[2300000,"p36.33","gneg"],[5300000,"p36.32","gpos25"],[7100000,"p36.31","gneg"],[9100000,"p36.23","gpos25"],[12500000,"p36.22","gneg"],[15900000,"p36.21","gpos50"],[20100000,"p36.13","gneg"],[23600000,"p36.12","gpos25"],[27600000,"p36.11","gneg"],[29900000,"p35.3","gpos25"],[32300000,"p35.2","gneg"],[34300000,"p35.1","gpos25"],[39600000,"p34.3","gneg"],[43700000,"p34.2","gpos25"],[46300000,"p34.1","gneg"],[50200000,"p33","gpos75"],[55600000,"p32.3","gneg"],[58500000,"p32.2","gpos50"],[60800000,"p32.1","gneg"],[68500000,"p31.3","gpos50"],[69300000,"p31.2","gneg"],[84400000,"p31.1","gpos100"],[87900000,"p22.3","gneg"],[91500000,"p22.2","gpos75"],[94300000,"p22.1","gneg"],[99300000,"p21.3","gpos75"],[101800000,"p21.2","gneg"],[106700000,"p21.1","gpos100"],[111200000,"p13.3","gneg"],[115500000,"p13.2","gpos50"],[117200000,"p13.1","gneg"],[120400000,"p12","gpos50"],[121700000,"p11.2","gneg"],[123400000,"p11.1","acen"],[125100000,"q11","acen"],[143200000,"q12","gvar"],[147500000,"q21.1","gneg"],[150600000,"q21.2","gpos50"],[155100000,"q21.3","gneg"],[156600000,"q22","gpos50"],[159100000,"q23.1","gneg"],[160500000,"q23.2","gpos50"],[165500000,"q23.3","gneg"],[167200000,"q24.1","gpos50"],[170900000,"q24.2","gneg"],[173000000,"q24.3","gpos75"],[176100000,"q25.1","gneg"],[180300000,"q25.2","gpos50"],[185800000,"q25.3","gneg"],[190800000,"q31.1","gpos100"],[193800000,"q31.2","gneg"],[198700000,"q31.3","gpos100"],[207100000,"q32.1","gneg"],[211300000,"q32.2","gpos25"],[214400000,"q32.3","gneg"],[223900000,"q41","gpos100"],[224400000,"q42.11","gneg"],[226800000,"q42.12","gpos25"],[230500000,"q42.13","gneg"],[234600000,"q42.2","gpos50"],[236400000,"q42.3","gneg"],[243500000,"q43","gpos75"],[248956422,"q44","gneg"]]},"extras":"2026-12-13T22:05","registru":"/sessions/rcw-011wp4hikshfbxqk4ewnlfxv/mnt/Medicina/Cognito/Sistem/cognito.db"}</script>
+<script>
+'use strict';
+const $ = selector => document.querySelector(selector);
+const $$ = selector => [...document.querySelectorAll(selector)];
+const data = JSON.parse($('#date').textContent);
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+const letters = ['I','II','III','IV'];
+const subjects = data.materii;
+const primary = subjects[0], pharma = subjects.find(x=>x.id==='Farmacologie');
+const pending = subjects.filter(x=>x!==primary && x!==pharma);
+const colors = ['green','amber','ruby','rest'];
+const percent = n => Math.round(n*100)+'%';
+const icon = name => '<svg class="ico" aria-hidden="true"><use href="#'+name+'"/></svg>';
+const jewel = n => '<i class="jewel '+colors[n]+'" style="--color:var(--'+colors[n]+')"></i>';
+const bookURL = c => data.pdf+'#page='+c.paginaPdf;
+const link = (href,html,style='') => '<a href="'+href+'" class="'+style+'" target="_blank" rel="noopener">'+html+'</a>';
+const pageLink = c => link(bookURL(c),icon('book')+'Deschide carte p. '+c.de,'book-link');
+const line = (k,v) => '<div class="line data-line"><span>'+k+'</span><b>'+v+'</b></div>';
+
+const labels=['Stăpânit','În consolidare','Fragil','Neînceput'];
+const chapterURL=c=>'cognito-grile.html?cap='+encodeURIComponent(c.id);
+const libraryURL=s=>'cognito-biblioteca.html?materie='+encodeURIComponent(s.id);
+const [mastered,entries]=pharma.nota.match(/\d+/g).map(Number);
+const groups={
+  [primary.id]:data.capitole.map(c=>({...c,parts:[c.confirmate,c.consolidare,c.fragile,c.total-c.testate]})),
+  // Sursa dă doar totalul și numărul celor stăpânite. Nu desemnăm stadii celorlalte două.
+  [pharma.id]:Array.from({length:entries},(_,i)=>({nr:letters[i],eticheta:'Intrarea '+letters[i],total:1,
+    parts:i<mastered?[1,0,0,0]:[null,null,null,null]}))
+};
+const totals={
+  [primary.id]:groups[primary.id].reduce((values,c)=>values.map((v,i)=>v+c.parts[i]),[0,0,0,0]),
+  [pharma.id]:[mastered,null,null,null]
+};
+function meter(parts,count) {
+  const values=parts.map(v=>v??0);
+  const known=values.reduce((sum,n)=>sum+n,0);
+  const segments=values.map((n,i)=>`<i style="--color:var(--${colors[i]});width:${100*n/count}%"></i>`);
+  if(known<count)segments.push(`<i class="unknown" style="width:${100*(count-known)/count}%"></i>`);
+  return `<span class="filament" aria-hidden="true">${segments.join('')}</span>`;
+}
+function session(){
+  const {total,raspunse,gresite,curenta}=data.runda;
+  const steps=Array.from({length:total},(_,i)=>`<i class="${i===curenta?'now':i<raspunse?'past':''}"></i>`).join('');
+  $('#progress').innerHTML=`<div class="steps" aria-hidden="true">${steps}</div><b>${raspunse} din ${total}</b> răspunse, ${gresite} ${gresite===1?'greșită':'greșite'} · continui la întrebarea <b>${curenta+1}</b>`;
+  $('#due').textContent=data.totalFragile;
+  $('#retake').textContent=data.totalFragile+' cerințe fragile de reluat';
+  const days=['Du','Lu','Ma','Mi','Jo','Vi','Sâ'];
+  $('#rhythm').innerHTML=data.zile.map(([date,done])=>{
+    const d=new Date(date+'T12:00:00');
+    const desc=d.toLocaleDateString('ro-RO',{weekday:'long',day:'numeric',month:'long'})+(done?' · studiu':' · pauză');
+    return `<div class="day ${done?'done':''}" role="listitem" title="${desc}" aria-label="${desc}">
+      <time datetime="${date}" class="calendar">${days[d.getDay()]} <b>${d.getDate()}</b></time><i>${icon(done?'check':'minus')}</i></div>`;
+  }).join('');
+  $('#streak').innerHTML=icon('flame')+`<span>Serie: <strong>${data.serie} ${data.serie===1?'zi':'zile'}</strong></span>`;
+  const {low,high,rate,tested}=data.estimate;
+  $('#attempts').innerHTML=`Din <strong>${tested} încercări punctate</strong>`;
+  $('#rate').innerHTML=Math.round(rate*100)+'<span>%</span>';
+  $('#range').textContent=percent(low)+'–'+percent(high);
+  $('#needle').style.left=rate*100+'%';
+  let ruler=`<path d="M0 19H400" stroke="#635443" stroke-width=".85"/>`;
+  for(let i=0;i<=50;i++){
+    const y=i===25?1:i%5===0?6:12;
+    const color=i===25?'#c5a670':i/50<=rate?'#a48b61':'#786750';
+    ruler+=`<path d="M${i*8} ${y}V19" stroke="${color}" stroke-width="${i===25?1.5:1}"/>`;
+  }
+  $('#ruler').innerHTML=ruler+`<path d="M${400*low} 19H${400*high}" stroke="#c5a670" stroke-width="1.5"/>`;
+  $('#quotas').innerHTML='<div class="eyebrow">Cote agenți</div>'+data.agenti.map(a=>
+    `<div class="line"><span>${a.nume}</span><span>${a.cota===null?'Fără cotă':(a.cota*100).toLocaleString('ro-RO',{maximumFractionDigits:1})+'%'}</span></div>`
+  ).join('');
+}
+
+let subject=primary,chapters=groups[primary.id],current=-1,mode='real';
+const remembered=new Map();
+// Coordonate în planșa de 864 × 1152, cu originea în stânga sus.
+const sites={
+  Genetica:[[442,462],[431,340],[402,446],[431,522],[431,617],[498,429],[366,412],[455,546],[432,569],[279,422],[432,391],[414,598],[546,428]],
+  Farmacologie:[[466,449],[430,534],[411,754],[434,369]],
+  Histologie:[[385,467]], Fiziologie:[[441,462]], Fiziopatologie:[[429,513]],
+  Microbiologie:[[464,441]], Embriologie:[[430,561]], Anatopatologie:[[410,489]]
+};
+function expose(level) {
+  const layer=$('#illumination');
+  layer.style.setProperty('--rx',(10+level*61)+'%');
+  layer.style.setProperty('--ry',(9+level*63)+'%');
+  layer.style.opacity=Math.min(1,level*21);
+}
+function moveSpot(id=subject.id,index=current) {
+  const [x,y]=sites[id][Math.max(index,0)];
+  $('#focus-dot').style.left=x/864*100+'%';
+  $('#focus-dot').style.top=y/1152*100+'%';
+}
+function light() {
+  const genetic=subject===primary;
+  const ch=chapters[current];
+  moveSpot();
+  const active=genetic?data.totalTestate:subject===pharma?mastered:0;
+  const total=genetic?data.totalCerinte:subject===pharma?entries:0;
+  const coverage=total?active/total:0;
+  // La acoperirea materiei se adaugă o lumină locală în funcție de capitol.
+  const part=ch?.testate?ch.testate/ch.total:0;
+  const actual=coverage+.19*part*(1-coverage);
+  expose(mode==='real'?actual:Number(mode)/100);
+  const value=total?`${active} / ${total} ${genetic?'cerințe':'intrări'}`:'Materie neîncepută';
+  $('#readout').innerHTML=`<span>Stăpânire activă</span><i class="sep"></i><b>${value}</b>`;
+  $('.canvas').setAttribute('aria-label',`Corpul Vitruvian · ${subject.nume}${ch?' · '+ch.eticheta:''} · ${mode==='real'?value:'Simulare '+mode+'%'}`);
+  $$('.preview button').forEach(el=>el.setAttribute('aria-pressed',el.dataset.level===mode));
+}
+$('.preview').addEventListener('click',e=>{
+  const button=e.target.closest('button');
+  if(button){mode=button.dataset.level;light()}
+});
+
+function stateSummary(parts) {
+  return parts.map((v,i)=>`<div class="metric"><span class="row">${jewel(i)}${labels[i]}</span><b>${v??'—'}</b></div>`).join('');
+}
+function detail(c) {
+  const panel=$('#panel');
+  let html;
+  if(subject===primary){
+    html=`<div class="eyebrow">Capitolul ${c.nr}</div><h3>${c.titlu}</h3>
+      <div class="detail-metrics row">${c.parts.map((v,i)=>`<span class="row">${jewel(i)}<b>${v}</b> ${labels[i]}</span>`).join('')}</div>
+      <div class="panel-actions row">
+        ${c.fragile?'<a class="fine burgundy" href="cognito-grile.html?lot=reveniri">Antrenează fragilele</a>':''}
+        <a class="fine" href="${chapterURL(c)}">Grile · ${c.grile}</a>
+        ${pageLink(c)}
+      </div>`;
+  } else if(subject===pharma){
+    html=`<div class="eyebrow">Intrarea ${c.nr}</div><h3>${c.parts[0]?'Stăpânită':'Stadiu neprecizat'}</h3>
+      <p>Din cele ${entries} intrări, ${mastered} sunt stăpânite. Pentru celelalte ${entries-mastered}, stadiul nu este precizat.</p>
+      <a class="fine" href="${libraryURL(subject)}">${icon('books')} Deschide biblioteca</a>`;
+  } else {
+    html=`<div class="eyebrow">Materie neîncepută</div><h3>${subject.nume}</h3>
+      <p>${subject.nota} în bibliotecă</p><a class="fine" href="${libraryURL(subject)}">Începe studiul ${icon('arrow')}</a>`;
+  }
+  panel.innerHTML='<div class="detail">'+html+'</div>';
+  if(!reduced.matches)panel.firstElementChild.animate?.([{opacity:.18,transform:'translateY(3px)'},{opacity:1,transform:'none'}],{duration:280,easing:'cubic-bezier(.22,1,.36,1)'});
+}
+function focusChapter(index){
+  if(current===index||!chapters[index])return;
+  current=index;
+  remembered.set(subject.id,index);
+  $$('.chapter').forEach((el,i)=>{
+    el.setAttribute('aria-pressed',index===i);
+    el.tabIndex=index===i?0:-1;
+  });
+  detail(chapters[index]);
+  light();
+}
+function chooseSubject(id,chapter,scroll=false){
+  closePops();
+  if(id!==subject.id)mode='real';
+  subject=subjects.find(s=>s.id===id);
+  chapters=groups[id]||[];
+  current=-1;
+  const genetic=subject===primary,other=!chapters.length;
+  $('#codex').classList.toggle('idle',other);
+  $('#codex').classList.toggle('compact',subject===pharma);
+  $('#others span').textContent=other?subject.nume:'Alte materii';
+  $('#others').setAttribute('aria-pressed',other);
+  $$('[data-subject]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.subject===id));
+  placeSlider();
+  $('#volume').innerHTML=genetic?link(data.pdf,data.carte+icon('out'),'row'):'';
+  $('#totals').hidden=other;
+  $('#totals').innerHTML=other?'':stateSummary(totals[id]);
+  $('#chapters').hidden=other;
+  $('#chapters').classList.toggle('short',subject===pharma);
+  $('#chapters').innerHTML=chapters.map((c,i)=>{
+    const score=genetic?c.testate+' / '+c.total:c.parts[0]?'1 / 1':'—';
+    const title=genetic?c.titlu:c.parts[0]?'Stăpânită':'Stadiu neprecizat';
+    return `<button class="chapter" title="${title}" data-index="${i}" aria-pressed="false" aria-controls="panel">
+       <span class="index">${c.nr}</span><span class="label">${c.eticheta}</span>${meter(c.parts,c.total)}<span class="score">${score}</span></button>`;
+  }).join('');
+  if(other){detail();light()}else focusChapter(chapter??remembered.get(id)??0);
+  if(scroll)$('#codex').scrollIntoView({block:'start'});
+}
+
+function placeSlider() {
+  const active=$('.switch > [aria-pressed=true]');
+  if(!active)return;
+  $('#slider').style.transform='translateX('+active.offsetLeft+'px)';
+  $('#slider').style.width=active.offsetWidth+'px';
+}
+
+
+function collection() {
+  const motifs = {
+    Genetica:'M10 3c0 18 20 16 20 34M30 3c0 18-20 16-20 34M11 8h18M14 13h12M15 27h10M11 32h18',
+    Farmacologie:'M7 22 22 7a7.8 7.8 0 0 1 11 11L18 33A7.8 7.8 0 0 1 7 22Zm7-7 11 11M22 12l3-3',
+    Histologie:'M6 20a14 14 0 1 0 28 0 14 14 0 1 0-28 0M15 18a5 5 0 1 0 10 0 5 5 0 1 0-10 0M21 27h1M11 16h1M28 22h1',
+    Fiziologie:'M3 20h8l4-8 5 17 4-23 4 14h9M8 14a14 14 0 0 1 24-2M8 25a14 14 0 0 0 24 1',
+    Fiziopatologie:'M4 20h8l4-5 5 11 4-6h11M8 13A14 14 0 0 1 32 13M8 27a14 14 0 0 0 24 0M20 3v6m0 22v6',
+    Microbiologie:'M9 20a11 11 0 1 0 22 0 11 11 0 1 0-22 0M20 4v5m0 22v5M4 20h5m22 0h5M8 8l5 5m14 14 5 5M8 32l5-5m14-14 5-5M15 21l2 2m4-8 3 3m-1 6h1',
+    Embriologie:'M5 20a15 15 0 1 0 30 0 15 15 0 0 0-30 0M23 27c-11 0-13-15-4-15a6 6 0 0 1 4 10c6-1 7 5 0 5Z',
+    Anatopatologie:'M19 11 12 6 5 11v9l7 5 7-5zm2 0 7-5 7 5v9l-7 5-7-5zm-8 16 7-5 7 5v5l-7 4-7-4Z'
+  };
+  const symbol = s=>`<svg class="motif" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${motifs[s.id]}"/></svg>`;
+  $('#menu').innerHTML=pending.map(s=>`<button data-subject="${s.id}" class="line">${s.nume}<small>${s.nota}</small></button>`).join('');
+  $('#active').innerHTML=[primary,pharma].map(s=>`<button class="metal subject plate" data-subject="${s.id}">
+    <span class="line"><span class="row">${symbol(s)}<span><span class="name">${s.nume}</span><br><span class="summary">${s.nota}</span></span></span>
+    <span class="row">${s===primary?'<span class="retake">'+data.totalFragile+' de reluat</span>':''}${icon('arrow')}</span></span>
+    ${meter(totals[s.id],s===primary?data.totalCerinte:entries)}</button>`).join('');
+  $('#dormant').innerHTML=pending.map(s=>`<button class="subject sleep metal line" data-subject="${s.id}">
+    <span class="row">${symbol(s)}<span><b>${s.nume}</b><small>${s.nota}</small></span></span>
+    <span class="begin row">Începe ${icon('arrow')}</span></button>`).join('');
+}
+
+const sheet=$('#sheet'),palette=$('#palette');
+function explain(){
+  const {rate,low,high}=data.estimate;
+  $('#section').textContent='Genetică · '+data.carte;
+  $('#sheet-title').textContent='Estimare la examen';
+  $('#body').innerHTML=line('Estimare',percent(rate))+line('Interval probabil',percent(low)+'–'+percent(high))+
+    line('Prag de trecere','50%')+line('Încercări punctate',data.estimate.tested)+
+    '<p>Pragul de trecere se află în intervalul probabil. Rezultatul rămâne incert.</p>';
+  sheet.showModal();
+}
+$('#explain').addEventListener('click',explain);
+
+// Comenzi. Căutarea ignoră diacriticele și ordinea cuvintelor.
+const normalize = s=>s.toLocaleLowerCase('ro').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();
+const query=$('#query'), results=$('#results');
+let commands=[], filtered=[], cursor=0;
+function commandList() {
+  const choices=[
+    ['Continuă runda','Genetică · Cap. I','arrow','cognito-grile.html?reia=1'],
+    ['Antrenează fragilele','Recapitulare','repeat','cognito-grile.html?lot=reveniri'],
+    ['Acasă','Navigare','home','#home-page'],
+    ['Bibliotecă','Navigare','books','cognito-biblioteca.html'],
+    ['Dicționar Apis','Navigare','apis','cognito-apis.html'],
+    ['Grile','Navigare','quiz','cognito-grile.html'],
+    ['Plan și progres','Codexul viu','map','#codex'],
+    ['Statistici','Navigare','stats','cognito-statistici.html'],
+    ['Materiile tale','Acasă','layers','#subjects']
+  ].map(([label,hint,symbol,url])=>({label,hint,symbol,run:()=>{location.href=url}}));
+  choices.push({label:'Cote agenți',hint:'Acțiune',symbol:'seal',run:()=>togglePop($('#quota-btn'))},
+    {label:'Estimare la examen',hint:percent(data.estimate.rate),symbol:'scale-icon',run:explain});
+  [primary,pharma,...pending].forEach(s=>choices.push({label:s.nume,hint:'Materie',symbol:'layers',run:()=>chooseSubject(s.id,undefined,true)}));
+  [primary,pharma].forEach(s=>groups[s.id].forEach((ch,i)=>{
+    const hint=s===primary?'Genetică · Cap. '+ch.nr:'Farmacologie';
+    choices.push({label:ch.eticheta,hint,symbol:'book',alias:(ch.titlu||'')+' capitol '+(i+1),run:()=>chooseSubject(s.id,i,true)});
+  }));
+  groups[primary.id].forEach(c=>{
+    choices.push({label:'Deschide carte p. '+c.de,hint:c.eticheta,symbol:'out',alias:'Pașcanu 2005 '+c.titlu,run:()=>window.open(bookURL(c),'_blank','noopener')},
+      {label:'Grile · '+c.eticheta,hint:'Cap. '+c.nr,symbol:'quiz',run:()=>{location.href=chapterURL(c)}});
+  });
+  return choices;
+}
+function setCursor(i,scroll=true) {
+  if(!filtered.length)return;
+  cursor=(i+filtered.length)%filtered.length;
+  results.querySelector('[aria-selected=true]')?.setAttribute('aria-selected',false);
+  const el=results.children[cursor];
+  el.setAttribute('aria-selected',true);
+  query.setAttribute('aria-activedescendant',el.id);
+  if(scroll) el.scrollIntoView({block:'nearest',behavior:'instant'});
+}
+function search() {
+  const words=normalize(query.value).split(/\s+/);
+  filtered=commands.filter(c=>{
+    const text=normalize(c.label+' '+c.hint+' '+(c.alias||''));
+    return words.every(w=>text.includes(w));
+  });
+  query.removeAttribute('aria-activedescendant');
+  results.innerHTML=filtered.map((c,i)=>`<div class="result" id="cmd-${i}" role="option" aria-selected="false" data-option="${i}">${icon(c.symbol)}<span>${c.label}</span><small>${c.hint}</small></div>`).join('')||'<p>Niciun rezultat. Încearcă alt cuvânt.</p>';
+  results.scrollTop=0;
+  setCursor(0,false);
+}
+function runCommand(i) {
+  if(!filtered[i])return;
+  palette.close();
+  filtered[i].run();
+}
+function openPalette() {
+  closePops();
+  if(palette.open){palette.close();return}
+  if(sheet.open)sheet.close();
+  commands=commandList();
+  query.value='';
+  palette.showModal();
+  search();
+  query.focus();
+}
+query.addEventListener('input',search);
+palette.addEventListener('keydown',e=>{
+  if(e.isComposing)return;
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+    e.preventDefault();setCursor(cursor+(e.key==='ArrowDown'?1:-1));
+  } else if(e.key==='Enter'&&e.target===query){e.preventDefault();runCommand(cursor)}
+});
+results.addEventListener('pointermove',e=>{
+  const option=e.target.closest('[data-option]');
+  if(option&&e.pointerType==='mouse')setCursor(+option.dataset.option,false);
+});
+results.addEventListener('click',e=>{
+  const option=e.target.closest('[data-option]');
+  if(option)runCommand(+option.dataset.option);
+});
+$('#search').addEventListener('click',openPalette);
+for(const dialog of [palette,sheet]){
+  dialog.addEventListener('click',e=>{
+    if(e.target.closest('[data-close]'))dialog.close();
+    if(e.target!==dialog)return;
+    const b=dialog.getBoundingClientRect();
+    if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)dialog.close();
+  });
+}
+
+const triggers=[$('#others'),$('#quota-btn')];
+function closePops() {
+  triggers.forEach(b=>{
+    b.setAttribute('aria-expanded',false);
+    document.getElementById(b.getAttribute('aria-controls')).hidden=true;
+  });
+}
+function togglePop(b) {
+  const expand=b.getAttribute('aria-expanded')!=='true';
+  closePops();
+  if(expand){
+    b.setAttribute('aria-expanded',true);
+    document.getElementById(b.getAttribute('aria-controls')).hidden=false;
+  }
+}
+triggers.forEach(b=>b.addEventListener('click',()=>togglePop(b)));
+document.addEventListener('keydown',e=>{
+  if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k') {
+    e.preventDefault();openPalette();return;
+  }
+  if(e.key==='Escape'){
+    const b=triggers.find(el=>el.getAttribute('aria-expanded')==='true');
+    if(b){closePops();b.focus()}
+  }
+});
+document.addEventListener('click',e=>{
+  if(!e.target.closest('.switch,.quotas'))closePops();
+  const button=e.target.closest('[data-subject]');
+  if(button)chooseSubject(button.dataset.subject,undefined,!!button.closest('#subjects'));
+});
+document.addEventListener('focusin',e=>{
+  if(!e.target.closest('.switch,.quotas'))closePops();
+});
+
+// O traversare rapidă a listei spre acțiunile capitolului nu schimbă selecția.
+const list=$('#chapters');
+let hoverTimer;
+function cancelHover(){clearTimeout(hoverTimer)}
+list.addEventListener('pointermove',e=>{
+  if(e.pointerType==='touch')return;
+  cancelHover();
+  const row=e.target.closest('.chapter');
+  if(!row||+row.dataset.index===current)return;
+  hoverTimer=setTimeout(()=>{
+    if(row.isConnected&&row.matches(':hover'))focusChapter(+row.dataset.index);
+  },88);
+});
+list.addEventListener('pointerleave',cancelHover);
+list.addEventListener('click',e=>{
+  cancelHover();
+  const row=e.target.closest('.chapter');
+  if(row)focusChapter(+row.dataset.index);
+});
+list.addEventListener('keydown',e=>{
+  const n=chapters.length;
+  const to={ArrowDown:(current+1)%n,ArrowUp:(current+n-1)%n,Home:0,End:n-1}[e.key];
+  if(to!==undefined){
+    e.preventDefault();
+    cancelHover();
+    focusChapter(to);
+    list.children[to].focus();
+  } else if(e.key==='Enter'){
+    e.preventDefault();
+    $('#panel a')?.focus();
+  }
+});
+const nav=$('nav'), home=$('nav a'), browse=$('nav a[href="#codex"]');
+const moveBookmark=el=>$('#bookmark').style.transform='translateY('+el.offsetTop+'px)';
+const restore=()=>moveBookmark($('nav [aria-current]'));
+nav.addEventListener('pointerover',e=>{
+  const el=e.target.closest('a,button');
+  if(el)moveBookmark(el);
+});
+nav.addEventListener('pointerleave',restore);
+nav.addEventListener('focusin',e=>moveBookmark(e.target));
+nav.addEventListener('focusout',restore);
+function updateNav(){
+  const atBottom=$('#codex').getBoundingClientRect().top<80;
+  const target=atBottom?browse:home;
+  if(!target.hasAttribute('aria-current')){
+    $('nav [aria-current]').removeAttribute('aria-current');
+    target.setAttribute('aria-current','page');
+    restore();
+  }
+}
+window.addEventListener('scroll',updateNav,{passive:true});
+window.addEventListener('resize',()=>{placeSlider();restore();updateNav()});
+session();
+collection();
+for(const button of $$('[data-subject]')){
+  const id=button.dataset.subject;
+  button.addEventListener('pointerenter',e=>{
+    if(e.pointerType==='mouse')moveSpot(id,remembered.get(id)??0);
+  });
+  button.addEventListener('pointerleave',()=>moveSpot());
+}
+chooseSubject(primary.id);
+document.fonts.ready.then(()=>{placeSlider();restore()});
+for(const surface of $$('.metal')){
+  let frame=0;
+  surface.addEventListener('pointermove',e=>{
+    if(e.pointerType==='touch'||reduced.matches)return;
+    cancelAnimationFrame(frame);
+    frame=requestAnimationFrame(()=>{
+      const r=surface.getBoundingClientRect();
+      surface.style.setProperty('--x',e.clientX-r.left+'px');
+      surface.style.setProperty('--y',e.clientY-r.top+'px');
+    });
+  });
+}
+</script>
+</body>
+</html>
