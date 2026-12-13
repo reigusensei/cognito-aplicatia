@@ -179,7 +179,7 @@ kbd { border: 1px solid currentColor; border-radius: 3px; padding: .23em .38em; 
 .index { border-left: 1px solid var(--rule); padding-left: clamp(16px,2.1vw,30px); min-width: 0; }
 .entry[hidden] + .index { grid-column: 1/-1; border-left: 0; padding-left: 0; }
 .results-head { display: flex; align-items: baseline; justify-content: space-between; gap: 9px; }
-.results-head h2, .entry h3 { font: 600 30px/1 var(--serif); }
+.results-head h2 { font: 600 30px/1 var(--serif); }
 .results-head p, .result-meta, .soft { color: var(--muted); font-size: .84rem; }
 .results-list { list-style: none; margin: 11px -8px 0; padding: 0; }
 .term {
@@ -194,31 +194,68 @@ kbd { border: 1px solid currentColor; border-radius: 3px; padding: .23em .38em; 
 .term[aria-current="true"] .icon, .term:hover .icon { visibility: visible; }
 .result-meta { display: block; margin-top: 4px; font-size: .81rem; }
 .pages { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 5px 9px; align-items: center; margin-top: 11px; }
-.page-button, .related button {
+.page-button {
   min-height: 34px; padding: 3px 6px; border: 0; background: transparent; color: var(--wine); font-weight: 700;
 }
 .page-button { font-size: .86rem; }
-.page-button:hover:not(:disabled), .related button:hover { text-decoration: underline; text-underline-offset: .23em; }
+.page-button:hover:not(:disabled) { text-decoration: underline; text-underline-offset: .23em; }
 .page-button:disabled { cursor: default; color: var(--muted); }
-.entry { min-width: 0; }
+.entry { min-width: 0; container-type: inline-size; }
 .entry .kicker { color: var(--wine); }
 .entry h2 {
-  margin: 9px 0 12px; font: 600 clamp(40px,5vw,76px)/.94 var(--serif);
+  margin: 8px 0 17px; font: 600 clamp(39px,4.7vw,72px)/.94 var(--serif);
   letter-spacing: -.02em; text-wrap: pretty; overflow-wrap: anywhere;
 }
-.entry .intro { max-width: 46ch; font: 400 clamp(22px,2.25vw,32px)/1.25 var(--read); color: var(--wine); overflow-wrap: anywhere; }
-.entry .definition { margin-top: 23px; }
-.entry details { margin-top: 23px; padding-top: 12px; border-top: 1px solid var(--rule); }
-.entry .related-panel { margin-top: 21px; }
-.entry section p, .entry details p { max-width: 60ch; margin-top: 7px; font: 400 20px/1.42 var(--read); overflow-wrap: anywhere; }
-.entry summary { color: var(--wine); font-weight: 700; width: fit-content; }
-.more-item { margin-top: 14px; }
-.more-item h4 { margin: 0; color: var(--muted); font-size: .88rem; }
-.pieces { display: flex; flex-wrap: wrap; column-gap: 17px; row-gap: 10px; padding: 0; margin: 8px 0 0; list-style: none; }
-.pieces li { padding: 0 0 3px; border-bottom: 1px solid var(--rule); font: 400 17px/1.36 var(--read); }
-.pieces b { color: var(--wine); font: 700 24px/1 var(--serif); }
-.related { list-style: none; display: flex; flex-wrap: wrap; gap: 2px 14px; padding: 0; margin: 4px 0 0; }
-.related button { padding-left: 0; text-align: left; }
+.entry-layout { display: grid; align-items: start; gap: 16px; }
+.entry-layout:has(.entry-aside:not([hidden])) { grid-template-columns: minmax(0, 1fr) minmax(170px, .53fr); }
+.entry-main, .entry-aside { display: grid; gap: 17px; min-width: 0; }
+.entry h3 { font: 600 26px/1.04 var(--serif); color: var(--wine); }
+.meaning {
+  padding: 17px 19px 13px;
+  background: #e9ded1; border-radius: 5px 22px 22px 22px;
+}
+.meaning p {
+  margin-top: 6px; max-width: 49ch; font: 400 clamp(21px,1.9vw,27px)/1.28 var(--read);
+  overflow-wrap: anywhere;
+}
+.meaning button {
+  display: inline-flex; align-items: center; gap: 7px; min-height: 36px;
+  margin-top: 5px; padding: 0; border: 0; background: transparent;
+  color: var(--wine); font-size: .88rem; font-weight: 700;
+}
+.meaning button:hover { text-decoration: underline; text-underline-offset: .25em; }
+.meaning button span { font-size: 1.15em; }
+.word { padding: 0 1px; }
+.pieces { display: flex; flex-wrap: wrap; gap: 7px; margin: 9px 0 0; padding: 0; list-style: none; }
+.pieces li {
+  flex: 1 1 6rem; min-width: 0; padding: 9px 10px 8px;
+  border: 1px solid #aa9580; border-radius: 8px 8px 14px 14px;
+  overflow-wrap: anywhere;
+}
+.pieces b { display: block; color: var(--wine); font: 700 24px/1 var(--serif); }
+.pieces span { display: block; margin-top: 5px; font: 400 16px/1.24 var(--read); }
+.word-gloss { margin-top: 6px; color: var(--muted); font: 400 16px/1.3 var(--read); overflow-wrap: anywhere; }
+.contrasts { padding: 13px 13px 8px; background: #ebded9; border-radius: 16px 16px 5px 16px; }
+.nearby { padding: 0 13px; }
+.cross-links { display: grid; gap: 3px; margin: 3px 0 0; padding: 0; list-style: none; }
+.cross-links button {
+  display: flex; align-items: center; justify-content: space-between; gap: 7px; min-height: 37px;
+  width: 100%; padding: 3px 0; border: 0; background: transparent; color: var(--wine);
+  text-align: left; font: 700 17px/1.24 var(--read); overflow-wrap: anywhere;
+}
+.cross-links button:hover { text-decoration: underline; text-underline-offset: .22em; }
+.cross-links .icon { width: 15px; height: 15px; }
+.entry-notes {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 9px 17px; margin: 17px 0 0; padding-top: 12px; border-top: 1px solid var(--rule);
+}
+.entry-notes dt { color: var(--wine); font-weight: 700; font-size: .83rem; }
+.entry-notes dd { margin: 3px 0 0; font: 400 17px/1.32 var(--read); overflow-wrap: anywhere; }
+@container (max-width: 545px) {
+  .entry-layout:has(.entry-aside:not([hidden])) { grid-template-columns: minmax(0, 1fr); }
+  .entry-aside { grid-template-columns: repeat(auto-fit, minmax(min(100%, 155px), 1fr)); gap: 12px; }
+  .nearby { padding: 10px 0 0; }
+}
 .empty { padding: 12px 0 0; color: var(--muted); }
 @media (max-width: 1090px) {
   body { grid-template-columns: 165px minmax(0,1fr); }
@@ -292,18 +329,32 @@ kbd { border: 1px solid currentColor; border-radius: 3px; padding: .23em .38em; 
     <section class="entry" id="entry" aria-labelledby="entry-name">
       <p class="kicker" id="entry-kind"></p>
       <h2 tabindex="-1" id="entry-name"></h2>
-      <p class="intro" id="summary"></p>
-      <section class="definition" id="definition" hidden>
-        <h3>Definiție</h3><p></p>
-      </section>
-      <details id="more" hidden>
-        <summary>Mai mult</summary>
-        <div id="more-content"></div>
-      </details>
-      <section class="related-panel" id="related-panel" hidden>
-        <h3>Vezi și</h3>
-        <ul class="related" id="related"></ul>
-      </section>
+      <div class="entry-layout">
+        <div class="entry-main">
+          <section class="meaning" aria-labelledby="meaning-title">
+            <h3 id="meaning-title">Sens</h3>
+            <p id="summary" aria-live="polite" aria-atomic="true"></p>
+            <button type="button" id="meaning-toggle" aria-controls="summary" hidden>
+              <span aria-hidden="true">↔</span><b>Definiția completă</b>
+            </button>
+          </section>
+          <section class="word" id="word" aria-labelledby="word-title" hidden>
+            <h3 id="word-title">Structura cuvântului</h3>
+            <div id="word-content"></div>
+          </section>
+        </div>
+        <div class="entry-aside" id="entry-aside" hidden>
+          <section class="contrasts" id="contrasts" aria-labelledby="contrasts-title" hidden>
+            <h3 id="contrasts-title">Deosebește</h3>
+            <ul class="cross-links"></ul>
+          </section>
+          <section class="nearby" id="nearby" aria-labelledby="nearby-title" hidden>
+            <h3 id="nearby-title">Aceeași categorie</h3>
+            <ul class="cross-links"></ul>
+          </section>
+        </div>
+      </div>
+      <dl class="entry-notes" id="entry-notes" hidden></dl>
     </section>
     <section class="index" aria-labelledby="results-title">
       <header class="results-head"><h2 id="results-title">Rezultate</h2><p id="count" aria-live="polite"></p></header>
@@ -388,73 +439,66 @@ function arrow() {
   return svg;
 }
 
-function extraBlock(label,content) {
-  const section=document.createElement('div'), title=document.createElement('h4');
-  section.className='more-item';
-  title.textContent=label;
-  section.append(title,content);
-  return section;
-}
-function paragraph(value) {
-  const element=document.createElement('p');
-  element.textContent=value;
-  return element;
-}
-
 function parts(value) {
   const [tokens,result]=value.split(/\s*→\s*/,2);
   const list=document.createElement('ul');
   list.className='pieces';
-  for(const token of tokens.split(/\s+\+\s+/)) {
+  // Plus signs inside parentheses or quotations belong to the same part.
+  const elements=tokens.split(/\s+\+\s+(?![^()]*\))(?![^„”]*”)/u);
+  for(const token of elements) {
     const row=document.createElement('li');
-    const prefix=token.match(/^(\S+)\s+(.*)$/u);
-    if (prefix) {
-      const term=document.createElement('b');
-      term.textContent=prefix[1];
-      row.append(term,' '+prefix[2]);
-    } else row.textContent=token;
+    const [,root,meaning]=token.match(/^((?:(?:lat|gr)\.\s+)?\S+)(?:\s+(.+))?$/u)||[null,token];
+    const label=document.createElement('b');
+    label.textContent=root;
+    row.append(label);
+    if(meaning) {
+      const description=document.createElement('span');
+      description.textContent=meaning;
+      row.append(description);
+    }
     list.append(row);
   }
   const block=document.createDocumentFragment();
   block.append(list);
-  if(result) block.append(paragraph(result));
+  if(result) {
+    const gloss=document.createElement('p');
+    gloss.className='word-gloss';
+    gloss.textContent=result;
+    block.append(gloss);
+  }
   return block;
 }
 
-function relatedTo(entry) {
-  const name=normalize(entry.element);
-  const choices=data.intrari.filter(other=>other.id!==entry.id&&other.materie===entry.materie);
-  const traps=entry.tip==='capcana'?[]:choices.filter(other=>other.tip==='capcana'&&name.length>=4&&normalize(other.element).includes(name));
-  const neighbors=entry.categorie?choices.filter(other=>other.categorie===entry.categorie):[];
-  return [...new Map([...traps,...neighbors].map(other=>[other.id,other])).values()].slice(0,5);
+const meaningToggle=byId('meaning-toggle');
+const meaningTitle=byId('meaning-title');
+const meaningText=byId('summary');
+let showFullMeaning=false;
+function drawMeaning(entry) {
+  const brief=entry.glosa||entry.sens||entry.definitie;
+  const differs=value=>value&&normalize(value)!==normalize(brief);
+  const hasDefinition=differs(entry.definitie);
+  const full=hasDefinition?entry.definitie:differs(entry.sens)?entry.sens:null;
+  const expanded=showFullMeaning&&Boolean(full);
+  meaningTitle.textContent=expanded?(hasDefinition?'Definiție':'Sensul complet'):'Sens';
+  meaningText.textContent=expanded?full:brief;
+  meaningToggle.hidden=!full;
+  meaningToggle.querySelector('b').textContent=expanded?'Pe scurt':hasDefinition?'Definiția completă':'Sensul complet';
 }
 
-function drawEntry(entry) {
-  active=entry;
-  byId('entry').hidden=!entry;
-  if(!entry) return;
-  byId('entry-kind').textContent=[titles[entry.tip],entry.materie,entry.categorie].filter(Boolean).join(' · ');
-  byId('entry-name').textContent=entry.element;
-  const summary=entry.glosa||entry.sens||entry.definitie;
-  byId('summary').textContent=summary;
-  const definition=entry.definitie||entry.sens;
-  byId('definition').hidden=!definition||definition===summary;
-  byId('definition').querySelector('p').textContent=definition||'';
-  const items=[];
-  if(entry.descompunere) items.push(extraBlock('Structura cuvântului',parts(entry.descompunere)));
-  for(const [key,label] of [['origine','Etimologie'],['forma_lunga','Forma lungă'],['sinonime','Sinonime'],['sursa','Sursa în copie']]) {
-    const text=asString(entry[key]);
-    if(text) items.push(extraBlock(label,paragraph(text)));
-  }
-  byId('more').hidden=!items.length;
-  byId('more').open=false;
-  byId('more-content').replaceChildren(...items);
-  const related=relatedTo(entry);
-  byId('related-panel').hidden=!related.length;
-  byId('related').replaceChildren(...related.map(other=>{
+meaningToggle.addEventListener('click',()=>{
+  showFullMeaning=!showFullMeaning;
+  drawMeaning(active);
+});
+
+function drawCrossLinks(id, links) {
+  const panel=byId(id);
+  panel.hidden=!links.length;
+  panel.querySelector('ul').replaceChildren(...links.map(other=>{
     const item=document.createElement('li'), button=document.createElement('button');
+    const label=document.createElement('span');
     button.type='button';
-    button.textContent=other.element;
+    label.textContent=other.element;
+    button.append(label,arrow());
     button.addEventListener('click',()=>{
       subject.value='';
       kind.value='';
@@ -465,6 +509,40 @@ function drawEntry(entry) {
     item.append(button);
     return item;
   }));
+}
+
+function drawEntry(entry) {
+  active=entry;
+  byId('entry').hidden=!entry;
+  if(!entry) return;
+  byId('entry-kind').textContent=[titles[entry.tip],entry.materie,entry.categorie].filter(Boolean).join(' · ');
+  byId('entry-name').textContent=entry.element;
+  showFullMeaning=false;
+  drawMeaning(entry);
+
+  byId('word').hidden=!entry.descompunere;
+  byId('word-content').replaceChildren(...(entry.descompunere?[parts(entry.descompunere)]:[]));
+
+  const name=normalize(entry.element);
+  const choices=data.intrari.filter(other=>other.id!==entry.id&&other.materie===entry.materie);
+  const traps=entry.tip==='capcana'||name.length<4?[]:choices.filter(other=>other.tip==='capcana'&&normalize(other.element).includes(name));
+  const neighbors=entry.categorie?choices.filter(other=>other.tip!=='capcana'&&other.categorie===entry.categorie):[];
+  byId('entry-aside').hidden=!traps.length&&!neighbors.length;
+  drawCrossLinks('contrasts',traps.slice(0,3));
+  drawCrossLinks('nearby',neighbors.slice(0,4));
+
+  const notes=[];
+  for(const [key,label] of [['origine','Etimologie'],['forma_lunga','Forma lungă'],['sinonime','Sinonime'],['sursa','Sursa în copie']]) {
+    const text=asString(entry[key]);
+    if(!text) continue;
+    const pair=document.createElement('div'), term=document.createElement('dt'), detail=document.createElement('dd');
+    term.textContent=label;
+    detail.textContent=text;
+    pair.append(term,detail);
+    notes.push(pair);
+  }
+  byId('entry-notes').hidden=!notes.length;
+  byId('entry-notes').replaceChildren(...notes);
 }
 
 function rowFor(entry) {
