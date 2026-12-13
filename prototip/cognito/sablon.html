@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cognito · prototip</title>
+<link rel="stylesheet" href="../../fonturi/nou.css">
+<style>
+/*CSS*/
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="sus" class="rama">
+    <a class="sigla" href="#acasa" data-ecran="acasa">
+      <span class="emblema mare"><img class="decor" src="../decor/emblema-cognito.png" alt="" onerror="this.classList.add('lipsa')"><span class="litera">C</span></span>
+      <span><b>Cognito</b><small>Sistem de studiu medical</small></span>
+    </a>
+    <nav class="sisteme" aria-label="Sistemele">
+      <button data-ecran="dictionar"><span class="emblema"><img class="decor" src="../decor/emblema-apis.png" alt="" onerror="this.classList.add('lipsa')"><span class="litera">A</span></span><span><b>Apis</b><small>Dicționar</small></span></button>
+      <a class="extern" href="claude://" id="corvus-sus" title="Deschide aplicația Claude, în chat normal"><span class="emblema"><img class="decor" src="../decor/emblema-corvus.png" alt="" onerror="this.classList.add('lipsa')"><span class="litera">C</span></span><span><b>Corvus</b><small>deschide Claude ↗</small></span></a>
+      <button data-ecran="grile"><span class="emblema"><img class="decor" src="../decor/emblema-tyto.png" alt="" onerror="this.classList.add('lipsa')"><span class="litera">T</span></span><span><b>Tyto</b><small>Grile</small></span></button>
+      <button data-ecran="statistici"><span class="emblema"><span class="litera">%</span></span><span><b>Statistici</b><small>Progres</small></span></button>
+      <button data-ecran="biblioteca"><span class="emblema"><span class="litera">B</span></span><span><b>Bibliotecă</b><small>Materiale</small></span></button>
+    </nav>
+    <div class="unelte">
+      <form id="cauta-sus" role="search"><input id="q-sus" type="search" placeholder="Caută un termen…  ⌘K" aria-label="Caută în dicționar"></form>
+      <button id="bfocus" class="buton-rama" aria-pressed="false" title="Ascunde decorul (tasta F)">Focus <kbd>F</kbd></button>
+    </div>
+  </header>
+
+  <aside id="meniu" class="rama" aria-label="Meniu">
+    <nav>
+      <button data-ecran="acasa">Acasă</button>
+      <button data-ecran="grile">Grile <small>Tyto</small></button>
+      <button data-ecran="dictionar">Dicționar <small>Apis</small></button>
+      <button data-ecran="statistici">Statistici</button>
+      <button data-ecran="biblioteca">Bibliotecă</button>
+      <a class="extern" href="claude://">Corvus <small>Claude ↗</small></a>
+    </nav>
+    <div class="in-curand">
+      <h3>În curând</h3>
+      <span>OSPE / OSCE</span><span>Cazuri clinice</span><span>Hărțile Corvus</span>
+    </div>
+    <div class="loc-obiect"><img class="decor obiect" src="../decor/obiect-sfera.png" alt="" onerror="this.classList.add('lipsa')"></div>
+  </aside>
+
+  <main id="continut" tabindex="-1"></main>
+
+  <aside id="panou" class="rama" aria-label="Progres"></aside>
+</div>
+<button id="iesi-focus" class="buton-rama">Ieși din focus <kbd>F</kbd></button>
+<div id="fundal-caseta" hidden></div>
+<section id="caseta" role="dialog" aria-modal="true" aria-labelledby="caseta-titlu" hidden></section>
+
+<script>
+const DATE = /*DATE*/;
+</script>
+<script>
+/*JS*/
+</script>
+</body>
+</html>
