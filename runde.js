@@ -498,15 +498,44 @@
   }
   // o revenire: o grilă din scor, verificată o dată într-o zi anterioară și neconfirmată încă (Tyto §6); fără liste de scadențe
   function deRevenit(RG, it) { const s = RG.stari.get(it.id); return inScor(it) && !!s && !!s.verificat_o_data && !s.confirmat_la_revenire && zi(s.verificat_o_data) < zi(localISO()); }
-  function alegeGrile(RG, lista, reveniri) {
-    if (reveniri) return shuffle(lista.filter(it => deRevenit(RG, it))).slice(0, 10);
-    const g = {gresite: [], noi: [], rest: [], revenire: []};
-    lista.forEach(it => { const u = RG.ultime.get(it.id); (!u ? g.noi : u.verdict !== "corect" ? g.gresite : deRevenit(RG, it) ? g.revenire : g.rest).push(it); });
-    Object.values(g).forEach(shuffle);
-    const out = [], take = (a, n) => { for (const x of a) { if (n <= 0) break; if (!out.includes(x)) { out.push(x); n--; } } };
-    // greșelile revin amestecate cu grile noi (cel mult 3 din 10 la început), apoi restul
-    take(g.gresite, 3); take(g.noi, 10 - out.length); take(g.gresite, 10 - out.length); take(g.rest, 10 - out.length); take(g.revenire, 10 - out.length);
-    return shuffle(out);
+  // capitolul grilei (secțiunea fără părinte a primei cerințe) și secțiunea ei; grilele fără secțiune stau împreună
+  function locGrila(RG, it) {
+    const c = (it.cerinte || []).map(id => RG.cer.get(id)).find(x => x && x.sectiune);
+    if (!c) return {cap: "", sect: ""};
+    let s = RG.sect.get(c.sectiune), cap = c.sectiune;
+    for (let k = 0; s && k < 50; k++) { cap = s.id; s = s.parinte && RG.sect.get(s.parinte); }
+    return {cap, sect: c.sectiune};
+  }
+  // Selecția (sarcina 390, fără calendar și fără date de repetiție): întâi grilele niciodată văzute, apoi cele cu ultima
+  // încercare cea mai veche; cele greșite recent ajung, prin dată, la urmă. O grilă răspunsă azi nu revine în aceeași zi,
+  // decât la „Doar greșelile”. Amestecarea (Principii: intercalarea): cele 10 vin din capitole diferite (dintr-un singur
+  // capitol, din secțiuni diferite): fiecare grup dă întâi cel mult partea lui egală, apoi se completează după prioritate,
+  // iar ordinea din rundă alternează grupurile.
+  function alegeGrile(RG, lista, reveniri, doarGreseli, N = 10) {
+    const azi = zi(localISO()), u = it => RG.ultime.get(it.id);
+    let cand = lista.filter(it => doarGreseli || !u(it) || zi(u(it).data) < azi);
+    if (reveniri) cand = cand.filter(it => deRevenit(RG, it));
+    const cheie = new Map(shuffle(cand.slice()).map((it, k) => [it, {nou: u(it) ? 1 : 0, data: u(it) ? String(u(it).data || "") : "", k}]));
+    cand.sort((a, b) => { const x = cheie.get(a), y = cheie.get(b); return x.nou - y.nou || (x.data < y.data ? -1 : x.data > y.data ? 1 : 0) || x.k - y.k; });
+    const loc = new Map(cand.map(it => [it, locGrila(RG, it)]));
+    const unCapitol = new Set(cand.map(it => loc.get(it).cap)).size <= 1;
+    const grup = it => unCapitol ? loc.get(it).sect : loc.get(it).cap;
+    const nGrupuri = new Set(cand.map(grup)).size, cota = Math.ceil(N / Math.max(1, nGrupuri));
+    const out = [], luate = new Map();
+    for (const it of cand) { if (out.length >= N) break; const gk = grup(it), n = luate.get(gk) || 0; if (n < cota) { out.push(it); luate.set(gk, n + 1); } }
+    for (const it of cand) { if (out.length >= N) break; if (!out.includes(it)) out.push(it); }
+    // ordinea: la fiecare pas, grupul cu cele mai multe grile rămase (la egalitate, la întâmplare), altul decât cel de dinainte;
+    // așa nu vin două la rând din același grup, cât se poate
+    const cozi = new Map();
+    shuffle(out.slice()).forEach(it => { const gk = grup(it); if (!cozi.has(gk)) cozi.set(gk, []); cozi.get(gk).push(it); });
+    const rez = [];
+    let ultim = null;
+    while (rez.length < out.length) {
+      const pline = shuffle([...cozi.keys()].filter(gk => cozi.get(gk).length)), alte = pline.filter(gk => gk !== ultim);
+      const gk = (alte.length ? alte : pline).reduce((a, b) => cozi.get(b).length > cozi.get(a).length ? b : a);
+      rez.push(cozi.get(gk).shift()); ultim = gk;
+    }
+    return rez;
   }
   // profilul unei runde ({id, nume}, salvat în ea): o rundă începută pe o bibliografie rămâne pe ea, oricare ar fi profilul
   // ales între timp pe Start; un profil șters din registru nu mai dă grile
@@ -546,7 +575,7 @@
     return G.i < G.items.length;
   }
   function genereazaRundaGrile(RG, G, lista) {
-    const sel = alegeGrile(RG, lista, G.reveniri);
+    const sel = alegeGrile(RG, lista, G.reveniri, !!G.sc && G.sc.k === "gresite");
     G.nr++;
     Object.assign(G, {rid: crypto.randomUUID(), items: sel.map(it => ({it, ordine: shuffle(LIT.slice())})), i: 0, ok: 0, scor: {n: 0, ok: 0}, gresite: [], answered: false});
   }
@@ -605,7 +634,7 @@
     aplicaModificarea, lexiculDinFisier, exclus, stapanit, lotStates, lotRequired, poateReluaTestul, schimbareStareLot, loturiDeInchis,
     elementeDinProfil, sursaInProfil, modeCounts, itemLabel, optText, correctText, creeazaRundaLexic, salveazaRundaLexic,
     aceeasiRundaLexic, reconstruiesteRundaLexic, raspundeLexic, avanseazaRundaLexic, istoricRundaLexic, progresLexic,
-    RANGURI, LIT, zi, indexeazaRegistrul, inScor, sectInclude, grileDin, deRevenit, profilRunda,
+    RANGURI, LIT, zi, indexeazaRegistrul, inScor, sectInclude, grileDin, deRevenit, profilRunda, alegeGrile, locGrila,
     salveazaRundaGrile, aceeasiRunda, incepeRundaGrile, genereazaRundaGrile, reconstruiesteRundaGrile,
     pregatesteGrila, reiaVerdictGrila, bifeazaVarianta, avanseazaRundaGrile, raspundeGrila, confirmaVerdictGrila,
   });

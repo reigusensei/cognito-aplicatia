@@ -2144,7 +2144,7 @@ function rundaGrile() {
   $("#gscope").textContent = "Grile · " + etichetaRunda(G);
   if (!G.items.length) {
     $("#gprog").textContent = "";
-    $("#gmain").innerHTML = `<div class="card sum"><h2>Nicio grilă aici</h2><p>${G.reveniri ? "Nicio grilă de revenit: toate grilele verificate o dată în zilele trecute sunt confirmate." : "Bibliografia aleasă nu are încă grile valide (5 variante, 1–4 corecte). Intră în registru cu registru.py."}</p><div class="row"><span class="sp"></span><button id="gback2">Înapoi</button></div></div>`;
+    $("#gmain").innerHTML = `<div class="card sum"><h2>Nicio grilă aici</h2><p>${G.reveniri ? "Nicio grilă de revenit: toate grilele verificate o dată în zilele trecute sunt confirmate." : grileRunda().length ? "Ai răspuns azi la toate grilele de aici; revin de mâine. Până atunci rămân „Doar greșelile”." : "Bibliografia aleasă nu are încă grile valide (5 variante, 1–4 corecte). Intră în registru cu registru.py."}</p><div class="row"><span class="sp"></span><button id="gback2">Înapoi</button></div></div>`;
     $("#gback2").onclick = () => navBack();
     if (RG.runda) pasRunda(null);
     return;

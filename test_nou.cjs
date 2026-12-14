@@ -29,6 +29,8 @@ const ok = (name, cond, info) => results.push(`${cond ? "OK  " : "FAIL"} ${name}
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const py = (...a) => execFileSync("python3", [REGPY, "--dosar", ROOT, ...a], {encoding: "utf8"});
 const sql = (q, ...p) => { const d = new DatabaseSync(DB); try { return d.prepare(q).all(...p).map(r => ({...r})); } finally { d.close(); } };
+// sarcina 390: o grilă răspunsă azi nu revine azi; pentru pașii care cer o rundă nouă, încercările copiei trec pe ziua de ieri
+const ieriToate = () => { const d = new DatabaseSync(DB); try { d.exec("UPDATE incercari SET data = strftime('%Y-%m-%dT%H:%M:%S', data, '-1 day') WHERE substr(data, 1, 10) = strftime('%Y-%m-%d', 'now', 'localtime')"); } finally { d.close(); } };
 const CORECTE = Object.fromEntries(PROBA.itemi.filter(i => i.tip === "grila").map(i => [i.id, i.variante.map((v, k) => v.corecta ? "ABCDE"[k] : null).filter(Boolean)]));
 const linii = f => fs.existsSync(f) ? fs.readFileSync(f, "utf8").split("\n").filter(l => l.trim()).map(l => JSON.parse(l)) : [];
 
@@ -53,6 +55,7 @@ function pdfProba(n) {
 }
 
 async function deschide(storage = {}, extra = {}, opt = {}) {
+  if (opt.ziNoua !== false && fs.existsSync(DB)) ieriToate();   // fiecare deschidere e o zi nouă pentru grile (sarcina 390)
   const {__chat, ...fx} = extra;
   const errors = [];
   const vc = new VirtualConsole();
@@ -125,7 +128,68 @@ function bifeazaTaste(a, litere) { litere.forEach(l => a.key(l.toLowerCase())); 
 // literele afișate (A–E) ale variantelor corecte ale grilei curente
 function corecteAfisate(a) { const bune = CORECTE[item(a)], ord = afisate(a); return bune.map(l => "ABCDE"[ord.indexOf(l)]).sort(); }
 
+// ------------------------------------------------------------------ sarcina 390: selecția și amestecarea grilelor (runde.js, pe un registru de probă în memorie)
+function probeSelectie390() {
+  const vm = require("vm"), ctx = {crypto: globalThis.crypto, performance: globalThis.performance, console};
+  ctx.globalThis = ctx; vm.createContext(ctx);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, "runde.js"), "utf8"), ctx);
+  const R = ctx.tytoRunde, p2 = n => String(n).padStart(2, "0");
+  const zile = k => { const d = new Date(Date.now() - k * 86400000); return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}T10:00:00`; };
+  const sectiuni = [], cerinte = [], itemi = [];
+  for (const c of ["c1", "c2", "c3"]) {
+    sectiuni.push({id: c, parinte: null, titlu: c, pagina_de: 1, pagina_la: 9});
+    for (const s of ["s1", "s2"]) {
+      sectiuni.push({id: `${c}:${s}`, parinte: c, titlu: s, pagina_de: 1, pagina_la: 9});
+      cerinte.push({id: `${c}:${s}:r`, sectiune: `${c}:${s}`});
+      for (let k = 0; k < 15; k++) itemi.push({id: `${c}:${s}:g${k}`, tip: "grila", revizie: 1, stare: "verificat", cerinte: [`${c}:${s}:r`],
+        variante: "ABCDE".split("").map((l, j) => ({litera: l, corecta: j < 2}))});
+    }
+  }
+  const reg = (ultime = [], profiluri = []) => R.indexeazaRegistrul({surse: [], sectiuni: structuredClone(sectiuni), cerinte, itemi, stari: [], ultime, citiri: [], ranguri: [], ranguriProfil: [], profiluri});
+  const prof = (id, f) => ({id, nume: id, cerinte: [], itemi: itemi.filter(f).map(i => i.id)});
+  const cap = id => id.split(":")[0], sec = id => id.split(":").slice(0, 2).join(":");
+  // 1. amestecarea: profilul cu 3 capitole dă grile din toate trei, fără două la rând din același capitol
+  let rau = [];
+  for (let t = 0; t < 40; t++) {
+    const RG = reg([], [prof("examen", () => true)]), P = RG.profiluri[0];
+    const sel = R.alegeGrile(RG, R.grileDin(RG, {k: "tot"}, P), false, false).map(i => i.id);
+    const n = ["c1", "c2", "c3"].map(c => sel.filter(x => cap(x) === c).length);
+    if (sel.length !== 10 || n.some(x => x < 2 || x > 4) || sel.some((x, k) => k && cap(x) === cap(sel[k - 1]))) rau.push(sel.join(","));
+  }
+  ok("amestecarea: pe un profil cu 3 capitole, cele 10 grile vin din toate trei (2–4 din fiecare), fără două la rând din același capitol", !rau.length, rau[0]);
+  rau = [];
+  for (let t = 0; t < 40; t++) {
+    const RG = reg([], [prof("cap1", i => cap(i.id) === "c1")]), P = RG.profiluri[0];
+    const sel = R.alegeGrile(RG, R.grileDin(RG, {k: "tot"}, P), false, false).map(i => i.id);
+    if (sel.length !== 10 || sel.some(x => cap(x) !== "c1") || sel.filter(x => sec(x) === "c1:s1").length !== 5 || sel.some((x, k) => k && sec(x) === sec(sel[k - 1]))) rau.push(sel.join(","));
+  }
+  ok("amestecarea: dintr-un singur capitol, grilele vin din ambele secțiuni, alternate", !rau.length, rau[0]);
+  // 2. ordinea selecției: nevăzute, apoi ultima încercare cea mai veche, iar cele greșite recent la urmă
+  const S = itemi.filter(i => sec(i.id) === "c2:s1").map(i => i.id);   // 15 grile, o secțiune
+  const ult = [
+    ...S.slice(3, 7).map(id => ({item: id, verdict: "corect", data: zile(20)})),
+    ...S.slice(7, 9).map(id => ({item: id, verdict: "corect", data: zile(6)})),
+    ...S.slice(9, 15).map(id => ({item: id, verdict: "gresit", data: zile(1)})),
+  ];
+  rau = [];
+  for (let t = 0; t < 20; t++) {
+    const RG = reg(ult), lista = RG.itemi.filter(i => S.includes(i.id));
+    const sel = new Set(R.alegeGrile(RG, lista, false, false).map(i => i.id));
+    if (sel.size !== 10 || !S.slice(0, 9).every(id => sel.has(id)) || S.slice(9).filter(id => sel.has(id)).length !== 1) rau.push([...sel].join(","));
+  }
+  ok("selecția: întâi cele 3 nevăzute, apoi cele 6 văzute de cel mai mult timp, iar din cele 6 greșite ieri doar una, la completare", !rau.length, rau[0]);
+  // 3. fără repetare în aceeași zi, afară de „Doar greșelile”
+  const azi = [{item: S[0], verdict: "corect", data: zile(0)}, {item: S[1], verdict: "gresit", data: zile(0)}];
+  const RG3 = reg(azi), lista3 = RG3.itemi.filter(i => S.includes(i.id));
+  const fara = new Set(R.alegeGrile(RG3, lista3, false, false, 15).map(i => i.id));
+  ok("o grilă răspunsă azi (corect sau greșit) nu revine în aceeași zi", fara.size === 13 && !fara.has(S[0]) && !fara.has(S[1]), [...fara].join(","));
+  const G = R.incepeRundaGrile({k: "gresite"}, false, null);
+  R.genereazaRundaGrile(RG3, G, R.grileDin(RG3, {k: "gresite"}, null));
+  ok("la „Doar greșelile”, greșita de azi revine", G.items.length === 1 && G.items[0].it.id === S[1], G.items.map(g => g.it.id).join(","));
+}
+
 (async () => {
+  probeSelectie390();
   // ------------------------------------------------------------------ pregătirea copiei: baza de probă și Biblioteca/
   if (!REGPY) { console.log("FAIL nu găsesc Sistem/registru.py"); process.exit(1); }
   for (const f of ["cognito.db", "cognito.db-wal", "cognito.db-shm", "semnalari.jsonl", "idei.jsonl"]) fs.rmSync(path.join(SIS, f), {force: true});
@@ -471,7 +535,7 @@ function corecteAfisate(a) { const bune = CORECTE[item(a)], ord = afisate(a); re
   const gr = new Set(sql("SELECT x.item FROM incercari x WHERE x.rowid = (SELECT y.rowid FROM incercari y WHERE y.item = x.item ORDER BY y.data DESC, y.rowid DESC LIMIT 1) AND x.verdict != 'corect'").map(r => r.item));
   const rG = JSON.parse(sql("SELECT continut FROM runde WHERE tip = 'grile'")[0].continut);
   ok("…și pornește o rundă doar cu ele", rG.itemi.every(x => gr.has(x.item)) && rG.itemi.length === gr.size && rG.sc.k === "gresite", rG.itemi.map(x => x.item).join(","));
-  a.click(a.$('.side [data-nav="start"]')); await sleep(20);
+  { const st = a.storage(); a.close(); ieriToate(); a = await deschide(st); }
   a.click(a.$("#alegeSec")); await pana(() => a.vizibil("#acop"));
   ok("„Alege secțiunea” deschide Progres în modul de alegere", /Alege secțiunea/.test(a.$("#amain").textContent) && a.$$("#amain [data-gsec]").length > 0);
   a.click(a.$('#amain [data-gsec="proba2005:c1:s1"]')); await pana(() => !!item(a));
@@ -942,7 +1006,7 @@ function corecteAfisate(a) { const bune = CORECTE[item(a)], ord = afisate(a); re
     const pad2 = n => String(n).padStart(2, "0"), d0 = new Date(), azi = `${d0.getFullYear()}-${pad2(d0.getMonth() + 1)}-${pad2(d0.getDate())}`;
     const rg = await fisiere.citesteRegistru(ROOT), ult = rg.ultime.filter(u => String(u.data).slice(0, 10) === azi);
     const lx = Object.values(JSON.parse(fs.readFileSync(path.join(SIS, "lexic.json"), "utf8")).elemente || {}).filter(s => s && s.ultima && String(s.ultima).slice(0, 10) === azi).length;
-    a = await deschide();
+    a = await deschide({}, {}, {ziNoua: false});
     const ul = a.$("#ultima"), tx = ul ? ul.textContent : "";
     const nc = ult.filter(u => u.verdict === "corect").length, gr = ult.length - nc;
     ok("Start: rândul „ultima sesiune” spune „azi”, câte grile și câte complete, din încercările de azi",
