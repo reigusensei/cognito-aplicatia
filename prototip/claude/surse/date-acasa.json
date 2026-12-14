@@ -1,0 +1,710 @@
+{
+ "carte": "Pașcanu 2005",
+ "sursa": "pascanu2005",
+ "pdf": "../../../Biblioteca/Anul%20II/Genetica/Pascanu%202005%20-%20Aplicatii%20practice%20in%20genetica%20umana.pdf",
+ "capitole": [
+  {
+   "id": "pascanu2005:c1",
+   "nr": "I",
+   "titlu": "Ereditatea la nivel celular – citogenetica umană",
+   "eticheta": "Citogenetică",
+   "de": 7,
+   "paginaPdf": 10,
+   "total": 21,
+   "testate": 12,
+   "confirmate": 0,
+   "fragile": 5,
+   "consolidare": 7,
+   "grile": 28,
+   "region": {
+    "arm": "p",
+    "start": 0,
+    "end": 20100000,
+    "label": "1p36.33–1p36.13"
+   }
+  },
+  {
+   "id": "pascanu2005:c2",
+   "nr": "II",
+   "titlu": "Tehnici de evidențiere a cromozomilor umani",
+   "eticheta": "Tehnici de evidențiere",
+   "de": 21,
+   "paginaPdf": 24,
+   "total": 36,
+   "testate": 0,
+   "confirmate": 0,
+   "fragile": 0,
+   "consolidare": 0,
+   "grile": 36,
+   "region": {
+    "arm": "p",
+    "start": 20100000,
+    "end": 39600000,
+    "label": "1p36.12–1p34.3"
+   }
+  },
+  {
+   "id": "pascanu2005:c3",
+   "nr": "III",
+   "titlu": "Cariotipul uman normal",
+   "eticheta": "Cariotipul normal",
+   "de": 30,
+   "paginaPdf": 33,
+   "total": 48,
+   "testate": 0,
+   "confirmate": 0,
+   "fragile": 0,
+   "consolidare": 0,
+   "grile": 48,
+   "region": {
+    "arm": "p",
+    "start": 39600000,
+    "end": 60800000,
+    "label": "1p34.2–1p32.1"
+   }
+  },
+  {
+   "id": "pascanu2005:c4",
+   "nr": "IV",
+   "titlu": "Mutații genetice",
+   "eticheta": "Mutații",
+   "de": 41,
+   "paginaPdf": 44,
+   "total": 20,
+   "testate": 0,
+   "confirmate": 0,
+   "fragile": 0,
+   "consolidare": 0,
+   "grile": 20,
+   "region": {
+    "arm": "p",
+    "start": 60800000,
+    "end": 84400000,
+    "label": "1p31.3–1p31.1"
+   }
+  },
+  {
+   "id": "pascanu2005:c5",
+   "nr": "V",
+   "titlu": "Sindroamele heterozomale cromozomiale",
+   "eticheta": "Sindroame heterozomale",
+   "de": 51,
+   "paginaPdf": 54,
+   "total": 32,
+   "testate": 0,
+   "confirmate": 0,
+   "fragile": 0,
+   "consolidare": 0,
+   "grile": 32,
+   "region": {
+    "arm": "p",
+    "start": 84400000,
+    "end": 101800000,
+    "label": "1p22.3–1p21.2"
+   }
+  },
+  {
+   "id": "pascanu2005:c6",
+   "nr": "VI",
+   "titlu": "Anomaliile cromozomiale structurale",
+   "eticheta": "Anomalii structurale",
+   "de": 58,
+   "paginaPdf": 61,
+   "total": 12,
+   "testate": 0,
+   "confirmate": 0,
+   "fragile": 0,
+   "consolidare": 0,
+   "grile": 12,
+   "region": {
+    "arm": "p",
+    "start": 101800000,
+    "end": 121700000,
+    "label": "1p21.1–1p11.2"
+   }
+  },
+  {
+   "id": "pascanu2005:c7",
+   "nr": "VII",
+   "titlu": "Nomenclatura cromozomilor umani",
+   "eticheta": "Nomenclatură",
+   "de": 79,
+   "paginaPdf": 82,
+   "total": 16,
+   "testate": 0,
+   "confirmate": 0,
+   "fragile": 0,
+   "consolidare": 0,
+   "grile": 16,
+   "region": {
+    "arm": "q",
+    "start": 125100000,
+    "end": 143200000,
+    "label": "1q12"
+   }
+  },
+  {
+   "id": "pascanu2005:c8",
+   "nr": "VIII",
+   "titlu": "Cromatina sexuală",
+   "eticheta": "Cromatina sexuală",
+   "de": 86,
+   "paginaPdf": 89,
+   "total": 8,
+   "testate": 0,
+   "confirmate": 0,
+   "fragile": 0,
+   "consolidare": 0,
+   "grile": 8,
+   "region": {
+    "arm": "q",
+    "start": 143200000,
+    "end": 160500000,
+    "label": "1q21.1–1q23.2"
+   }
+  },
+  {
+   "id": "pascanu2005:c9",
+   "nr": "IX",
+   "titlu": "Constituirea arborelui genealogic",
+   "eticheta": "Arborele genealogic",
+   "de": 97,
+   "paginaPdf": 100,
+   "total": 12,
+   "testate": 0,
+   "confirmate": 0,
+   "fragile": 0,
+   "consolidare": 0,
+   "grile": 12,
+   "region": {
+    "arm": "q",
+    "start": 160500000,
+    "end": 176100000,
+    "label": "1q23.3–1q25.1"
+   }
+  },
+  {
+   "id": "pascanu2005:c10",
+   "nr": "X",
+   "titlu": "Caractere ereditare fiziologice determinate monogenic",
+   "eticheta": "Caractere monogenice",
+   "de": 115,
+   "paginaPdf": 118,
+   "total": 11,
+   "testate": 0,
+   "confirmate": 0,
+   "fragile": 0,
+   "consolidare": 0,
+   "grile": 11,
+   "region": {
+    "arm": "q",
+    "start": 176100000,
+    "end": 193800000,
+    "label": "1q25.2–1q31.2"
+   }
+  },
+  {
+   "id": "pascanu2005:c11",
+   "nr": "XI",
+   "titlu": "Principiile și metodele analizei moleculare a materialului genetic",
+   "eticheta": "Analiza moleculară",
+   "de": 130,
+   "paginaPdf": 133,
+   "total": 21,
+   "testate": 0,
+   "confirmate": 0,
+   "fragile": 0,
+   "consolidare": 0,
+   "grile": 21,
+   "region": {
+    "arm": "q",
+    "start": 193800000,
+    "end": 214400000,
+    "label": "1q31.3–1q32.3"
+   }
+  },
+  {
+   "id": "pascanu2005:c12",
+   "nr": "XII",
+   "titlu": "Screening-ul și diagnosticul prenatal",
+   "eticheta": "Screening prenatal",
+   "de": 149,
+   "paginaPdf": 152,
+   "total": 9,
+   "testate": 0,
+   "confirmate": 0,
+   "fragile": 0,
+   "consolidare": 0,
+   "grile": 9,
+   "region": {
+    "arm": "q",
+    "start": 214400000,
+    "end": 230500000,
+    "label": "1q41–1q42.13"
+   }
+  },
+  {
+   "id": "pascanu2005:c13",
+   "nr": "XIII",
+   "titlu": "Posibilități actuale de tratament etiopatogenic în bolile genetice",
+   "eticheta": "Tratament",
+   "de": 159,
+   "paginaPdf": 162,
+   "total": 5,
+   "testate": 0,
+   "confirmate": 0,
+   "fragile": 0,
+   "consolidare": 0,
+   "grile": 5,
+   "region": {
+    "arm": "q",
+    "start": 230500000,
+    "end": 248956422,
+    "label": "1q42.2–1q44"
+   }
+  }
+ ],
+ "totalCerinte": 251,
+ "totalTestate": 12,
+ "totalConfirmate": 0,
+ "totalFragile": 5,
+ "estimate": {
+  "rate": 0.375,
+  "low": 0.18480982554752806,
+  "high": 0.613593529020652,
+  "tested": 16
+ },
+ "zile": [
+  [
+   "2026-12-09",
+   false
+  ],
+  [
+   "2026-12-10",
+   true
+  ],
+  [
+   "2026-12-11",
+   true
+  ],
+  [
+   "2026-12-12",
+   false
+  ],
+  [
+   "2026-12-13",
+   true
+  ]
+ ],
+ "serie": 1,
+ "runda": {
+  "total": 10,
+  "raspunse": 1,
+  "curenta": 1,
+  "gresite": 1,
+  "profil": "Genetică, capitolul 1 Pașcanu",
+  "modificat": "2026-12-13T12:09:32.247Z"
+ },
+ "agenti": [
+  {
+   "id": "claude",
+   "nume": "Claude",
+   "cota": 0.32
+  },
+  {
+   "id": "codex",
+   "nume": "GPT",
+   "cota": 0.16
+  },
+  {
+   "id": "agy",
+   "nume": "Gemini",
+   "cota": 0.891
+  },
+  {
+   "id": "ollama",
+   "nume": "Model local",
+   "cota": null
+  }
+ ],
+ "materii": [
+  {
+   "id": "Genetica",
+   "nume": "Genetică",
+   "nota": "12 / 251 testate",
+   "arta": "(base64 2 kB)"
+  },
+  {
+   "id": "Histologie",
+   "nume": "Histologie",
+   "nota": "2 materiale",
+   "arta": "(base64 2 kB)"
+  },
+  {
+   "id": "Farmacologie",
+   "nume": "Farmacologie",
+   "nota": "2 / 4 intrări stăpânite",
+   "arta": "(base64 2 kB)"
+  },
+  {
+   "id": "Fiziologie",
+   "nume": "Fiziologie",
+   "nota": "4 materiale",
+   "arta": "(base64 4 kB)"
+  },
+  {
+   "id": "Fiziopatologie",
+   "nume": "Fiziopatologie",
+   "nota": "10 materiale",
+   "arta": "(base64 3 kB)"
+  },
+  {
+   "id": "Microbiologie",
+   "nume": "Microbiologie",
+   "nota": "9 materiale",
+   "arta": "(base64 2 kB)"
+  },
+  {
+   "id": "Embriologie",
+   "nume": "Embriologie",
+   "nota": "1 material",
+   "arta": "(base64 1 kB)"
+  },
+  {
+   "id": "Anatopatologie",
+   "nume": "Anatomie patologică",
+   "nota": "1 material",
+   "arta": "(base64 4 kB)"
+  }
+ ],
+ "cromozom": {
+  "name": "chr1",
+  "assembly": "GRCh38/hg38",
+  "length": 248956422,
+  "centromere": [
+   121700000,
+   123400000,
+   125100000
+  ],
+  "sha256": "ce1b6033a5243e7c5022660b952d2ec33243e307e909afcaeec1894641a5208f",
+  "bands": [
+   [
+    2300000,
+    "p36.33",
+    "gneg"
+   ],
+   [
+    5300000,
+    "p36.32",
+    "gpos25"
+   ],
+   [
+    7100000,
+    "p36.31",
+    "gneg"
+   ],
+   [
+    9100000,
+    "p36.23",
+    "gpos25"
+   ],
+   [
+    12500000,
+    "p36.22",
+    "gneg"
+   ],
+   [
+    15900000,
+    "p36.21",
+    "gpos50"
+   ],
+   [
+    20100000,
+    "p36.13",
+    "gneg"
+   ],
+   [
+    23600000,
+    "p36.12",
+    "gpos25"
+   ],
+   [
+    27600000,
+    "p36.11",
+    "gneg"
+   ],
+   [
+    29900000,
+    "p35.3",
+    "gpos25"
+   ],
+   [
+    32300000,
+    "p35.2",
+    "gneg"
+   ],
+   [
+    34300000,
+    "p35.1",
+    "gpos25"
+   ],
+   [
+    39600000,
+    "p34.3",
+    "gneg"
+   ],
+   [
+    43700000,
+    "p34.2",
+    "gpos25"
+   ],
+   [
+    46300000,
+    "p34.1",
+    "gneg"
+   ],
+   [
+    50200000,
+    "p33",
+    "gpos75"
+   ],
+   [
+    55600000,
+    "p32.3",
+    "gneg"
+   ],
+   [
+    58500000,
+    "p32.2",
+    "gpos50"
+   ],
+   [
+    60800000,
+    "p32.1",
+    "gneg"
+   ],
+   [
+    68500000,
+    "p31.3",
+    "gpos50"
+   ],
+   [
+    69300000,
+    "p31.2",
+    "gneg"
+   ],
+   [
+    84400000,
+    "p31.1",
+    "gpos100"
+   ],
+   [
+    87900000,
+    "p22.3",
+    "gneg"
+   ],
+   [
+    91500000,
+    "p22.2",
+    "gpos75"
+   ],
+   [
+    94300000,
+    "p22.1",
+    "gneg"
+   ],
+   [
+    99300000,
+    "p21.3",
+    "gpos75"
+   ],
+   [
+    101800000,
+    "p21.2",
+    "gneg"
+   ],
+   [
+    106700000,
+    "p21.1",
+    "gpos100"
+   ],
+   [
+    111200000,
+    "p13.3",
+    "gneg"
+   ],
+   [
+    115500000,
+    "p13.2",
+    "gpos50"
+   ],
+   [
+    117200000,
+    "p13.1",
+    "gneg"
+   ],
+   [
+    120400000,
+    "p12",
+    "gpos50"
+   ],
+   [
+    121700000,
+    "p11.2",
+    "gneg"
+   ],
+   [
+    123400000,
+    "p11.1",
+    "acen"
+   ],
+   [
+    125100000,
+    "q11",
+    "acen"
+   ],
+   [
+    143200000,
+    "q12",
+    "gvar"
+   ],
+   [
+    147500000,
+    "q21.1",
+    "gneg"
+   ],
+   [
+    150600000,
+    "q21.2",
+    "gpos50"
+   ],
+   [
+    155100000,
+    "q21.3",
+    "gneg"
+   ],
+   [
+    156600000,
+    "q22",
+    "gpos50"
+   ],
+   [
+    159100000,
+    "q23.1",
+    "gneg"
+   ],
+   [
+    160500000,
+    "q23.2",
+    "gpos50"
+   ],
+   [
+    165500000,
+    "q23.3",
+    "gneg"
+   ],
+   [
+    167200000,
+    "q24.1",
+    "gpos50"
+   ],
+   [
+    170900000,
+    "q24.2",
+    "gneg"
+   ],
+   [
+    173000000,
+    "q24.3",
+    "gpos75"
+   ],
+   [
+    176100000,
+    "q25.1",
+    "gneg"
+   ],
+   [
+    180300000,
+    "q25.2",
+    "gpos50"
+   ],
+   [
+    185800000,
+    "q25.3",
+    "gneg"
+   ],
+   [
+    190800000,
+    "q31.1",
+    "gpos100"
+   ],
+   [
+    193800000,
+    "q31.2",
+    "gneg"
+   ],
+   [
+    198700000,
+    "q31.3",
+    "gpos100"
+   ],
+   [
+    207100000,
+    "q32.1",
+    "gneg"
+   ],
+   [
+    211300000,
+    "q32.2",
+    "gpos25"
+   ],
+   [
+    214400000,
+    "q32.3",
+    "gneg"
+   ],
+   [
+    223900000,
+    "q41",
+    "gpos100"
+   ],
+   [
+    224400000,
+    "q42.11",
+    "gneg"
+   ],
+   [
+    226800000,
+    "q42.12",
+    "gpos25"
+   ],
+   [
+    230500000,
+    "q42.13",
+    "gneg"
+   ],
+   [
+    234600000,
+    "q42.2",
+    "gpos50"
+   ],
+   [
+    236400000,
+    "q42.3",
+    "gneg"
+   ],
+   [
+    243500000,
+    "q43",
+    "gpos75"
+   ],
+   [
+    248956422,
+    "q44",
+    "gneg"
+   ]
+  ]
+ },
+ "extras": "2026-12-13T23:21",
+ "registru": "/sessions/rcw-011wp4hikshfbxqk4ewnlfxv/mnt/Medicina/Cognito/Sistem/cognito.db"
+}

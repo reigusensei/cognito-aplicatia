@@ -1,0 +1,1271 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; media-src 'self'; font-src 'self' data:; base-uri 'none'; form-action 'none'">
+<title>Tyto · Acasă</title>
+<style>
+@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src:url("../fonturi/manrope-latin-ext-400-normal.woff2") format('woff2');
+  unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src:url("../fonturi/manrope-latin-400-normal.woff2") format('woff2');
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 500;
+  src:url("../fonturi/manrope-latin-ext-500-normal.woff2") format('woff2');
+  unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 500;
+  src:url("../fonturi/manrope-latin-500-normal.woff2") format('woff2');
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 600;
+  src:url("../fonturi/manrope-latin-ext-600-normal.woff2") format('woff2');
+  unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 600;
+  src:url("../fonturi/manrope-latin-600-normal.woff2") format('woff2');
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+@font-face {
+  font-family: 'Cormorant Garamond';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 500;
+  src:url("../fonturi/cormorant-garamond-latin-ext-500-normal.woff2") format('woff2');
+  unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Cormorant Garamond';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 500;
+  src:url("../fonturi/cormorant-garamond-latin-500-normal.woff2") format('woff2');
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+@font-face {
+  font-family: 'Cormorant Garamond';
+  font-style: italic;
+  font-display: swap;
+  font-weight: 500;
+  src:url("../fonturi/cormorant-garamond-latin-ext-500-italic.woff2") format('woff2');
+  unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Cormorant Garamond';
+  font-style: italic;
+  font-display: swap;
+  font-weight: 500;
+  src:url("../fonturi/cormorant-garamond-latin-500-italic.woff2") format('woff2');
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+@font-face {
+  font-family: 'Cormorant Garamond';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 600;
+  src:url("../fonturi/cormorant-garamond-latin-ext-600-normal.woff2") format('woff2');
+  unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Cormorant Garamond';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 600;
+  src:url("../fonturi/cormorant-garamond-latin-600-normal.woff2") format('woff2');
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+@font-face {
+  font-family: 'Cormorant Garamond';
+  font-style: italic;
+  font-display: swap;
+  font-weight: 600;
+  src:url("../fonturi/cormorant-garamond-latin-ext-600-italic.woff2") format('woff2');
+  unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Cormorant Garamond';
+  font-style: italic;
+  font-display: swap;
+  font-weight: 600;
+  src:url("../fonturi/cormorant-garamond-latin-600-italic.woff2") format('woff2');
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+:root{
+ --bg:#ECE7DB;--sky:#F3EFE5;--pan:#FAF8F2;--pan2:#F6F2E9;--ink:#1E2228;--ink2:#3A3F45;--mut:#6B6862;--faint:#A39D91;
+ --ln:rgba(30,34,40,.11);--ln2:rgba(30,34,40,.2);--acc:#A3472B;--acc-bg:rgba(163,71,43,.09);--brass:#9C7A43;
+ --ui:'Manrope',system-ui,sans-serif;--disp:'Cormorant Garamond',Georgia,serif;
+ --r:12px;--ease:cubic-bezier(.2,.7,.2,1)
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--ui);font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased;overflow:hidden}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:1.5px solid var(--acc);outline-offset:2px;border-radius:6px}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;flex:none}
+kbd{font-family:var(--ui);font-size:11px;color:var(--mut);border:1px solid var(--ln2);border-bottom-width:1.5px;border-radius:5px;padding:0 5px;background:var(--pan)}
+
+.app{display:grid;grid-template-columns:72px 1fr;height:100vh}
+.rail{background:var(--pan2);border-right:1px solid var(--ln);display:flex;flex-direction:column;align-items:center;padding:14px 0 12px;gap:4px;z-index:5}
+.mark{width:40px;height:40px;margin-bottom:14px;color:var(--ink)}
+.nav{width:58px;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 0 7px;border-radius:12px;color:var(--mut);font-size:10.5px;position:relative;transition:background .2s,color .2s}
+.nav:hover{background:rgba(30,34,40,.05);color:var(--ink)}
+.nav.on{color:var(--ink);background:var(--pan)}
+.nav .badge{position:absolute;top:4px;right:10px;min-width:15px;height:15px;border-radius:8px;background:var(--acc);color:#fff;font-size:9.5px;line-height:15px;text-align:center;padding:0 3px}
+.spacer{flex:1}
+
+.main{display:grid;grid-template-rows:56px 1fr;min-width:0}
+.top{display:flex;align-items:center;gap:14px;padding:0 18px 0 22px;border-bottom:1px solid var(--ln);background:var(--bg);z-index:4}
+.crumb{display:flex;align-items:center;gap:8px;color:var(--mut);font-size:13px;white-space:nowrap}
+.crumb b{color:var(--ink);font-weight:500}
+.crumb .sep{opacity:.5}
+.search{margin-left:auto;display:flex;align-items:center;gap:10px;width:min(420px,36vw);height:36px;padding:0 10px 0 12px;border:1px solid var(--ln2);border-radius:10px;background:var(--pan);color:var(--mut);font-size:13px;transition:border-color .2s}
+.search:hover{border-color:var(--ink2)}
+.search span{flex:1;text-align:left}
+.tb{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;color:var(--mut);position:relative}
+.tb:hover{background:rgba(30,34,40,.06);color:var(--ink)}
+.tip{position:absolute;top:42px;right:0;white-space:nowrap;background:var(--ink);color:var(--pan);font-size:11.5px;padding:5px 9px;border-radius:7px;opacity:0;transform:translateY(-3px);transition:.15s;pointer-events:none}
+.tb:hover .tip{opacity:1;transform:none}
+.eyebrow{font-size:12px;color:var(--mut);display:flex;align-items:center;gap:6px}
+.h2{font-family:var(--disp);font-weight:500;font-size:30px;line-height:1.05}
+.h3{font-family:var(--disp);font-weight:500;font-size:21px;line-height:1.15}
+.muted{color:var(--mut)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 16px;border-radius:10px;font-size:13.5px;font-weight:500;transition:background .2s,transform .1s}
+.btn:active{transform:scale(.98)}
+.btn.pri{background:var(--ink);color:var(--pan)}
+.btn.pri:hover{background:#30353c}
+.btn.sec{border:1px solid var(--ln2);background:var(--pan)}
+.btn.sec:hover{background:var(--pan2)}
+.btn kbd{background:transparent;color:inherit;opacity:.65;border-color:currentColor}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;padding:2px 9px;border-radius:999px;border:1px solid var(--ln2);color:var(--ink2);background:var(--pan)}
+.chip.acc{color:var(--acc);border-color:rgba(163,71,43,.35);background:var(--acc-bg)}
+.box{border:1px solid var(--ln);border-radius:var(--r);padding:14px 16px;background:var(--pan2)}
+.list{display:flex;flex-direction:column}
+.lt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fade-in{animation:fi .35s var(--ease)}
+@keyframes fi{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.prog{display:flex;gap:5px;margin-bottom:28px}
+.prog i{height:3px;flex:1;max-width:60px;border-radius:2px;background:var(--ln2)}
+.prog i.done{background:var(--ink)}.prog i.cur{background:var(--acc)}
+.pal{width:min(640px,92vw);background:var(--pan);border:1px solid var(--ln2);border-radius:16px;box-shadow:0 15px 44px rgba(30,34,40,.13);overflow:hidden}
+.pal .in{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--ln)}
+.pal input{flex:1;border:0;outline:0;background:none;font-size:16px}
+.pres{max-height:52vh;overflow:auto;padding:8px}
+.pg{font-size:11.5px;color:var(--mut);padding:8px 10px 4px}
+.pr{display:grid;grid-template-columns:22px 1fr auto;gap:10px;align-items:center;padding:8px 10px;border-radius:9px;cursor:pointer;font-size:13.5px}
+.pr .lt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pr.on{background:var(--acc-bg)}
+.pr small{color:var(--mut);font-size:11.5px}
+.cap{position:fixed;right:22px;bottom:22px;width:380px;background:var(--pan);border:1px solid var(--ln2);border-radius:16px;box-shadow:0 10px 32px rgba(30,34,40,.10);padding:16px;display:none;z-index:21}
+.cap.on{display:block;animation:fi .2s var(--ease)}
+.cap textarea{width:100%;height:84px;margin-top:10px;border:1px solid var(--ln2);border-radius:10px;padding:10px 12px;background:var(--pan2);resize:none;outline:0;font-size:13.5px}
+.cap textarea:focus{border-color:var(--ink2)}
+.toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,10px);background:var(--ink);color:var(--pan);font-size:13px;padding:9px 14px;border-radius:10px;opacity:0;transition:.25s;z-index:30;pointer-events:none}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+
+/* Acasă */
+:root{--green:#4A7459;--ochre:#B5842E;--paper:#DFD9CC;--space:clamp(16px,1.4vw,24px);--edge:clamp(20px,1.85vw,32px)}
+a{color:inherit;text-decoration:none}
+button,a{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+button:active,a.btn:active,.nav:active{transform:scale(.98)}
+[hidden]{display:none!important}
+::selection{background:rgba(163,71,43,.16)}
+.app{height:100dvh;grid-template-rows:minmax(0,1fr)}
+.main{min-height:0;grid-template-rows:56px minmax(0,1fr)}
+.rail{position:relative}
+.nav{flex:none;text-align:center;line-height:1.35}
+.nav .badge{right:7px;top:3px}
+#railMark{position:absolute;left:0;top:0;width:2px;height:29px;background:var(--acc);border-radius:2px;pointer-events:none;transition:transform .36s var(--ease),height .36s var(--ease)}
+.home{background:var(--sky);overflow:auto;min-width:0;scroll-padding-block:var(--space);scroll-behavior:smooth;scrollbar-color:#cec6b6 transparent;scrollbar-width:thin}
+.content{padding:var(--space) clamp(20px,2.1vw,38px) 48px;max-width:1550px;margin:auto}
+.inline,.line{display:flex;align-items:center;gap:8px}
+.line{justify-content:space-between}
+.surface{background:var(--pan);border:1px solid var(--ln);border-radius:var(--r);min-width:0}
+.eyebrow{font-size:13px;font-weight:500;gap:8px}
+.eyebrow svg.i{height:17px;width:17px;color:var(--brass)}
+.nums{font-variant-numeric:tabular-nums}
+.accent{color:var(--acc)}
+.link{color:var(--acc);font-weight:500;font-size:13px;gap:7px}
+.link:hover,.book:hover,.volume:hover{text-decoration:underline;text-underline-offset:4px}
+.btn .i,.start .i{transition:transform .25s var(--ease)}
+.btn.pri:hover .i,.subject:hover .start .i{transform:translateX(2px)}
+.pop{position:absolute;z-index:6;border:1px solid var(--ln2);border-radius:12px;background:var(--pan);box-shadow:0 10px 32px rgba(30,34,40,.1);animation:fi .22s var(--ease)}
+#quotas{position:fixed;left:82px;bottom:14px;width:242px;padding:17px 19px}
+#quotas .line{font-size:13px;margin-top:12px}
+#quotas b{font-weight:500}
+#quotas .meter{height:3px;border-radius:4px;background:var(--paper);margin-top:5px}
+#quotas .meter i{height:100%;display:block;background:var(--brass);border-radius:4px}
+#quotas h2{font-size:24px}
+#quotas .eyebrow{font-size:11.5px;margin-top:5px}
+.tb:focus-visible .tip{opacity:1;transform:none}
+
+/* Banda zilei */
+.session{display:grid;grid-template-columns:1.52fr 1.06fr 1fr;gap:var(--space)}
+.session article{display:flex;flex-direction:column;justify-content:space-between;padding:20px var(--edge)}
+.round h1{font:500 clamp(31px,2.5vw,41px)/1.08 var(--disp);margin:9px 0 15px;letter-spacing:-.014em}
+.round h1 em{font-weight:500}
+.round h1 .mid{color:var(--brass);font-size:.84em}
+.round h1 small{color:var(--mut);font:400 12.5px/1.35 var(--ui);margin-left:7px;letter-spacing:0}
+.round .prog{margin-bottom:8px}
+.prog i{max-width:none}
+.prog i.cur{position:relative}
+.prog i.cur::after{content:"";position:absolute;top:-2px;left:50%;height:7px;width:1px;background:var(--acc)}
+#progress{font-size:12px;color:var(--mut)}
+#progress b,#attempts b,#streak b{font-weight:600;color:var(--ink2)}
+.actions{gap:clamp(14px,1.5vw,27px);margin-top:17px}
+.actions .link{font-size:clamp(12px,.9vw,14px)}
+.actions .btn{flex:none}
+.estimate{gap:22px}
+#rate{font:500 clamp(50px,3.8vw,60px)/1 var(--disp);letter-spacing:-.035em;font-variant-numeric:lining-nums}
+#rate span{font-size:.58em;margin-left:2px}
+.interval{display:grid;gap:1px;color:var(--mut);font-size:12px;border-left:1px solid var(--ln);padding-left:19px;margin-top:5px}
+#range{font-size:16px;font-weight:500;color:var(--ink)}
+.scale{position:relative;margin:7px 2px 3px}
+#ruler{width:100%;height:20px;display:block;overflow:visible}
+#needle{position:absolute;top:-1px;width:1px;height:22px;background:var(--ink);animation:needle .7s var(--ease) both}
+#needle::before{content:"";position:absolute;top:-2px;left:-3px;border-top:5px solid var(--ink);border-inline:3.5px solid transparent}
+@keyframes needle{from{left:0;opacity:.1}}
+.labels{font-size:11px;color:var(--mut);margin-top:4px}
+.labels span:nth-child(2){position:absolute;left:50%;transform:translateX(-50%);color:var(--brass);font-weight:600}
+#attempts,#streak{font-size:12.5px;color:var(--mut)}
+#rhythm{display:grid;grid-template-columns:repeat(5,1fr);margin:14px 0 12px;gap:6px}
+.day{display:grid;justify-items:center;gap:8px;text-align:center;font-size:12px;color:var(--mut)}
+.day b{display:block;color:var(--ink2);font:500 25px/1.2 var(--disp);font-variant-numeric:lining-nums;margin-top:1px}
+.day i{display:grid;place-items:center;width:25px;height:25px;border:1px solid var(--ln);border-radius:50%;color:var(--faint);background:var(--pan2)}
+.day.done i{color:var(--green);border-color:#4a745942;background:#4a745914}
+.day .i{stroke-width:2}
+#streak .i{color:var(--brass)}
+
+/* Poliptic */
+.gallery{display:grid;grid-template-columns:minmax(0,38fr) minmax(0,62fr);gap:var(--space);margin-block:var(--space)}
+.frame{padding:12px;display:flex;flex-direction:column;box-shadow:0 3px 8px rgba(30,34,40,.045);position:relative}
+.picture{position:relative;flex:1;isolation:isolate;min-height:clamp(492px,42vw,690px);overflow:hidden;background:var(--pan2);outline:1px solid rgba(156,122,67,.28);outline-offset:2px}
+.stills,.picture img,.picture video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;display:block}
+.picture img,.picture video{object-position:50% var(--pos,35%);user-select:none;-webkit-user-drag:none}
+.stills{z-index:0}
+.picture video{opacity:0;transition:opacity .32s ease;z-index:1}
+.picture video.show{opacity:1}
+.picture #bridge{z-index:2}
+@keyframes dissolve{from{opacity:0;transform:scale(1.03)}to{opacity:1;transform:scale(1)}}
+.reveal{animation:dissolve 1s cubic-bezier(.22,1,.36,1) both}
+.plaque{padding:16px 7px 4px;display:grid;gap:9px}
+.stage-title{display:flex;align-items:baseline;gap:10px}
+#stageName{font:italic 500 clamp(26px,2vw,34px)/1.15 var(--disp)}
+#stageNumber{color:var(--mut);font-size:12px}
+#mastery{font-size:12px;color:var(--mut)}
+.motion{width:29px;height:29px;display:grid;place-items:center;border:1px solid var(--ln2);border-radius:50%;color:var(--ink2);transition:background .2s}
+.motion:hover{background:var(--pan2)}
+.preview{gap:4px}
+.preview button{border-radius:7px;height:30px;min-width:30px;font:500 18px/1 var(--disp);transition:color .25s,background .25s}
+.preview button:hover{background:var(--pan2)}
+.preview button.current{color:var(--acc);background:var(--acc-bg)}
+.preview .real{margin-left:10px;border:1px solid var(--ln);padding:0 10px;font:500 12px/1 var(--ui)}
+.preview .real[aria-pressed=true]{color:var(--acc);border-color:#a3472b54}
+.preview span{font-size:11px;color:var(--faint);user-select:none}
+
+/* Harta de stăpânire */
+.map{display:flex;flex-direction:column;padding:var(--edge);position:relative}
+.map-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.map h2{font-size:clamp(28px,2.1vw,34px)}
+.tabs{position:relative;display:flex;align-items:center;gap:18px;border-bottom:1px solid var(--ln);max-width:100%;z-index:2}
+.tabs>button{padding:7px 1px 9px;color:var(--mut);font-size:13px;white-space:nowrap;transition:color .2s}
+.tabs>button:hover,.tabs>button[aria-selected=true]{color:var(--acc)}
+.tabs>button[aria-selected=true]{font-weight:600}
+.tabs #more{gap:5px}
+#more .i{transition:transform .25s}
+#more[aria-expanded=true] .i{transform:rotate(180deg)}
+#slider{position:absolute;left:0;bottom:-1px;height:2px;background:var(--acc);border-radius:3px;transition:transform .38s var(--ease),width .38s var(--ease)}
+#menu{top:calc(100% + 6px);right:0;width:260px;padding:7px}
+#menu button{width:100%;padding:10px 12px;border-radius:7px;font-size:13px}
+#menu button[aria-pressed=true],#menu button:hover{background:var(--acc-bg);color:var(--acc)}
+#menu small{color:var(--mut);font-size:11.5px}
+.totals{display:grid;grid-template-columns:1fr 1.25fr .88fr 1fr;gap:8px;margin:21px 0}
+.metric{display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding-left:clamp(16px,1.75vw,32px);border-left:1px solid var(--ln)}
+.metric:first-child{padding-left:1px;border-left:none}
+.metric b{font:500 clamp(30px,2.4vw,38px)/1 var(--disp);font-variant-numeric:lining-nums}
+.metric .inline{font-size:12.5px;color:var(--mut);gap:7px}
+.dot{width:8px;height:8px;display:inline-block;flex:none;border-radius:50%;background:var(--tone)}
+.dot.fresh{box-shadow:inset 0 0 0 1px var(--ln)}
+#detail{padding:16px 18px}
+.detail-top{font-size:12px;color:var(--mut)}
+.detail-top .inline{gap:9px}
+.detail-top .numeral{font-weight:600;color:var(--acc)}
+.detail-top b{font-weight:600;color:var(--ink2)}
+#detail h3{margin:9px 0;font:500 clamp(23px,1.79vw,29px)/1.08 var(--disp);text-wrap:balance}
+.breakdown{gap:6px 19px;color:var(--mut);font-size:12px;flex-wrap:wrap}
+.breakdown .inline{gap:6px}
+.breakdown b{color:var(--ink);font-weight:600}
+.direct{margin-top:17px;gap:10px;flex-wrap:wrap}
+.direct .btn{height:35px;font-size:13px;padding:0 13px;border-radius:8px}
+.direct .review{background:var(--acc-bg);color:var(--acc);border:1px solid #a3472b47}
+.direct .review:hover{background:#a3472b22}
+.book{color:var(--ink2);font-weight:500;font-size:12.5px;padding:6px 4px;gap:6px}
+.book .i{color:var(--brass)}
+.list-head{margin:19px 0 7px;font-size:12px;color:var(--mut);padding:0 11px}
+.volume{gap:5px}
+.volume .i{color:var(--brass)}
+#chapters{flex:1;display:grid;grid-auto-rows:1fr}
+.chapter{display:grid;grid-template-columns:36px minmax(0,1fr) 24% 58px;gap:12px;
+  min-height:32px;padding:4px 12px 4px 5px;text-align:left;align-items:center;
+  border-radius:7px;font-size:13px;color:var(--ink2);transition:background .22s,color .22s,transform .15s}
+.chapter .index{text-align:center;font:500 16px/1 var(--disp);color:var(--mut)}
+.chapter .score{text-align:right;font-size:12px;color:var(--mut)}
+.chapter .label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chapter:hover{background:var(--pan2)}
+.chapter[aria-pressed=true]{background:var(--acc-bg);color:var(--acc);font-weight:500}
+.chapter[aria-pressed=true] .index,.chapter[aria-pressed=true] .score{color:var(--acc)}
+.bar{display:flex;height:5px;overflow:hidden;border-radius:3px;background:var(--paper)}
+.bar i{display:block;background:var(--tone);height:100%}
+.bar .unknown{background:#cec9bf}
+#chapters.short{flex:none;grid-auto-rows:43px}
+.map.alternate #detail{margin-top:25px}
+.map.alternate #detail p{color:var(--mut);font-size:13px;max-width:350px}
+.map.alternate #detail h3{font-size:30px;margin:12px 0}
+.map.idle #detail{flex:1;text-align:center;display:grid;justify-items:center;align-content:center;background:none;border:0}
+.map.idle #detail .direct{justify-content:center}
+.map.idle #detail .i{color:var(--brass)}
+
+/* Colecția anului */
+.collection{padding-top:7px}
+.collection .line h2{font-size:32px}
+#active,#dormant{display:grid;gap:var(--space);grid-template-columns:repeat(2,minmax(0,1fr));margin-top:16px}
+#dormant{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px var(--space)}
+.subject{padding:19px 21px;text-align:left;transition:background .22s,border-color .22s,transform .25s var(--ease)}
+.subject:hover{background:#fffdf9;border-color:var(--ln2);transform:translateY(-2px)}
+.subject:active{transform:scale(.99)}
+.subject[aria-pressed=true]{border-color:#a3472b66}
+.subject .name{display:block;font:500 27px/1.2 var(--disp)}
+.subject small{display:block;color:var(--mut);font-size:12.5px;margin-top:4px}
+.subject .bar{margin-top:16px}
+.subject .motif{width:32px;height:32px;color:var(--brass);flex:none;margin-right:8px}
+.start{gap:7px;color:var(--acc);font-size:12.5px;font-weight:500}
+.sleep{padding:14px 18px}
+.sleep .name{font:500 14px/1.4 var(--ui)}
+.sleep .motif{width:26px;height:26px}
+.sleep small{font-size:12px}
+
+/* Paletă, notițe și ecrane înguste */
+.pal{margin:12vh auto 0;color:var(--ink);max-height:80vh}
+.pal::backdrop{background:rgba(30,34,40,.18);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
+.pal[open]{animation:fi .18s ease}
+.pal input{min-width:0}
+.pr small{max-width:215px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pres{scroll-padding:8px}
+.cap{max-width:calc(100vw - 32px);max-height:76vh;overflow:auto}
+.cap .close{margin-left:auto;width:24px;height:24px}
+.cap .chip{max-width:53%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+#history{max-height:135px;overflow:auto}
+#history p{font-size:13px;border-top:1px solid var(--ln);padding-top:10px;margin-top:12px;overflow-wrap:anywhere;white-space:pre-wrap}
+#history small{display:block;color:var(--mut);margin-top:4px}
+@media(min-width:1450px){
+  .chapter{min-height:34px;font-size:13.5px}
+  .session article{padding-block:22px}
+}
+@media(max-width:1230px){
+  :root{--space:14px;--edge:17px}
+  .content{padding-inline:18px}
+  .session{grid-template-columns:1.55fr 1.06fr 1fr}
+  .actions{gap:12px}
+  .actions .btn{font-size:13px;padding:0 12px}
+  .estimate{gap:14px}
+  .interval{padding-left:13px}
+  .tabs{gap:13px}
+  .tabs>button{font-size:12.5px}
+  .map-heading{gap:10px}
+  .map h2{font-size:26px}
+  .chapter{min-height:31px}
+  .metric{padding-left:12px}
+  .metric .inline{font-size:12px}
+  .plaque{padding-inline:2px}
+  #mastery{font-size:11.5px}
+  .frame{padding:12px}
+  .preview{gap:1px}
+  .preview .real{margin-left:5px}
+}
+@media(max-width:1075px){
+  .session{grid-template-columns:1.35fr 1fr 1fr}
+  .session article{padding:16px}
+  .actions{flex-wrap:wrap;gap:8px 12px;margin-top:12px}
+  .round h1{font-size:28px}
+  .round h1 small{font-size:12px}
+  .gallery{grid-template-columns:minmax(0,36fr) minmax(0,64fr)}
+  .map-heading{flex-direction:column;align-items:flex-start}
+  .breakdown{column-gap:11px}
+  .direct{gap:8px}
+  .direct .btn{font-size:12px;padding:0 10px}
+  .book{font-size:12px}
+  .metric{padding-left:9px}
+  .metric .inline{font-size:11.5px;gap:4px}
+  .sleep{padding:14px}
+  .sleep .motif{display:none}
+  .stage-title{gap:7px}
+  .plaque #mastery{max-width:72px;text-align:right}
+  .preview button{min-width:24px}
+}
+@media(max-width:930px){
+ .session{grid-template-columns:1.3fr 1fr}
+ .session .rhythm{grid-column:1/-1;flex-direction:row;align-items:center}
+ #rhythm{margin:0;gap:14px}
+ .day{gap:4px}
+ .day b{display:inline;font:inherit}
+ .gallery{grid-template-columns:minmax(0,34fr) minmax(0,66fr)}
+ .frame{position:sticky;align-self:start;top:14px}
+ .plaque{padding:13px 0 0}
+ .plaque .stage-title{flex-direction:column;gap:0}
+ .preview .real{padding-inline:6px;margin-left:2px;font-size:11px}
+ .preview button{min-width:20px}
+ .motion{width:24px;height:24px}
+ .map{padding:15px}
+ .chapter{grid-template-columns:29px minmax(0,1fr) 21% 47px;gap:7px}
+ .breakdown{display:grid;grid-template-columns:1fr 1.3fr}
+ .metric .inline{font-size:11px}
+ .metric{padding-left:6px}
+ .totals{gap:5px}
+ #dormant{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .subject{padding:15px}
+ .subject .name{font-size:23px}
+ .subject .motif{width:25px;margin-right:2px}
+ .sleep .name{font-size:14px}
+}
+@media(max-width:800px){
+ .gallery{grid-template-columns:1fr}
+ .frame{width:min(100%,410px);margin:auto;position:relative;top:0}
+ .picture{min-height:0;aspect-ratio:3/5;flex:auto}
+ .preview button{min-width:31px}
+ .preview .real{padding-inline:11px}
+ .plaque .stage-title{flex-direction:row;gap:10px}
+ .plaque #mastery{max-width:none}
+ .motion{width:29px;height:29px}
+ .map-heading{flex-direction:row;align-items:center}
+ .crumb .person{display:none}
+ .search{width:auto;flex:1}
+ .search span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .tabs{gap:16px}
+ #active{grid-template-columns:1fr}
+}
+@media(max-width:690px){
+ .app{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) 62px}
+ .rail{flex-direction:row;grid-row:2;justify-content:space-around;gap:0;padding:0;border-top:1px solid var(--ln)}
+ .rail .mark,.spacer,.nav .navlabel,#railMark{display:none}
+ .rail .nav{width:auto;flex:1;height:52px;justify-content:center}
+ .nav.on{color:var(--acc)}
+ .nav .badge{right:2px;top:5px}
+ #quotas{left:auto;right:12px;bottom:72px}
+ .top{padding:0 12px;gap:8px}
+ .top .crumb .year,.search span{display:none}
+ .top .search{flex:none;padding-inline:11px}
+ .content{padding-inline:12px}
+ .session{grid-template-columns:1fr}
+ .session .rhythm{flex-direction:column;align-items:stretch}
+ .round h1{font-size:31px}
+ .round h1 small{font-size:11.5px;margin-left:2px}
+ .estimate{margin:7px 0;gap:20px}
+ .interval{padding-left:18px}
+ .labels{margin-bottom:10px}
+ .day b{display:block;font:500 24px/1.2 var(--disp)}
+ #rhythm{margin:12px 0 16px}
+ .map{padding:14px}
+ .tabs{gap:13px}
+ .tabs>button{font-size:12px}
+ #more span{max-width:24vw;text-overflow:ellipsis;overflow:hidden}
+ .map-heading{flex-direction:column;align-items:stretch;gap:11px}
+ #dormant,.totals{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .totals{gap:12px 16px;margin-block:16px}
+ .metric{padding:0;flex-direction:row-reverse;align-items:center;justify-content:space-between;border:none}
+ .metric b{font-size:22px}
+ .metric .inline{font-size:11.5px}
+ .chapter{grid-template-columns:25px minmax(0,1fr) 14% 42px;gap:5px;font-size:12px;padding-inline:3px}
+ .chapter .index{font-size:14px}
+ .chapter .score{font-size:11px}
+ #detail{padding:14px}
+ .breakdown{font-size:11px}
+ .direct .book{padding-block:5px}
+ .plaque .preview button{min-width:25px}
+ .pr small{max-width:24vw}
+ .cap{inset:auto 12px 76px auto}
+}
+@media(max-width:510px){
+ #dormant{grid-template-columns:1fr}
+ .sleep .motif{display:block}
+ .subject .name{font-size:21px}
+ .subject small{font-size:11.5px}
+ .sleep .name{font-size:14px}
+ .subject .chip{font-size:11px}
+ .plaque #mastery{max-width:87px}
+ .stage-title{flex-wrap:wrap;gap:3px}
+ .detail-top{font-size:11px}
+ .inline.direct{gap:6px}
+}
+@media(max-height:630px) and (min-width:691px){
+ .nav{padding:5px 0;gap:2px;line-height:1.1}
+ .rail{gap:2px;padding:6px 0;overflow-y:auto;scrollbar-width:none}
+ .mark{flex:none;margin-bottom:4px}
+}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}
+}
+</style>
+</head>
+<body>
+<div class="app">
+ <nav class="rail" aria-label="Navigare">
+  <svg class="mark" viewBox="0 0 40 40" aria-label="Tyto"><circle cx="20" cy="20" r="17" fill="none" stroke="currentColor" stroke-width="1"/><circle cx="20" cy="20" r="12.5" fill="none" stroke="currentColor" stroke-width=".6" stroke-dasharray="1.2 2"/><path d="M20 3v4M20 33v4M3 20h4M33 20h4" stroke="currentColor" stroke-width="1"/><circle cx="14.5" cy="19" r="3.4" fill="none" stroke="currentColor" stroke-width="1.1"/><circle cx="25.5" cy="19" r="3.4" fill="none" stroke="currentColor" stroke-width="1.1"/><circle cx="14.5" cy="19" r="1.1" fill="#A3472B"/><circle cx="25.5" cy="19" r="1.1" fill="#A3472B"/><path d="M18.6 23.5l1.4 2.2 1.4-2.2" fill="none" stroke="currentColor" stroke-width="1"/></svg>
+  <span id="railMark" aria-hidden="true"></span>
+  <a class="nav on" aria-label="Acasă" aria-current="page" title="Acasă" href="#acasa"><svg class="i" viewBox="0 0 24 24" data-ic="home"></svg><span class="navlabel">Acasă</span></a>
+  <a class="nav" aria-label="Atlas" title="Atlas" href="atlas.html"><svg class="i" viewBox="0 0 24 24" data-ic="stars"></svg><span class="navlabel">Atlas</span></a>
+  <a class="nav" aria-label="Studiu / Grile" title="Studiu · Grile" href="gpt/cognito-grile.html"><svg class="i" viewBox="0 0 24 24" data-ic="school"></svg><span class="navlabel">Studiu</span><span class="badge" id="due"></span></a>
+  <a class="nav" aria-label="Dicționar Apis" title="Dicționar Apis" href="gpt/cognito-apis.html"><svg class="i" viewBox="0 0 24 24" data-ic="book-2"></svg><span class="navlabel">Dicționar<br>Apis</span></a>
+  <a class="nav" aria-label="Bibliotecă" title="Bibliotecă" href="gpt/cognito-biblioteca.html"><svg class="i" viewBox="0 0 24 24" data-ic="books"></svg><span class="navlabel">Bibliotecă</span></a>
+  <a class="nav" aria-label="Plan și progres" title="Plan și progres" href="#harta"><svg class="i" viewBox="0 0 24 24" data-ic="route"></svg><span class="navlabel">Plan și<br>progres</span></a>
+  <a class="nav" aria-label="Statistici" title="Statistici" href="gpt/cognito-statistici.html"><svg class="i" viewBox="0 0 24 24" data-ic="chart-dots"></svg><span class="navlabel">Statistici</span></a>
+  <div class="spacer"></div>
+  <button class="nav" id="quotaBtn" aria-controls="quotas" aria-expanded="false" aria-label="Cote agenți" title="Cote agenți"><svg class="i" viewBox="0 0 24 24" data-ic="quota"></svg><span class="navlabel">Cote<br>agenți</span></button>
+  <div id="quotas" class="pop" hidden></div>
+ </nav>
+ <div class="main">
+  <header class="top">
+   <div class="crumb" id="crumb"><span class="person">Andrei</span><span class="person sep">/</span><span class="year">Anul II</span><span class="year sep">/</span><b>Acasă</b></div>
+   <button class="search" id="openPal" aria-label="Caută în Tyto" aria-haspopup="dialog" aria-keyshortcuts="Meta+k Control+k"><svg class="i" viewBox="0 0 24 24" data-ic="search" style="width:17px;height:17px"></svg><span>Caută cerințe, termeni, pagini</span><kbd>⌘K</kbd></button>
+   <button class="tb" data-cap="n"><svg class="i" viewBox="0 0 24 24" data-ic="flag"></svg><span class="tip">Nu-mi place &nbsp;⌘⇧N</span></button>
+   <button class="tb" data-cap="i"><svg class="i" viewBox="0 0 24 24" data-ic="bulb"></svg><span class="tip">Idee &nbsp;⌘⇧I</span></button>
+  </header>
+  <main class="home" id="home">
+   <div class="content" id="acasa">
+    <section class="session fade-in" aria-labelledby="today">
+     <article class="surface round">
+      <h2 class="eyebrow" id="today"><svg class="i" viewBox="0 0 24 24" data-ic="sun"></svg>Sesiunea de azi</h2>
+      <h1>Genetică <span class="mid">·</span> <em>Cap. I</em> <small>Pașcanu 2005</small></h1>
+      <div id="progress" class="nums"></div>
+      <div class="actions inline">
+       <a href="gpt/cognito-grile.html?reia=1" class="btn pri">Continuă runda <svg class="i" viewBox="0 0 24 24" data-ic="arrow" style="width:17px"></svg></a>
+       <a class="link inline" id="review" href="gpt/cognito-grile.html?lot=reveniri"></a>
+      </div>
+     </article>
+     <article class="surface forecast">
+      <h2 class="eyebrow"><svg class="i" viewBox="0 0 24 24" data-ic="gauge"></svg>Estimare la examen</h2>
+      <div class="estimate inline"><div id="rate"></div><div class="interval">Interval probabil<b id="range" class="nums"></b></div></div>
+      <div class="scale" aria-label="Prag de trecere 50%">
+       <svg id="ruler" viewBox="0 0 400 20" preserveAspectRatio="none" aria-hidden="true"></svg>
+       <i id="needle"></i>
+       <div class="line labels nums"><span>0</span><span>Prag 50%</span><span>100</span></div>
+      </div>
+      <div id="attempts"></div>
+     </article>
+     <article class="surface rhythm">
+      <h2 class="eyebrow"><svg class="i" viewBox="0 0 24 24" data-ic="calendar"></svg>Ritmul de studiu</h2>
+      <div id="rhythm" role="list" aria-label="Ultimele cinci zile"></div>
+      <div id="streak" class="inline"></div>
+     </article>
+    </section>
+
+    <section id="harta" class="gallery" aria-labelledby="mapTitle">
+     <figure class="frame surface">
+      <div class="picture" role="img" aria-labelledby="stageNumber stageName">
+       <div class="stills">
+        <img src="surse/codex-1.jpg" alt="" data-stage="2" style="--pos:0%">
+        <img src="surse/codex-4.jpg" alt="" data-stage="3" style="--pos:52%">
+        <img src="surse/codex-3.jpg" alt="" data-stage="4" style="--pos:22%">
+        <img src="surse/codex-2.jpg" alt="" data-stage="1" style="--pos:32%" fetchpriority="high">
+       </div>
+       <video id="loop" muted loop playsinline preload="metadata" disablepictureinpicture aria-hidden="true"></video>
+       <video id="bridge" muted playsinline preload="metadata" disablepictureinpicture aria-hidden="true"></video>
+      </div>
+      <figcaption class="plaque">
+       <div class="line">
+        <div class="stage-title" aria-live="polite" aria-atomic="true"><span id="stageNumber">Stadiul I</span><span id="stageName">Studiu</span></div>
+        <span id="mastery" class="nums"></span>
+       </div>
+       <div class="line">
+        <div class="preview inline" role="group" aria-label="Previzualizează stadiul">
+         <button data-preview="1" title="Studiu · 0–14%" aria-label="Stadiul I · Studiu">I</button><span>·</span>
+         <button data-preview="2" title="Vocație · 15–44%" aria-label="Stadiul II · Vocație">II</button><span>·</span>
+         <button data-preview="3" title="Stăpânire · 45–79%" aria-label="Stadiul III · Stăpânire">III</button><span>·</span>
+         <button data-preview="4" title="Desăvârșire · 80–100%" aria-label="Stadiul IV · Desăvârșire">IV</button>
+         <button data-preview="real" class="real">Stare reală</button>
+        </div>
+        <button id="motion" class="motion" aria-label="Pune mișcarea pe pauză"></button>
+       </div>
+      </figcaption>
+     </figure>
+
+     <div class="surface map">
+      <div class="map-heading">
+       <h2 class="h2" id="mapTitle">Harta de stăpânire</h2>
+       <div class="tabs" role="tablist" aria-label="Materii">
+        <i id="slider" aria-hidden="true"></i>
+        <button role="tab" data-subject="Genetica" aria-controls="detail">Genetică</button>
+        <button role="tab" data-subject="Farmacologie" aria-controls="detail">Farmacologie</button>
+        <button id="more" class="inline" role="tab" aria-expanded="false" aria-controls="menu"><span>Alte materii</span><svg class="i" viewBox="0 0 24 24" data-ic="down" style="width:15px"></svg></button>
+        <div id="menu" class="pop" hidden></div>
+       </div>
+      </div>
+      <div class="totals nums" id="totals" role="group" aria-label="Totaluri pe materie"></div>
+      <div id="detail" class="box" role="tabpanel" aria-live="polite" aria-atomic="true"></div>
+      <div class="line list-head"><span id="volume"></span><span id="scoreLabel">Cerințe testate</span></div>
+      <div id="chapters" role="group" aria-label="Cuprins"></div>
+     </div>
+    </section>
+    <section class="collection" id="materii" aria-labelledby="collectionTitle">
+     <div class="line"><h2 class="h2" id="collectionTitle">Materiile tale</h2><span class="eyebrow">Anul II</span></div>
+     <div id="active"></div>
+     <div id="dormant"></div>
+    </section>
+   </div>
+  </main>
+ </div>
+</div>
+
+<dialog class="pal" id="palette" aria-label="Căutare">
+ <div class="in">
+  <svg class="i" viewBox="0 0 24 24" data-ic="search"></svg>
+  <input id="pq" role="combobox" aria-label="Caută în Tyto" aria-controls="pres" aria-expanded="true" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="Caută cerințe, termeni, pagini">
+  <button id="closePal" aria-label="Închide"><kbd>esc</kbd></button>
+ </div>
+ <div class="pres" id="pres" role="listbox" aria-label="Rezultate"></div>
+</dialog>
+<section id="cap" class="cap" role="dialog" aria-labelledby="capT">
+ <div class="inline">
+  <svg class="i" viewBox="0 0 24 24" id="capIc"></svg>
+  <b id="capT"></b><span id="capCtx" class="chip"></span>
+  <button class="close tb" aria-label="Închide"><svg class="i" viewBox="0 0 24 24" data-ic="x"></svg></button>
+ </div>
+ <textarea id="capTx" aria-label="Textul notiței" placeholder="O frază e de ajuns."></textarea>
+ <div class="line" style="margin-top:10px">
+  <span class="muted" id="capWhere" style="font-size:12px"></span>
+  <button class="btn pri" id="capSave" style="height:34px">Salvează <kbd>↵</kbd></button>
+ </div>
+ <div id="history"></div>
+</section>
+<div class="toast" id="toast" role="status"></div>
+
+<script id="date" type="application/json">{"carte":"Pașcanu 2005","sursa":"pascanu2005","pdf":"../../../Biblioteca/Anul%20II/Genetica/Pascanu%202005%20-%20Aplicatii%20practice%20in%20genetica%20umana.pdf","capitole":[{"id":"pascanu2005:c1","nr":"I","titlu":"Ereditatea la nivel celular – citogenetica umană","eticheta":"Citogenetică","de":7,"paginaPdf":10,"total":21,"testate":12,"confirmate":0,"fragile":5,"consolidare":7,"grile":28,"region":{"arm":"p","start":0,"end":20100000,"label":"1p36.33–1p36.13"}},{"id":"pascanu2005:c2","nr":"II","titlu":"Tehnici de evidențiere a cromozomilor umani","eticheta":"Tehnici de evidențiere","de":21,"paginaPdf":24,"total":36,"testate":0,"confirmate":0,"fragile":0,"consolidare":0,"grile":36,"region":{"arm":"p","start":20100000,"end":39600000,"label":"1p36.12–1p34.3"}},{"id":"pascanu2005:c3","nr":"III","titlu":"Cariotipul uman normal","eticheta":"Cariotipul normal","de":30,"paginaPdf":33,"total":48,"testate":0,"confirmate":0,"fragile":0,"consolidare":0,"grile":48,"region":{"arm":"p","start":39600000,"end":60800000,"label":"1p34.2–1p32.1"}},{"id":"pascanu2005:c4","nr":"IV","titlu":"Mutații genetice","eticheta":"Mutații","de":41,"paginaPdf":44,"total":20,"testate":0,"confirmate":0,"fragile":0,"consolidare":0,"grile":20,"region":{"arm":"p","start":60800000,"end":84400000,"label":"1p31.3–1p31.1"}},{"id":"pascanu2005:c5","nr":"V","titlu":"Sindroamele heterozomale cromozomiale","eticheta":"Sindroame heterozomale","de":51,"paginaPdf":54,"total":32,"testate":0,"confirmate":0,"fragile":0,"consolidare":0,"grile":32,"region":{"arm":"p","start":84400000,"end":101800000,"label":"1p22.3–1p21.2"}},{"id":"pascanu2005:c6","nr":"VI","titlu":"Anomaliile cromozomiale structurale","eticheta":"Anomalii structurale","de":58,"paginaPdf":61,"total":12,"testate":0,"confirmate":0,"fragile":0,"consolidare":0,"grile":12,"region":{"arm":"p","start":101800000,"end":121700000,"label":"1p21.1–1p11.2"}},{"id":"pascanu2005:c7","nr":"VII","titlu":"Nomenclatura cromozomilor umani","eticheta":"Nomenclatură","de":79,"paginaPdf":82,"total":16,"testate":0,"confirmate":0,"fragile":0,"consolidare":0,"grile":16,"region":{"arm":"q","start":125100000,"end":143200000,"label":"1q12"}},{"id":"pascanu2005:c8","nr":"VIII","titlu":"Cromatina sexuală","eticheta":"Cromatina sexuală","de":86,"paginaPdf":89,"total":8,"testate":0,"confirmate":0,"fragile":0,"consolidare":0,"grile":8,"region":{"arm":"q","start":143200000,"end":160500000,"label":"1q21.1–1q23.2"}},{"id":"pascanu2005:c9","nr":"IX","titlu":"Constituirea arborelui genealogic","eticheta":"Arborele genealogic","de":97,"paginaPdf":100,"total":12,"testate":0,"confirmate":0,"fragile":0,"consolidare":0,"grile":12,"region":{"arm":"q","start":160500000,"end":176100000,"label":"1q23.3–1q25.1"}},{"id":"pascanu2005:c10","nr":"X","titlu":"Caractere ereditare fiziologice determinate monogenic","eticheta":"Caractere monogenice","de":115,"paginaPdf":118,"total":11,"testate":0,"confirmate":0,"fragile":0,"consolidare":0,"grile":11,"region":{"arm":"q","start":176100000,"end":193800000,"label":"1q25.2–1q31.2"}},{"id":"pascanu2005:c11","nr":"XI","titlu":"Principiile și metodele analizei moleculare a materialului genetic","eticheta":"Analiza moleculară","de":130,"paginaPdf":133,"total":21,"testate":0,"confirmate":0,"fragile":0,"consolidare":0,"grile":21,"region":{"arm":"q","start":193800000,"end":214400000,"label":"1q31.3–1q32.3"}},{"id":"pascanu2005:c12","nr":"XII","titlu":"Screening-ul și diagnosticul prenatal","eticheta":"Screening prenatal","de":149,"paginaPdf":152,"total":9,"testate":0,"confirmate":0,"fragile":0,"consolidare":0,"grile":9,"region":{"arm":"q","start":214400000,"end":230500000,"label":"1q41–1q42.13"}},{"id":"pascanu2005:c13","nr":"XIII","titlu":"Posibilități actuale de tratament etiopatogenic în bolile genetice","eticheta":"Tratament","de":159,"paginaPdf":162,"total":5,"testate":0,"confirmate":0,"fragile":0,"consolidare":0,"grile":5,"region":{"arm":"q","start":230500000,"end":248956422,"label":"1q42.2–1q44"}}],"totalCerinte":251,"totalTestate":12,"totalConfirmate":0,"totalFragile":5,"estimate":{"rate":0.375,"low":0.18480982554752806,"high":0.613593529020652,"tested":16},"zile":[["2026-12-09",false],["2026-12-10",true],["2026-12-11",true],["2026-12-12",false],["2026-12-13",true]],"serie":1,"runda":{"total":10,"raspunse":1,"curenta":1,"gresite":1,"profil":"Genetică, capitolul 1 Pașcanu","modificat":"2026-12-13T12:09:32.247Z"},"agenti":[{"id":"claude","nume":"Claude","cota":0.32},{"id":"codex","nume":"GPT","cota":0.16},{"id":"agy","nume":"Gemini","cota":0.891},{"id":"ollama","nume":"Model local","cota":null}],"materii":[{"id":"Genetica","nume":"Genetică","nota":"12 / 251 testate"},{"id":"Histologie","nume":"Histologie","nota":"2 materiale"},{"id":"Farmacologie","nume":"Farmacologie","nota":"2 / 4 intrări stăpânite"},{"id":"Fiziologie","nume":"Fiziologie","nota":"4 materiale"},{"id":"Fiziopatologie","nume":"Fiziopatologie","nota":"10 materiale"},{"id":"Microbiologie","nume":"Microbiologie","nota":"9 materiale"},{"id":"Embriologie","nume":"Embriologie","nota":"1 material"},{"id":"Anatopatologie","nume":"Anatomie patologică","nota":"1 material"}],"cromozom":{"name":"chr1","assembly":"GRCh38/hg38","length":248956422,"centromere":[121700000,123400000,125100000],"bands":[[2300000,"p36.33","gneg"],[5300000,"p36.32","gpos25"],[7100000,"p36.31","gneg"],[9100000,"p36.23","gpos25"],[12500000,"p36.22","gneg"],[15900000,"p36.21","gpos50"],[20100000,"p36.13","gneg"],[23600000,"p36.12","gpos25"],[27600000,"p36.11","gneg"],[29900000,"p35.3","gpos25"],[32300000,"p35.2","gneg"],[34300000,"p35.1","gpos25"],[39600000,"p34.3","gneg"],[43700000,"p34.2","gpos25"],[46300000,"p34.1","gneg"],[50200000,"p33","gpos75"],[55600000,"p32.3","gneg"],[58500000,"p32.2","gpos50"],[60800000,"p32.1","gneg"],[68500000,"p31.3","gpos50"],[69300000,"p31.2","gneg"],[84400000,"p31.1","gpos100"],[87900000,"p22.3","gneg"],[91500000,"p22.2","gpos75"],[94300000,"p22.1","gneg"],[99300000,"p21.3","gpos75"],[101800000,"p21.2","gneg"],[106700000,"p21.1","gpos100"],[111200000,"p13.3","gneg"],[115500000,"p13.2","gpos50"],[117200000,"p13.1","gneg"],[120400000,"p12","gpos50"],[121700000,"p11.2","gneg"],[123400000,"p11.1","acen"],[125100000,"q11","acen"],[143200000,"q12","gvar"],[147500000,"q21.1","gneg"],[150600000,"q21.2","gpos50"],[155100000,"q21.3","gneg"],[156600000,"q22","gpos50"],[159100000,"q23.1","gneg"],[160500000,"q23.2","gpos50"],[165500000,"q23.3","gneg"],[167200000,"q24.1","gpos50"],[170900000,"q24.2","gneg"],[173000000,"q24.3","gpos75"],[176100000,"q25.1","gneg"],[180300000,"q25.2","gpos50"],[185800000,"q25.3","gneg"],[190800000,"q31.1","gpos100"],[193800000,"q31.2","gneg"],[198700000,"q31.3","gpos100"],[207100000,"q32.1","gneg"],[211300000,"q32.2","gpos25"],[214400000,"q32.3","gneg"],[223900000,"q41","gpos100"],[224400000,"q42.11","gneg"],[226800000,"q42.12","gpos25"],[230500000,"q42.13","gneg"],[234600000,"q42.2","gpos50"],[236400000,"q42.3","gneg"],[243500000,"q43","gpos75"],[248956422,"q44","gneg"]]},"extras":"2026-12-13T23:21","registru":"/sessions/rcw-011wp4hikshfbxqk4ewnlfxv/mnt/Medicina/Cognito/Sistem/cognito.db"}</script>
+<script id="index-atlas" type="application/json">{"cerinte":[["Identifică elementele cromozomiale și tipul unui cromozom pe idiogramă, după poziția centromerului și raportul brațelor.",20],["Rezolvă probleme de mitoză și meioză: numărul de cromozomi, de cromatide și ploidia celulei într-o fază dată.",20],["Cromozomii sunt elemente nucleare permanente, din ADN complexat cu proteine, apărute prin supraspiralizarea și condensarea cromatinei în diviziune, care permit transmiterea și separarea egală a informației ereditare între celulele fiice.",7],["Cromozomii se colorează intens cu coloranții nucleari bazici (Waldeyer, 1888: „chroma” + „soma”, corpuscul colorat) și conțin cantități aproximativ egale de ADN și proteine.",7],["Autozomii (cromozomii somatici) sunt perechile de omologi 1–22; heterozomii (gonozomii) sunt X și Y.",7],["Sexul feminin (XX) e homogametic: ovulele conțin X (23,X); sexul masculin (XY) e heterogametic: androspermatozoizi 23,Y și ginospermatozoizi 23,X.",7],["Celulele somatice au număr diploid (2n), cu câte o pereche de omologi, unul matern și unul patern; gameții au număr haploid (n), redus prin meioză; 2n se reface prin fecundare.",7],["Numărul de cromozomi e caracteristic speciei, fără relație cu dezvoltarea filogenetică; 2n la om = 46 (tabelul 1: mazăre 14, ceapă 16, cartofi 48, scorpion 4, Drosophila 8, șoareci 40, șobolani 42, cimpanzeu 48, cal 64, câine 78).",8],["Cromozomii se studiază în metafază (sau profază, prometafază), când au condensarea maximă: individualizați, cu brațe îngroșate, cromatide distanțate și contur net.",8],["Elementele obligatorii: cromatidele (cele două subunități longitudinale, fiecare o moleculă de ADN dublu catenar neîntreruptă) și constricția primară (regiunea pericentromerică strangulată, slab colorată).",8],["Centromerul leagă cromatidele până în anafază și conține 2 kinetocori, prin care cromatidele se inseră pe filamentele fusului; împarte cromatidele în brațul scurt (p) și brațul lung (q).",8],["Telomerele mențin individualitatea și stabilitatea cromozomilor, prevenind unirea capetelor; sunt repetări (TTAGGG)n, n = 900–2000, cu lungimea de 5–20 kb, după vârstă și țesut.",8],["Replicarea incompletă scurtează telomerele cu 25–200 bp pe ciclu; la valoarea critică de 1,5 kb celula își pierde capacitatea proliferativă; pierderea telomerelor prin rupturi dă anomalii structurale (r, dic).",9],["Telomeraza e activă în țesuturile embrio-fetale, se inactivează progresiv postnatal și se reactivează în celulele stem din măduva osoasă și în procesele neoplazice.",9],["Sateliții sunt elemente terminale rotunde sau ovalare pe brațele scurte ale acrocentricilor 13, 14, 15, 21, 22, legați de braț prin constricțiile secundare terminale.",10],["Constricțiile secundare interstițiale sunt pe brațele lungi, aproape de centromer, la cromozomii 1, 9, 16 și Y.",10],["Tipurile morfologice, după poziția centromerului: metacentric (median), submetacentric (submedian), acrocentric (subterminal), telocentric (terminal, inexistent în cariotipul uman normal).",10],["Raportul brațelor R = q/p: metacentrici 1–1,7; submetacentrici 1,7–3; acrocentrici > 3 (la p. 31, cartea dă 1,8–3 pentru submetacentrici).",10],["Ciclul celular e totalitatea evenimentelor morfologice și biochimice din momentul formării celulei până la terminarea diviziunii proprii; cuprinde interfaza și diviziunea celulară.",11],["Durata ciclului variază cu țesutul, mai ales prin G1 (exemplu: G1 8–10 ore, S 6–8 ore, G2 3–5 ore, mitoza 1 oră).",11],["Interfaza are stadiile G1, S și G2 (G = gap, interval), iar G0 e stadiul de repaus.",11],["G1 (presintetic): material genetic despiralizat, sinteză de ARN și de proteine; G2 (postsintetic): sinteza aparatului mitotic și acumularea energiei pentru diviziune.",11],["În faza S are loc replicarea ADN; tot atunci pot avea loc SCE, a căror frecvență crește sub acțiunea mutagenilor, ceea ce permite studiul efectului factorilor externi.",11],["După diviziune, celula rămâne în ciclu, îl părăsește temporar (G0: poate reintra sub acțiunea unor factori) sau definitiv (stadiu postmitotic, de exemplu neuronii).",13],["Mitoza dă două celule fiice cu material genetic (2n) identic cu al celulei mamă; e caracteristică celulelor somatice.",11],["Meioza: două diviziuni succesive, neseparate de interfază (deci fără sinteză de ADN între ele), reduc 2n la n; are loc numai în gametogeneză.",12],["Profaza: dispariția nucleolilor, diviziunea centrozomului, cu centriolii migrând la poli și filamentele centriolo-centriolare între ei, cromozomi bicromatidici condensați progresiv, disoluția membranei nucleare și formarea mixoplasmei.",13],["Metafaza: cromozomii maxim condensați formează placa ecuatorială, inserați prin kinetocor pe filamentele centriolo-centromerice, cu centromerul spre interior și brațele spre exterior.",13],["Anafaza: scindarea longitudinală a centromerului separă cromatidele surori, iar cromozomii monocromatidici migrează cu viteză egală spre poli.",13],["Migrarea anafazică se face prin scurtarea filamentelor centriolo-centromerice și alungirea filamentelor centriolo-centriolare.",14],["Telofaza: decondensarea cromozomilor, reapariția nucleolilor, formarea membranei nucleare, dispariția aparatului mitotic; citokineza (strangularea citoplasmei) și citodiereza (formarea membranei celulare și separarea celulelor fiice).",14],["Tipurile de mitoză: homotipică (fiice nediferențiate, identice cu mama), heterotipică (fiice identice, mai diferențiate decât mama), homo-heterotipică (o fiică identică cu mama, alta diferențiată), de dediferențiere (mamă diferențiată, fiice nediferențiate).",15],["Nondisjuncția cromatidiană: centromerul nu se separă în anafază, cromozomul bicromatidic migrează la un pol → 2n + 1 și 2n − 1; în primele diviziuni ale zigotului dă mozaicism.",15],["Întârzierea anafazică: un cromozom monocromatidic migrează lent, rămâne în citoplasmă ca micronucleu și se pierde → 2n − 1; mozaic cu o linie monosomică și una normală.",15],["Testul micronucleilor evidențiază efectul nociv al factorilor mutageni (în special al radiațiilor ionizante) asupra materialului ereditar.",15],["Clivarea transversală a centromerului separă brațele lungi de cele scurte → izocromozomi perfect metacentrici, i(q) sau i(p); un gamet cu izocromozom dă în zigot trisomie și monosomie parțiale.",16],["Mitoza multipolară: diviziunea multiplă a centrozomului separă inegal cromozomii, cu tulburări grave ale numărului lor în celulele fiice.",16],["Endoreduplicarea selectivă (endomitoza): interfaza decurge normal, dar fără citokineză → o celulă cu 4n cromozomi monocromatidici; are loc fiziologic în regenerare.",16],["Profaza I are o durată foarte lungă; etapele ei, în ordine: leptoten, zigoten, pahiten, diploten, diakineză.",16],["Leptoten: cromozomii sunt filamente subțiri și lungi, atașate prin telomer de membrana nucleară.",16],["Zigoten: omologii paterni și materni se aliniază și formează complexul sinaptonemal (aspect de bivalenți, deși sunt tetrade); X și Y se unesc cap la cap prin regiunea pseudoautozomală, formând vezicula sexuală.",16],["Pahiten: cromozomii se scurtează și se îngroașă; crossing over: o cromatidă paternă și una maternă a omologului se încrucișează, se rup și își schimbă reciproc secvențe egale (recombinarea intracromozomială legitimă).",16],["Diploten: începe separarea omologilor, încă atașați la chiasme (locurile de crossing over); diakineza: terminalizarea chiasmelor.",17],["Anafaza I separă cromozomii bicromatidici materni și paterni, care migrează aleatoriu spre poli: recombinarea cromozomială, cu 2²³ combinații gametice.",17],["Telofaza I dă două celule cu număr haploid de cromozomi bicromatidici, legate printr-o punte citoplasmatică (diada); meioza II urmează fără interfază și sinteză de ADN.",17],["Meioza II decurge ca mitoza, pornind de la n cromozomi bicromatidici: anafaza II separă cromatidele surori prin clivarea longitudinală a centromerului; la sfârșit rezultă 4 gameți cu n cromozomi monocromatidici recombinați.",17],["Gametogeneza masculină începe la pubertate și e continuă până la vârste înaintate; o meioză dă 4 spermatide → 2 androspermatozoizi (23,Y) și 2 ginospermatozoizi (23,X); riscul e genic, prin erori de copiere.",17],["Gametogeneza feminină începe în viața intrauterină și e discontinuă până la menopauză; pe ciclu rezultă un ovul și 3 globuli polari 23,X; riscul e cromozomial, prin erori de distribuție.",18],["Crossing over-ul inegal: alinierea greșită a omologilor pierde secvențe de pe un cromozom și le dedublează pe celălalt → deleții și duplicații.",18],["Nondisjuncția cromozomială: omologii bicromatidici nu se separă în prima diviziune meiotică → gameți cu diplosomie (n + 1) și nulisomie (n − 1).",18],["Nondisjuncția cromatidiană: cromatidele surori nu se separă în a doua diviziune meiotică → gameți cu diplosomie sau nulisomie.",18],["Întârzierea anafazică: migrarea mai lentă a unor cromozomi în anafaza I sau II → gameți nulosomici.",18],["Fecundarea unește doi gameți haploizi (ovul, spermatozoid) într-un zigot cu număr diploid (46,XX sau 46,XY); recombinarea genomică dă individualitatea genetică.",18],["Sexul genetic se stabilește la fecundare, după gino- (23,X) sau androspermatozoid (23,Y); la naștere raportul nu e 1:1 (mai mulți băieți) și se inversează la vârste înaintate, prin pierderea mai accentuată a organismelor 46,XY.",18],["ADN-ul mitocondrial are ereditate uniparentală maternă, pentru că citoplasma zigotului provine din ovul.",19],["Fecundarea dublă: două ovule fecundate separat dau gemeni dizigoți sau, unindu-se, o himeră; o himeră din zigoți de sex genetic diferit dă hermafroditism adevărat.",19],["Dispermia (un ovul fecundat de doi spermatozoizi) și fecundarea cu un gamet diploid dau un zigot triploid (3n).",19],["Diginia (set haploid suplimentar matern): dezvoltare embrionară întârziată, placentă mică, fibrotică, avort precoce; diandria (set suplimentar patern): molă hidatiformă parțială, placentă mare, polichistică, embrion slab dezvoltat.",19],["Izodisomia globală (gamet fără nucleu + gamet normal, cu setul dedublat; toți cromozomii de la un părinte): maternă → teratom ovarian, fără țesut placentar; paternă → molă hidatiformă completă, fără embrion.",19]],"sectiuni":[["1. Cromozomii umani",7],["2.1. Ciclul celular",11],["3.1. Gametogeneza – evenimentele din timpul meiozei",16],["4.1. Anomaliile de fecundare",19],["2. Transmiterea informației ereditare de la o celulă mamă la celulele fiice",11],["2.2. Evenimentele din timpul mitozei",13],["3.2. Particularitățile gametogenezei masculine și feminine",17],["2.3. Erorile de distribuție a materialului genetic în mitoză",15],["3. Transmiterea informației ereditare de la o generație la alta",16],["3.3. Erorile de recombinare și distribuție a materialului genetic în meioză",18],["4. Fecundarea",18],["Aplicații practice",20]],"termeni":[["p:crom-","crom-"],["p:-som-","-som-"],["p:-ida","-idă"],["p:cit-","cit-"],["p:-gen","-gen"],["p:hetero-","hetero-"],["p:diplo-","diplo-"],["p:-ploid","-ploid"],["p:homo- (om-)","homo- (om-)"],["p:gamet-","gamet-"],["p:centr-","centr-"],["p:-mer","-mer"],["p:cinet-","cinet-"],["p:telo-","telo-"],["p:meta-","meta-"],["p:sub-","sub-"],["p:-aza","-ază"],["p:-cor","-cor"],["p:acro-","acro-"],["p:auto-","auto-"],["p:con-","con-"],["p:gon-","gon-"],["p:haplo-","haplo-"],["p:hexa-","hexa-"],["p:log-","log-"],["p:strict-","strict-"],["t:cromozom","cromozom"],["t:cromatida","cromatidă"],["t:autozom","autozom"],["t:diploid","diploid"],["t:homogametic","homogametic"],["t:centromer","centromer"],["t:telomer","telomer"],["t:telomeraza","telomerază"],["t:metacentric","metacentric"],["t:constrictie secundara interstitiala (h)","constricție secundară interstițială (h)"],["t:satelit (sat)","satelit (sat)"],["c:cromatida ↔ cromatina ↔ cromozom","cromatină ↔ cromatidă ↔ cromozom"],["c:autozom ↔ heterozom","autozom ↔ heterozom"],["c:diploid ↔ haploid","haploid ↔ diploid"],["c:heterogametic ↔ homogametic","homogametic ↔ heterogametic"],["c:centromer ↔ telomer","centromer ↔ telomer"],["c:centromer ↔ kinetocor","centromer ↔ kinetocor"],["c:telomer ↔ telomeraza","telomer ↔ telomerază"],["c:constrictie primara ↔ constrictie secundara","constricție primară ↔ constricție secundară"],["c:constrictie secundara terminala ↔ interstitiala","constricție secundară terminală ↔ interstițială"],["c:acrocentric ↔ submetacentric","submetacentric ↔ acrocentric"],["p:-gram","-gram"],["p:idio-","idio-"],["t:idiograma","idiogramă"],["t:raportul bratelor (r)","raportul brațelor (R)"],["c:indicele centromeric (ic) ↔ raportul bratelor (r)","raportul brațelor (R) ↔ indicele centromeric (Ic)"],["c:benzi g+ ↔ g−","benzi G+ ↔ G−"],["p:-faza","-fază"],["p:-oza","-oză"],["p:pro-","pro-"],["p:bi-","bi-"],["p:mono-","mono-"],["p:tip-","tip-"],["p:-diereza","-diereză"],["p:-iol","-iol"],["p:-plasma","-plasmă"],["p:ana-","ana-"],["p:de-","de-"],["p:inter-","inter-"],["p:mit-","mit-"],["p:mix-","mix-"],["p:post-","post-"],["t:interfaza","interfază"],["t:mitoza","mitoză"],["t:mitoza homotipica","mitoză homotipică"],["t:profaza","profază"],["t:metafaza","metafază"],["t:anafaza","anafază"],["t:telofaza","telofază"],["t:ciclul celular","ciclul celular"],["t:g1","G1"],["t:g0","G0"],["t:sce","SCE"],["t:filamente centriolo-centromerice","filamente centriolo-centromerice"],["c:centriol ↔ centromer ↔ centrozom","centromer ↔ centrozom ↔ centriol"],["c:citodiereza ↔ citokineza","citokineză ↔ citodiereză"],["c:centriolo-centriolare ↔ filamente centriolo-centromerice","filamente centriolo-centromerice ↔ centriolo-centriolare"],["c:profaza ↔ prometafaza","profază ↔ prometafază"],["c:bicromatidic ↔ monocromatidic","monocromatidic ↔ bicromatidic"],["c:g0 ↔ postmitotic","G0 ↔ postmitotic"],["c:heterotipica ↔ mitoza homotipica","mitoză homotipică ↔ heterotipică"],["p:tri-","tri-"],["p:-ie","-ie"],["p:micro-","micro-"],["p:izo-","izo-"],["p:endo-","endo-"],["p:dupl-","dupl-"],["p:dis-","dis-"],["p:junct-","junct-"],["p:multi-","multi-"],["p:mut-","mut-"],["p:non-","non-"],["p:re-","re-"],["t:nondisjunctie (cromatidiana)","nondisjuncție (cromatidiană)"],["t:izocromozom (i)","izocromozom (i)"],["t:mitoza multipolara","mitoză multipolară"],["t:endomitoza","endomitoză"],["t:intarziere anafazica","întârziere anafazică"],["c:monosomie ↔ trisomie","monosomie ↔ trisomie"],["c:intarziere anafazica ↔ nondisjunctie cromatidiana","nondisjuncție cromatidiană ↔ întârziere anafazică"],["c:cromozom metacentric normal ↔ izocromozom","izocromozom ↔ cromozom metacentric normal"],["c:endomitoza ↔ mitoza multipolara","endomitoză ↔ mitoză multipolară"],["c:anomalie omogena ↔ mozaicism","mozaicism ↔ anomalie omogenă"],["p:-ten","-ten"],["p:-ada","-adă"],["p:zigo-","zigo-"],["p:di-","di-"],["p:sperm-","sperm-"],["p:andr-","andr-"],["p:gin-","gin-"],["p:-nem-","-nem-"],["p:-oid","-oid"],["p:apt-","apt-"],["p:dia-","dia-"],["p:lepto-","lepto-"],["p:meio-","meio-"],["p:pachi-","pachi-"],["p:pseudo-","pseudo-"],["p:sin-","sin-"],["p:tetra-","tetra-"],["p:zo-","zo-"],["t:meioza","meioză"],["t:gametogeneza","gametogeneză"],["t:leptoten","leptoten"],["t:zigoten","zigoten"],["t:pahiten","pahiten"],["t:diploten","diploten"],["t:diada","diadă"],["t:crossing over inegal","crossing over inegal"],["t:recombinare cromozomiala („dansul cromozomilor”)","recombinare cromozomială („dansul cromozomilor”)"],["t:diviziune ecuationala","diviziune ecuațională"],["t:globuli polari","globuli polari"],["t:nondisjunctie cromatidiana (in meioza)","nondisjuncție cromatidiană (în meioză)"],["t:nondisjunctie cromozomiala","nondisjuncție cromozomială"],["t:intarziere anafazica (in meioza)","întârziere anafazică (în meioză)"],["c:meioza ↔ mitoza","mitoză ↔ meioză"],["c:bivalent ↔ tetrada","bivalent ↔ tetradă"],["c:diada ↔ tetrada","diadă ↔ tetradă"],["c:diploid ↔ diploten","diploten ↔ diploid"],["c:crossing over ↔ sce","crossing over ↔ SCE"],["c:crossing over ↔ crossing over inegal","crossing over ↔ crossing over inegal"],["c:cromozomiala ↔ recombinare intracromozomiala","recombinare intracromozomială ↔ cromozomială"],["c:cromatidiana ↔ nondisjunctie cromozomiala","nondisjuncție cromozomială ↔ cromatidiană"],["c:diplosomie ↔ trisomie","diplosomie ↔ trisomie"],["c:monosomie ↔ nulisomie","nulisomie ↔ monosomie"],["c:androspermatozoid ↔ ginospermatozoid","androspermatozoid ↔ ginospermatozoid"],["c:feminina ↔ gametogeneza masculina","gametogeneza masculină ↔ feminină"],["p:-om","-om"],["p:chist-","chist-"],["p:form-","form-"],["p:hidat-","hidat-"],["p:poli-","poli-"],["p:terat-","terat-"],["p:uni-","uni-"],["t:uniparental","uniparental"],["t:dispermie","dispermie"],["t:diginie","diginie"],["t:izodisomie globala","izodisomie globală"],["t:fecundare","fecundare"],["t:fecundare dubla","fecundare dublă"],["t:sex genetic","sex genetic"],["c:zigot ↔ zigoten","zigoten ↔ zigot"],["c:dispermie ↔ fecundare dubla","dispermie ↔ fecundare dublă"],["c:himera ↔ mozaicism","himeră ↔ mozaicism"],["c:diandrie ↔ diginie","diginie ↔ diandrie"],["c:completa ↔ mola hidatiforma partiala","molă hidatiformă parțială ↔ completă"],["c:izodisomie globala materna ↔ paterna","izodisomie globală maternă ↔ paternă"],["p:cario-","cario-"],["p:hem- (hemat-)","hem- (hemat-)"],["p:-ina","-ină"],["p:-blast","-blast"],["p:-izare","-izare"],["p:-emie","-emie"],["p:-poie-","-poie-"],["p:aglutin-","aglutin-"],["p:fibr-","fibr-"],["p:fito-","fito-"],["p:hepat-","hepat-"],["p:hipo-","hipo-"],["p:leuc-","leuc-"],["p:limf-","limf-"],["p:macro-","macro-"],["p:stat-","stat-"],["p:statmo-","statmo-"],["p:ton-","ton-"],["c:cariotip ↔ cariotipare","cariotipare ↔ cariotip"],["c:indirecte ↔ metode directe","metode directe ↔ indirecte"],["c:culturi de scurta ↔ lunga durata","culturi de scurtă ↔ lungă durată"],["c:mitogen ↔ statmokinetic","mitogen ↔ statmokinetic"],["c:colchicina ↔ fixator ↔ solutie hipotona","colchicină ↔ soluție hipotonă ↔ fixator"],["c:macrocultura ↔ microcultura","macrocultură ↔ microcultură"],["c:tehnica de strivire ↔ uscare la aer","tehnica de strivire ↔ uscare la aer"],["c:bandare ↔ colorare uniforma","colorare uniformă ↔ bandare"],["p:caten-","caten-"],["p:scop-","scop-"],["c:citogenetica clasica ↔ moleculara","citogenetică clasică ↔ moleculară"],["c:deletie ↔ microdeletie","deleție ↔ microdeleție"],["c:in situ ↔ in vitro","in situ ↔ in vitro"],["c:indirecta ↔ marcare directa","marcare directă ↔ indirectă"],["c:sonda centromerica ↔ sonda locus-specifica","sondă centromerică ↔ sondă locus-specifică"],["c:metafaza ↔ nucleu interfazic (la fish)","metafază ↔ nucleu interfazic (la FISH)"],["c:cgh ↔ fish","FISH ↔ CGH"],["p:-ic","-ic"],["p:-clazic","-clazic"],["p:anti-","anti-"],["p:fen-","fen-"],["p:juxta-","juxta-"],["p:peri-","peri-"],["c:lungimea absoluta (l) ↔ lungimea relativa (lr)","lungimea absolută (L) ↔ lungimea relativă (Lr)"],["c:indicele centromeric (ic) ↔ indicele morfologic (im)","indicele morfologic (Im) ↔ indicele centromeric (Ic)"],["c:calitative ↔ criterii cantitative","criterii cantitative ↔ calitative"],["p:eu-","eu-"],["p:a- (an-)","a- (an-)"],["p:-atie","-ație"],["p:loc-","loc-"],["p:trans-","trans-"],["c:eucromatina ↔ heterocromatina","eucromatină ↔ heterocromatină"],["c:marcaj g ↔ marcaj q","marcaj G ↔ marcaj Q"],["c:marcaj g ↔ marcaj r","marcaj G ↔ marcaj R"],["c:marcaj c ↔ marcaj t","marcaj C ↔ marcaj T"],["c:bandare pe toata lungimea ↔ bandare regionala","bandare pe toată lungimea ↔ bandare regională"],["p:morf-","morf-"],["p:-ism","-ism"],["p:-ant","-ant"],["p:domin-","domin-"],["c:heteromorfism ↔ polimorfism","heteromorfism ↔ polimorfism"],["p:mal-","mal-"],["p:-drom","-drom"],["p:-patie","-patie"],["p:-ree","-ree"],["p:men-","men-"],["p:mielo-","mielo-"],["p:pluri-","pluri-"],["p:pre-","pre-"],["c:anomalie echilibrata ↔ neechilibrata","anomalie echilibrată ↔ neechilibrată"],["c:monogenic ↔ multifactorial ↔ poligenic","monogenic ↔ poligenic ↔ multifactorial"],["c:malformatie unica ↔ sindrom plurimalformativ","sindrom plurimalformativ ↔ malformație unică"],["c:cromozomiala ↔ genomiala ↔ mutatie genica","mutație genică ↔ cromozomială ↔ genomială"],["c:aneuploidie ↔ poliploidie","poliploidie ↔ aneuploidie"],["c:heteromorfism ↔ mutatie cromozomiala","heteromorfism ↔ mutație cromozomială"],["c:congenital ↔ ereditar","congenital ↔ ereditar"],["c:postsintetic ↔ presintetic","presintetic ↔ postsintetic"],["t:testul micronucleilor","testul micronucleilor"],["c:recombinare cromozomiala ↔ recombinare genomica","recombinare genomică ↔ recombinare cromozomială"]]}</script>
+<script>
+'use strict';
+const ICONS={"compass": " <path d=\"M8 16l2 -6l6 -2l-2 6l-6 2\" /> <path d=\"M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0\" /> <path d=\"M12 3l0 2\" /> <path d=\"M12 19l0 2\" /> <path d=\"M3 12l2 0\" /> <path d=\"M19 12l2 0\" />", "book-2": " <path d=\"M19 4v16h-12a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2h12\" /> <path d=\"M19 16h-12a2 2 0 0 0 -2 2\" /> <path d=\"M9 8h6\" />", "books": " <path d=\"M5 5a1 1 0 0 1 1 -1h2a1 1 0 0 1 1 1v14a1 1 0 0 1 -1 1h-2a1 1 0 0 1 -1 -1l0 -14\" /> <path d=\"M9 5a1 1 0 0 1 1 -1h2a1 1 0 0 1 1 1v14a1 1 0 0 1 -1 1h-2a1 1 0 0 1 -1 -1l0 -14\" /> <path d=\"M5 8h4\" /> <path d=\"M9 16h4\" /> <path d=\"M13.803 4.56l2.184 -.53c.562 -.135 1.133 .19 1.282 .732l3.695 13.418a1.02 1.02 0 0 1 -.634 1.219l-.133 .041l-2.184 .53c-.562 .135 -1.133 -.19 -1.282 -.732l-3.695 -13.418a1.02 1.02 0 0 1 .634 -1.219l.133 -.041\" /> <path d=\"M14 9l4 -1\" /> <path d=\"M16 16l3.923 -.98\" />", "chart-dots": " <path d=\"M3 3v18h18\" /> <path d=\"M7 9a2 2 0 1 0 4 0a2 2 0 1 0 -4 0\" /> <path d=\"M17 7a2 2 0 1 0 4 0a2 2 0 1 0 -4 0\" /> <path d=\"M12 15a2 2 0 1 0 4 0a2 2 0 1 0 -4 0\" /> <path d=\"M10.16 10.62l2.34 2.88\" /> <path d=\"M15.088 13.328l2.837 -4.586\" />", "flag": " <path d=\"M5 5a5 5 0 0 1 7 0a5 5 0 0 0 7 0v9a5 5 0 0 1 -7 0a5 5 0 0 0 -7 0v-9\" /> <path d=\"M5 21v-7\" />", "bulb": " <path d=\"M3 12h1m8 -9v1m8 8h1m-15.4 -6.4l.7 .7m12.1 -.7l-.7 .7\" /> <path d=\"M9 16a5 5 0 1 1 6 0a3.5 3.5 0 0 0 -1 3a2 2 0 0 1 -4 0a3.5 3.5 0 0 0 -1 -3\" /> <path d=\"M9.7 17l4.6 0\" />", "settings": " <path d=\"M10.325 4.317c.426 -1.756 2.924 -1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543 -.94 3.31 .826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756 .426 1.756 2.924 0 3.35a1.724 1.724 0 0 0 -1.066 2.573c.94 1.543 -.826 3.31 -2.37 2.37a1.724 1.724 0 0 0 -2.572 1.065c-.426 1.756 -2.924 1.756 -3.35 0a1.724 1.724 0 0 0 -2.573 -1.066c-1.543 .94 -3.31 -.826 -2.37 -2.37a1.724 1.724 0 0 0 -1.065 -2.572c-1.756 -.426 -1.756 -2.924 0 -3.35a1.724 1.724 0 0 0 1.066 -2.573c-.94 -1.543 .826 -3.31 2.37 -2.37c1 .608 2.296 .07 2.572 -1.065\" /> <path d=\"M9 12a3 3 0 1 0 6 0a3 3 0 0 0 -6 0\" />", "search": " <path d=\"M3 10a7 7 0 1 0 14 0a7 7 0 1 0 -14 0\" /> <path d=\"M21 21l-6 -6\" />", "player-play": " <path d=\"M7 4v16l13 -8l-13 -8\" />", "file-text": " <path d=\"M14 3v4a1 1 0 0 0 1 1h4\" /> <path d=\"M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2\" /> <path d=\"M9 9l1 0\" /> <path d=\"M9 13l6 0\" /> <path d=\"M9 17l6 0\" />", "x": " <path d=\"M18 6l-12 12\" /> <path d=\"M6 6l12 12\" />", "plus": " <path d=\"M12 5l0 14\" /> <path d=\"M5 12l14 0\" />", "minus": " <path d=\"M5 12l14 0\" />", "arrow-left": " <path d=\"M5 12l14 0\" /> <path d=\"M5 12l6 6\" /> <path d=\"M5 12l6 -6\" />", "school": " <path d=\"M22 9l-10 -4l-10 4l10 4l10 -4v6\" /> <path d=\"M6 10.6v5.4a6 3 0 0 0 12 0v-5.4\" />", "stars": " <path d=\"M17.8 19.817l-2.172 1.138a.392 .392 0 0 1 -.568 -.41l.415 -2.411l-1.757 -1.707a.389 .389 0 0 1 .217 -.665l2.428 -.352l1.086 -2.193a.392 .392 0 0 1 .702 0l1.086 2.193l2.428 .352a.39 .39 0 0 1 .217 .665l-1.757 1.707l.414 2.41a.39 .39 0 0 1 -.567 .411l-2.172 -1.138\" /> <path d=\"M6.2 19.817l-2.172 1.138a.392 .392 0 0 1 -.568 -.41l.415 -2.411l-1.757 -1.707a.389 .389 0 0 1 .217 -.665l2.428 -.352l1.086 -2.193a.392 .392 0 0 1 .702 0l1.086 2.193l2.428 .352a.39 .39 0 0 1 .217 .665l-1.757 1.707l.414 2.41a.39 .39 0 0 1 -.567 .411l-2.172 -1.138\" /> <path d=\"M12 9.817l-2.172 1.138a.392 .392 0 0 1 -.568 -.41l.415 -2.411l-1.757 -1.707a.389 .389 0 0 1 .217 -.665l2.428 -.352l1.086 -2.193a.392 .392 0 0 1 .702 0l1.086 2.193l2.428 .352a.39 .39 0 0 1 .217 .665l-1.757 1.707l.414 2.41a.39 .39 0 0 1 -.567 .411l-2.172 -1.138\" />", "telescope": " <path d=\"M6 21l6 -5l6 5\" /> <path d=\"M12 13v8\" /> <path d=\"M3.294 13.678l.166 .281c.52 .88 1.624 1.265 2.605 .91l14.242 -5.165a1.023 1.023 0 0 0 .565 -1.456l-2.62 -4.705a1.087 1.087 0 0 0 -1.447 -.42l-.056 .032l-12.694 7.618c-1.02 .613 -1.357 1.897 -.76 2.905l-.001 0\" /> <path d=\"M14 5l3 5.5\" />", "route": " <path d=\"M3 19a2 2 0 1 0 4 0a2 2 0 0 0 -4 0\" /> <path d=\"M19 7a2 2 0 1 0 0 -4a2 2 0 0 0 0 4\" /> <path d=\"M11 19h5.5a3.5 3.5 0 0 0 0 -7h-8a3.5 3.5 0 0 1 0 -7h4.5\" />", "keyboard": " <path d=\"M2 8a2 2 0 0 1 2 -2h16a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-16a2 2 0 0 1 -2 -2l0 -8\" /> <path d=\"M6 10l0 .01\" /> <path d=\"M10 10l0 .01\" /> <path d=\"M14 10l0 .01\" /> <path d=\"M18 10l0 .01\" /> <path d=\"M6 14l0 .01\" /> <path d=\"M18 14l0 .01\" /> <path d=\"M10 14l4 .01\" />", "focus-2": " <path d=\"M11.5 12a.5 .5 0 1 0 1 0a.5 .5 0 1 0 -1 0\" fill=\"currentColor\" /> <path d=\"M5 12a7 7 0 1 0 14 0a7 7 0 1 0 -14 0\" /> <path d=\"M12 3l0 2\" /> <path d=\"M3 12l2 0\" /> <path d=\"M12 19l0 2\" /> <path d=\"M19 12l2 0\" />", "sparkles": " <path d=\"M16 18a2 2 0 0 1 2 2a2 2 0 0 1 2 -2a2 2 0 0 1 -2 -2a2 2 0 0 1 -2 2m0 -12a2 2 0 0 1 2 2a2 2 0 0 1 2 -2a2 2 0 0 1 -2 -2a2 2 0 0 1 -2 2m-7 12a6 6 0 0 1 6 -6a6 6 0 0 1 -6 -6a6 6 0 0 1 -6 6a6 6 0 0 1 6 6\" />", "point": " <path d=\"M8 12a4 4 0 1 0 8 0a4 4 0 1 0 -8 0\" />"};
+Object.assign(ICONS,{
+ home:'<path d="M3 10 12 3l9 7v9a2 2 0 0 1-2 2h-5v-7h-4v7H5a2 2 0 0 1-2-2Z"/>',
+ quota:'<circle cx="12" cy="12" r="9" stroke-dasharray="46 12" transform="rotate(-78 12 12)"/><circle cx="12" cy="12" r="5" stroke-dasharray="21 11" transform="rotate(150 12 12)"/><circle cx="12" cy="12" r="1"/>',
+ arrow:'<path d="M4 12h16m-6-6 6 6-6 6"/>',
+ out:'<path d="M5 19 19 5M6 5h13v13"/>',
+ down:'<path d="m6 9 6 6 6-6"/>',
+ pause:'<path d="M8 5v14m8-14v14" stroke-width="2.3"/>',
+ sun:'<path d="M2 16h20M5 20h14M12 2v3M4 5l2 2m14-2-2 2M1.5 11l2 .5m19-.5-2 .5M6 16a6 6 0 1 1 12 0"/>',
+ calendar:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4m8-4v4M8 14h.1m4 0h.1m4 0h.1m-8 3h.1m4 0h.1"/>',
+ gauge:'<path d="M2 18a10 10 0 1 1 20 0M5 14h2m5-9v2m5 7h2M12 16l5-7"/><circle cx="12" cy="16" r="1.5"/>',
+ check:'<path d="m5 12 4.5 4.5L19 7"/>',
+ flame:'<path d="M12 22c-4.1 0-7-2.8-7-7 0-2.3 1.5-5 3.8-7 0 2 .3 3.5 1.8 4.5C14 9 14 5 13 2c4 3.2 6 8.4 6 12.5C19 19 16 22 12 22Z"/>'
+});
+document.querySelectorAll('[data-ic]').forEach(s=>s.innerHTML=ICONS[s.dataset.ic]||'');
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const ic=(n,sz)=>`<svg class="i" viewBox="0 0 24 24" style="${sz?`width:${sz}px;height:${sz}px`:''}">${ICONS[n]||''}</svg>`;
+
+const $$=s=>[...document.querySelectorAll(s)];
+const data=JSON.parse($('#date').textContent);
+const indexAtlas=JSON.parse($('#index-atlas').textContent);
+const [genetics]=data.materii;
+const pharma=data.materii.find(s=>s.id==='Farmacologie');
+const pending=data.materii.filter(s=>s!==genetics&&s!==pharma);
+const [mastered,entries]=pharma.nota.match(/\d+/g).map(Number);
+const roman=['I','II','III','IV'];
+const labels=['Stăpânit','În consolidare','Fragil','Neînceput'];
+const colors=['green','ochre','acc','paper'];
+const pct=n=>Math.round(n*100)+'%';
+const pdf=data.pdf.replace(/^\.\.\//,'');
+const bookPage=page=>pdf+'#page='+page;
+const quiz=c=>'gpt/cognito-grile.html?cap='+encodeURIComponent(c.id);
+const library=s=>'gpt/cognito-biblioteca.html?materie='+encodeURIComponent(s.id);
+const reviewURL=$('#review').getAttribute('href');
+const resumeURL=$('.round .pri').getAttribute('href');
+const groups={
+ [genetics.id]:data.capitole.map(c=>({...c,parts:[c.confirmate,c.consolidare,c.fragile,c.total-c.testate]})),
+ // La Farmacologie, sursa indică doar câte intrări sunt stăpânite.
+ [pharma.id]:Array.from({length:entries},(_,i)=>({nr:roman[i],eticheta:'Intrarea '+roman[i],total:1,
+   parts:i<mastered?[1,0,0,0]:[null,null,null,null]}))
+};
+const totals={
+ [genetics.id]:groups[genetics.id].reduce((sum,c)=>sum.map((n,i)=>n+c.parts[i]),[0,0,0,0]),
+ [pharma.id]:[mastered,null,null,null]
+};
+let subject=genetics,chapters=groups[subject.id],current=-1;
+const remembered=new Map();
+const dot=i=>`<i class="dot ${i===3?'fresh':''}" style="--tone:var(--${colors[i]})"></i>`;
+function bar(parts,count){
+ const values=parts.map(n=>n??0),known=values.reduce((sum,n)=>sum+n,0);
+ const segments=values.map((n,i)=>`<i style="--tone:var(--${colors[i]});width:${100*n/count}%"></i>`);
+ if(known<count)segments.push(`<i class="unknown" style="width:${100*(count-known)/count}%"></i>`);
+ return `<span class="bar" aria-hidden="true">${segments.join('')}</span>`;
+}
+function session(){
+ const {total,raspunse,gresite,curenta}=data.runda;
+ const steps=Array.from({length:total},(_,i)=>`<i class="${i===curenta?'cur':i<raspunse?'done':''}"></i>`).join('');
+ $('#progress').innerHTML=`<div class="prog" aria-hidden="true">${steps}</div><b>${raspunse} din ${total}</b> răspunse, ${gresite} ${gresite===1?'greșită':'greșite'} · continui la întrebarea <b>${curenta+1}</b>`;
+ $('#due').textContent=data.totalFragile;
+ $('#due').title=data.totalFragile+' cerințe fragile';
+ $('#review').textContent=data.totalFragile+' cerințe fragile de reluat';
+ const days=['Du','Lu','Ma','Mi','Jo','Vi','Sâ'];
+ $('#rhythm').innerHTML=data.zile.map(([date,done])=>{
+   const d=new Date(date+'T12:00:00');
+   const description=d.toLocaleDateString('ro-RO',{weekday:'long',day:'numeric',month:'long'})+(done?' · studiu':' · pauză');
+   return `<div class="day ${done?'done':''}" role="listitem" title="${description}" aria-label="${description}">
+     <time datetime="${date}">${days[d.getDay()]} <b>${d.getDate()}</b></time><i>${ic(done?'check':'minus',15)}</i></div>`;
+ }).join('');
+ $('#streak').innerHTML=ic('flame',16)+`<span>Serie: <b>${data.serie} ${data.serie===1?'zi':'zile'}</b></span>`;
+ const {low,high,rate,tested}=data.estimate;
+ $('#attempts').innerHTML=`Din <b>${tested} încercări punctate</b>`;
+ $('#rate').innerHTML=Math.round(rate*100)+'<span>%</span>';
+ $('#range').textContent=pct(low)+'–'+pct(high);
+ $('#needle').style.left=rate*100+'%';
+ let ruler='<path d="M0 19H400" stroke="var(--ln2)"/>';
+ for(let n=0;n<=50;n++){
+   const height=n===25?1:n%5===0?6:12;
+   const color=n===25?'var(--brass)':n/50<=rate?'var(--ink2)':'var(--faint)';
+   ruler+=`<path d="M${n*8} ${height}V19" stroke="${color}" stroke-width="${n===25?1.8:1}"/>`;
+ }
+ $('#ruler').innerHTML=ruler+`<path d="M${400*low} 19H${400*high}" stroke="var(--brass)" stroke-width="1.7"/>`;
+ $('#quotas').innerHTML='<h2 class="h3">Cote agenți</h2>'+data.agenti.map(a=>
+   `<div class="line"><span>${esc(a.nume)}</span><b>${a.cota===null?'Fără cotă':(a.cota*100).toLocaleString('ro-RO',{maximumFractionDigits:1})+'%'}</b></div>`+
+   (a.cota===null?'':`<div class="meter"><i style="width:${a.cota*100}%"></i></div>`)).join('');
+}
+
+// Polipticul. Proporția folosește exclusiv stăpânirea confirmată a materiei.
+const stages=['Studiu','Vocație','Stăpânire','Desăvârșire'];
+const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+const stills=$('.stills');
+const paintings=new Map($$('.stills img').map(el=>[+el.dataset.stage,el]));
+const stageFor=ratio=>ratio>=.8?4:ratio>=.45?3:ratio>=.15?2:1;
+let preview='real',target=1,displayed=1,sequence=0;
+let moving=!reduced.matches, inView=true;
+let loop=$('#loop'),bridge=$('#bridge');
+const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+function updateMotion(){
+ const b=$('#motion');
+ b.innerHTML=ic(moving?'pause':'player-play',15);
+ b.title=moving?'Pune mișcarea pe pauză':'Pornește mișcarea';
+ b.setAttribute('aria-label',b.title);
+ b.setAttribute('aria-pressed',String(moving));
+}
+function syncMotion(){
+ for(const video of [loop,bridge]){
+  if(!video.hasAttribute('src')||video.dataset.retired||video.ended||video.error)continue;
+  if(!moving||document.hidden||!inView)video.pause();
+  else if(video.paused)video.play().catch(err=>{
+   if(err.name!=='AbortError'&&moving&&inView&&!document.hidden)video.dispatchEvent(new Event('error'));
+  });
+ }
+}
+function setMotion(value){
+ moving=value;
+ updateMotion();
+ if(!moving)stills.querySelectorAll('.reveal').forEach(el=>el.classList.remove('reveal'));
+ if(moving&&!bridge.hasAttribute('src')&&!loop.hasAttribute('src')&&target===displayed)startLoop(target);
+ syncMotion();
+}
+$('#motion').onclick=()=>setMotion(!moving);
+reduced.addEventListener('change',()=>setMotion(!reduced.matches));
+document.addEventListener('visibilitychange',syncMotion);
+if('IntersectionObserver' in window){
+ new IntersectionObserver(([entry])=>{inView=entry.isIntersecting;syncMotion()}).observe($('.picture'));
+}
+
+// Chaque changement invalide les rappels tardifs du précédent.
+function fadeOut(video){
+ if(!video.hasAttribute('src'))return Promise.resolve();
+ video.dataset.retired='true';
+ video.pause();
+ const visible=video.classList.contains('show')||parseFloat(getComputedStyle(video).opacity)>0;
+ video.classList.remove('show');
+ return visible&&moving&&!reduced.matches?delay(340):Promise.resolve();
+}
+function resetLayer(video){
+ // Un élément neuf ne peut pas recevoir un ancien événement "canplay".
+ const fresh=video.cloneNode(false);
+ fresh.removeAttribute('src');
+ fresh.removeAttribute('data-retired');
+ fresh.classList.remove('show');
+ fresh.muted=true;
+ video.replaceWith(fresh);
+ video.removeAttribute('src');
+ video.load();
+ return fresh;
+}
+function showClip(video,src,version,finish){
+ let ready=false,playing=false,done=false,timer;
+ const valid=()=>!done&&version===sequence&&video.isConnected&&!video.dataset.retired;
+ function stop(success){
+  if(done)return;
+  done=true;
+  clearTimeout(timer);
+  if(version!==sequence)return;
+  if(!success){
+   video.classList.remove('show');
+   video.pause();
+   video.removeAttribute('src');
+   video.load();
+  }
+  if(finish)finish(success);
+ }
+ function reveal(){
+  if(!valid()||!playing||!ready||video.paused)return;
+  video.classList.add('show');
+  if(video===bridge)loop.pause();
+ }
+ // Si la lecture de la transition se bloque, la peinture prend le relais.
+ function watch(){
+  clearTimeout(timer);
+  if(!finish||!valid())return;
+  timer=setTimeout(()=>{
+   if(!valid())return;
+   if(!moving||!inView||document.hidden)watch();
+   else stop(false);
+  },4200);
+ }
+ video.addEventListener('error',()=>stop(false),{once:true});
+ video.addEventListener('canplay',()=>{ready=true;reveal()});
+ video.addEventListener('playing',()=>{playing=true;ready=ready||video.readyState>=3;reveal();watch()});
+ if(finish){
+  video.addEventListener('timeupdate',watch);
+  video.addEventListener('ended',()=>stop(true),{once:true});
+ }
+ video.muted=true;
+ video.src=src;
+ watch();
+ syncMotion();
+}
+function startLoop(n){
+ if(!moving)return;
+ loop=resetLayer(loop);
+ loop.style.setProperty('--pos',paintings.get(n).style.getPropertyValue('--pos'));
+ showClip(loop,`surse/loop-${n}.mp4`,sequence);
+}
+function displayPainting(n,dissolve){
+ const img=paintings.get(n);
+ if(stills.lastElementChild===img)return;
+ // La peinture précédente demeure opaque pendant toute la surimpression.
+ stills.querySelectorAll('.reveal').forEach(x=>x.classList.remove('reveal'));
+ stills.append(img);
+ if(dissolve&&moving&&!reduced.matches)img.classList.add('reveal');
+ displayed=n;
+}
+async function setStage(n){
+ if(n===target&&sequence)return;
+ const previous=target,version=++sequence;
+ target=n;
+ const img=paintings.get(n);
+ const consecutive=n===previous+1&&displayed===previous;
+ const decoded=img.decode?img.decode().catch(()=>{}):Promise.resolve();
+ await fadeOut(bridge);
+ if(version!==sequence)return;
+ bridge=resetLayer(bridge);
+ async function land(filmed){
+  await Promise.all([decoded,fadeOut(loop)]);
+  if(version!==sequence)return;
+  loop=resetLayer(loop);
+  displayPainting(n,!filmed);
+  if(filmed){
+   startLoop(n);
+   await fadeOut(bridge);
+   if(version===sequence)bridge=resetLayer(bridge);
+  }else{
+   if(moving&&!reduced.matches&&n!==previous)await delay(1000);
+   if(version===sequence)startLoop(n);
+  }
+ }
+ if(consecutive&&moving){
+  bridge.style.setProperty('--pos',paintings.get(previous).style.getPropertyValue('--pos'));
+  showClip(bridge,`surse/tranzitie-${previous}-${n}.mp4`,version,land);
+ }else await land(false);
+}
+function selectPreview(value){
+ preview=value;
+ const count=subject===genetics?data.totalCerinte:subject===pharma?entries:0;
+ const ratio=count?totals[subject.id][0]/count:0;
+ const stage=value==='real'?stageFor(ratio):Number(value);
+ $('#stageNumber').textContent='Stadiul '+roman[stage-1]+' ·';
+ $('#stageName').textContent=stages[stage-1];
+ $('#mastery').textContent=value==='real'?(count?pct(ratio)+' stăpânit':'Neîncepută'):'Previzualizare';
+ $$('.preview button').forEach(button=>{
+  button.classList.toggle('current',+button.dataset.preview===stage);
+  button.setAttribute('aria-pressed',button.dataset.preview===value);
+ });
+ setStage(stage);
+}
+$('.preview').addEventListener('click',e=>{
+ const b=e.target.closest('button');
+ if(b)selectPreview(b.dataset.preview);
+});
+
+
+// Harta de stăpânire
+function detail(c){
+ let body;
+ if(subject===genetics){
+  const summary=c.parts.map((v,i)=>`<span class="inline">${dot(i)}<b>${v}</b> ${labels[i]}</span>`).join('');
+  body=`<div class="detail-top line"><span class="numeral">Capitolul ${c.nr}</span>
+   <span class="nums"><b>${c.testate} / ${c.total}</b> cerințe testate</span></div>
+   <h3>${esc(c.titlu)}</h3>
+   <div class="inline breakdown nums">${summary}</div>
+   <div class="inline direct">
+    ${c.fragile?`<a class="btn review" href="${reviewURL}">Antrenează fragilele</a>`:''}
+    <a class="btn sec" href="${quiz(c)}">${ic('school',16)} Grile · ${c.grile}</a>
+    <a class="book inline" href="${bookPage(c.paginaPdf)}" target="_blank" rel="noopener">${ic('book-2',16)} Deschide carte p. ${c.de}</a>
+   </div>`;
+ }else if(subject===pharma){
+  body=`<span class="eyebrow">Intrarea ${c.nr}</span>
+    <h3>${c.parts[0]?'Stăpânită':'Stadiu neprecizat'}</h3>
+    <p>${mastered} din ${entries} intrări sunt stăpânite. Stadiul celorlalte ${entries-mastered} nu este precizat.</p>
+    <div class="direct inline"><a class="btn sec" href="${library(subject)}">${ic('books',17)} Deschide biblioteca</a></div>`;
+ }else{
+  body=`${ic('books',34)}<h3>${esc(subject.nume)}</h3><p>Materie neîncepută · ${esc(subject.nota)} în bibliotecă</p>
+   <div class="direct inline"><a class="btn sec" href="${library(subject)}">Începe studiul ${ic('arrow',16)}</a></div>`;
+ }
+ $('#detail').innerHTML=`<div class="fade-in">${body}</div>`;
+}
+function chooseChapter(i){
+ if(!chapters[i]||i===current)return;
+ current=i;
+ remembered.set(subject.id,i);
+ $$('.chapter').forEach((el,j)=>{
+  el.setAttribute('aria-pressed',j===i);
+  el.tabIndex=j===i?0:-1;
+ });
+ detail(chapters[i]);
+}
+function slide(){
+ const b=$('.tabs>[aria-selected=true]');
+ if(!b)return;
+ $('#slider').style.transform='translateX('+b.offsetLeft+'px)';
+ $('#slider').style.width=b.offsetWidth+'px';
+}
+function chooseSubject(id,chapter,scroll=false){
+ closePops();
+ const changed=subject.id!==id;
+ subject=data.materii.find(s=>s.id===id);
+ chapters=groups[id]||[];
+ current=-1;
+ const genetic=subject===genetics,other=!chapters.length;
+ $('.map').classList.toggle('alternate',!genetic);
+ $('.map').classList.toggle('idle',other);
+ $('#more span').textContent=other?subject.nume:'Alte materii';
+ $$('.tabs>[role=tab]').forEach(x=>x.setAttribute('aria-selected',x.id==='more'?other:x.dataset.subject===id));
+ $$('button[data-subject]:not([role=tab])').forEach(x=>x.setAttribute('aria-pressed',x.dataset.subject===id));
+ slide();
+ $('#totals').hidden=other;
+ $('#totals').innerHTML=other?'':totals[id].map((v,i)=>
+  `<div class="metric"><b>${v??'—'}</b><span class="inline">${dot(i)}${labels[i]}</span></div>`
+ ).join('');
+ $('.list-head').hidden=other;
+ $('#volume').innerHTML=genetic?`<a class="volume inline" href="${pdf}" target="_blank" rel="noopener">${esc(data.carte)} ${ic('out',14)}</a>`:'Farmacologie';
+ $('#scoreLabel').textContent=genetic?'Cerințe testate':'Intrări stăpânite';
+ $('#chapters').hidden=other;
+ $('#chapters').classList.toggle('short',subject===pharma);
+ $('#chapters').innerHTML=chapters.map((c,i)=>{
+  const score=genetic?c.testate+' / '+c.total:c.parts[0]?'1 / 1':'—';
+  const title=genetic?c.titlu:c.parts[0]?'Stăpânită':'Stadiu neprecizat';
+  return `<button type="button" class="chapter" title="${esc(title)}" aria-controls="detail" data-index="${i}">
+    <span class="index">${c.nr}</span><span class="label">${esc(c.eticheta)}</span>${bar(c.parts,c.total)}<span class="score nums">${score}</span></button>`;
+ }).join('');
+ if(other)detail();else chooseChapter(chapter??remembered.get(id)??0);
+ selectPreview(changed||scroll?'real':preview);
+ if(scroll)goTo('#harta');
+}
+function bringDetailIntoView(){
+ const panel=$('#detail'),top=panel.getBoundingClientRect().top;
+ if(top<$('.top').getBoundingClientRect().bottom+4)panel.scrollIntoView({block:'start'});
+}
+$('#chapters').addEventListener('click',e=>{
+ const button=e.target.closest('.chapter');
+ if(button){chooseChapter(+button.dataset.index);bringDetailIntoView()}
+});
+$('#chapters').addEventListener('keydown',e=>{
+ const len=chapters.length;
+ const next={ArrowDown:(current+1)%len,ArrowUp:(current+len-1)%len,Home:0,End:len-1}[e.key];
+ if(next!==undefined){
+  e.preventDefault();chooseChapter(next);$('#chapters').children[next].focus();
+ }else if(e.key==='Enter'){e.preventDefault();$('#detail a')?.focus()}
+});
+$('.tabs').addEventListener('keydown',e=>{
+ const tabs=$$('.tabs>[role=tab]');
+ if(e.target.closest('#menu'))return;
+ if(['ArrowRight','ArrowLeft'].includes(e.key)){
+  e.preventDefault();closePops();
+  const next=tabs[(tabs.indexOf(e.target)+(e.key==='ArrowRight'?1:-1)+tabs.length)%tabs.length];
+  next.focus();next.click();
+ }
+ if(e.target===$('#more')&&e.key==='ArrowDown'){
+  e.preventDefault();if($('#menu').hidden)togglePop($('#more'));$('#menu button').focus();
+ }
+});
+$('#menu').addEventListener('keydown',e=>{
+ if(!['ArrowUp','ArrowDown'].includes(e.key))return;
+ e.preventDefault();
+ const options=$$('#menu button');
+ options[(options.indexOf(e.target)+(e.key==='ArrowDown'?1:-1)+options.length)%options.length].focus();
+});
+
+function collection() {
+  const motifs = {
+    Genetica:'M10 3c0 18 20 16 20 34M30 3c0 18-20 16-20 34M11 8h18M14 13h12M15 27h10M11 32h18',
+    Farmacologie:'M7 22 22 7a7.8 7.8 0 0 1 11 11L18 33A7.8 7.8 0 0 1 7 22Zm7-7 11 11M22 12l3-3',
+    Histologie:'M6 20a14 14 0 1 0 28 0 14 14 0 1 0-28 0M15 18a5 5 0 1 0 10 0 5 5 0 1 0-10 0M21 27h1M11 16h1M28 22h1',
+    Fiziologie:'M3 20h8l4-8 5 17 4-23 4 14h9M8 14a14 14 0 0 1 24-2M8 25a14 14 0 0 0 24 1',
+    Fiziopatologie:'M4 20h8l4-5 5 11 4-6h11M8 13A14 14 0 0 1 32 13M8 27a14 14 0 0 0 24 0M20 3v6m0 22v6',
+    Microbiologie:'M9 20a11 11 0 1 0 22 0 11 11 0 1 0-22 0M20 4v5m0 22v5M4 20h5m22 0h5M8 8l5 5m14 14 5 5M8 32l5-5m14-14 5-5M15 21l2 2m4-8 3 3m-1 6h1',
+    Embriologie:'M5 20a15 15 0 1 0 30 0 15 15 0 0 0-30 0M23 27c-11 0-13-15-4-15a6 6 0 0 1 4 10c6-1 7 5 0 5Z',
+    Anatopatologie:'M19 11 12 6 5 11v9l7 5 7-5zm2 0 7-5 7 5v9l-7 5-7-5zm-8 16 7-5 7 5v5l-7 4-7-4Z'
+  };
+  const symbol = s=>`<svg class="motif" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${motifs[s.id]}"/></svg>`;
+ $('#menu').innerHTML=pending.map(s=>`<button data-subject="${s.id}" class="line">${esc(s.nume)}<small>${esc(s.nota)}</small></button>`).join('');
+ $('#active').innerHTML=[genetics,pharma].map(s=>`<button class="surface subject" data-subject="${s.id}">
+   <span class="line"><span class="inline">${symbol(s)}<span><span class="name">${esc(s.nume)}</span><small>${s===genetics?data.totalTestate+' / '+data.totalCerinte+' cerințe testate':esc(s.nota)}</small></span></span>
+   <span class="inline start">${s===genetics?'<span class="chip acc">'+data.totalFragile+' de reluat</span>':''}${ic('arrow',18)}</span></span>
+   ${bar(totals[s.id],s===genetics?data.totalCerinte:entries)}</button>`).join('');
+ $('#dormant').innerHTML=pending.map(s=>`<button class="subject sleep surface line" data-subject="${s.id}">
+   <span class="inline">${symbol(s)}<span><span class="name">${esc(s.nume)}</span><small>${esc(s.nota)}</small></span></span>
+   <span class="start inline">Începe ${ic('arrow',16)}</span></button>`).join('');
+}
+
+// Navigare, cote și lista materiilor
+const scroller=$('#home'),rail=$('.rail'),homeNav=$('[href="#acasa"]'),planNav=$('[href="#harta"]');
+function goTo(anchor){
+ if(anchor==='#acasa')scroller.scrollTo({top:0});
+ else $(anchor).scrollIntoView({block:'start'});
+}
+function moveRail(button){
+ const mark=$('#railMark');
+ mark.style.transform='translateY('+(button.offsetTop+12)+'px)';
+ mark.style.height=Math.max(16,button.offsetHeight-24)+'px';
+}
+function restoreRail(){moveRail($('.nav.on'))}
+function updateRail(){
+ const active=$('#harta').getBoundingClientRect().top<$('.top').getBoundingClientRect().bottom+60?planNav:homeNav;
+ if(active.classList.contains('on'))return;
+ $('.nav.on').removeAttribute('aria-current');
+ $('.nav.on').classList.remove('on');
+ active.classList.add('on');
+ active.setAttribute('aria-current',active===homeNav?'page':'location');
+ restoreRail();
+}
+for(const button of $$('.nav')){
+ button.addEventListener('pointerenter',()=>moveRail(button));
+ button.addEventListener('focus',()=>moveRail(button));
+ button.addEventListener('blur',restoreRail);
+ if(button===homeNav||button===planNav)button.onclick=e=>{e.preventDefault();goTo(button.getAttribute('href'))};
+}
+rail.addEventListener('pointerleave',restoreRail);
+scroller.addEventListener('scroll',updateRail,{passive:true});
+function align(){slide();updateRail();restoreRail()}
+window.addEventListener('resize',align);
+document.fonts.ready.then(align);
+
+const popButtons=[$('#more'),$('#quotaBtn')];
+function closePops(){
+ for(const button of popButtons){
+  button.setAttribute('aria-expanded','false');
+  document.getElementById(button.getAttribute('aria-controls')).hidden=true;
+ }
+}
+function togglePop(button){
+ const show=button.getAttribute('aria-expanded')!=='true';
+ closePops();
+ if(show){
+  button.setAttribute('aria-expanded','true');
+  document.getElementById(button.getAttribute('aria-controls')).hidden=false;
+ }
+}
+for(const button of popButtons)button.onclick=()=>togglePop(button);
+document.addEventListener('click',e=>{
+ if(!e.target.closest('.tabs,#quotas,#quotaBtn'))closePops();
+ const b=e.target.closest('[data-subject]');
+ if(b){
+  chooseSubject(b.dataset.subject,undefined,!!b.closest('#materii'));
+  if(b.closest('#menu'))$('#more').focus({preventScroll:true});
+ }
+});
+document.addEventListener('focusin',e=>{
+ if(!e.target.closest('.tabs,#quotas,#quotaBtn'))closePops();
+});
+
+
+// Notițele din bara de sus rămân locale.
+const cap=$('#cap'),drafts={n:'',i:''},noteKey='tyto.acasa.atlas.notite';
+let notes=[],noteMode='n',toastTimer;
+try{const saved=JSON.parse(localStorage.getItem(noteKey));if(Array.isArray(saved))notes=saved}catch{}
+function toast(text){
+ const element=$('#toast');
+ element.textContent=text;element.classList.add('on');
+ clearTimeout(toastTimer);
+ toastTimer=setTimeout(()=>element.classList.remove('on'),2400);
+}
+function closeNote(){
+ drafts[noteMode]=$('#capTx').value;
+ cap.classList.remove('on');
+}
+function openNote(mode){
+ if(cap.classList.contains('on'))closeNote();
+ closePops();
+ noteMode=mode;
+ const flag=mode==='n';
+ $('#capT').textContent=flag?'Nu-mi place':'Idee';
+ $('#capIc').innerHTML=ICONS[flag?'flag':'bulb'];
+ $('#capCtx').textContent=subject.nume+(current>=0?' · '+chapters[current].nr:'');
+ $('#capWhere').textContent=flag?'Semnalări locale':'Idei locale';
+ $('#history').innerHTML=notes.filter(x=>x.mode===mode).map(x=>`<p>${esc(x.text)}<small>${esc(x.ctx)}</small></p>`).join('');
+ $('#capTx').value=drafts[mode];
+ cap.classList.add('on');
+ $('#capTx').focus();
+}
+function saveNote(){
+ const text=$('#capTx').value.trim();
+ if(!text){$('#capTx').focus();return}
+ notes.unshift({text,mode:noteMode,ctx:$('#capCtx').textContent});
+ let message=noteMode==='n'?'Salvat în semnalări':'Salvat în idei';
+ try{localStorage.setItem(noteKey,JSON.stringify(notes))}catch{message='Păstrat doar în sesiunea curentă'}
+ $('#capTx').value='';closeNote();toast(message);
+}
+$$('[data-cap]').forEach(button=>button.onclick=()=>openNote(button.dataset.cap));
+$('#capSave').onclick=saveNote;
+$('#cap .close').onclick=closeNote;
+document.addEventListener('pointerdown',e=>{
+ if(cap.classList.contains('on')&&!e.target.closest('#cap,[data-cap]'))closeNote();
+});
+
+// Paleta Atlas. Cerințele și termenii folosesc indexul local din atlas.html.
+const pal=$('#palette'),pq=$('#pq'),pres=$('#pres');
+const norm=text=>String(text).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+const navigate=url=>()=>{location.href=url};
+const openPage=n=>()=>window.open(bookPage(n),'_blank','noopener');
+const commands=[];
+function register(group,icon,title,sub,run,alias=''){
+ commands.push({group,icon,title,sub,run,search:norm(title+' '+alias)});
+}
+function buildCommands(){
+ register('Acțiuni','player-play','Continuă runda','Genetică · Cap. I',navigate(resumeURL),'sesiunea de azi');
+ register('Acțiuni','route','Antrenează fragilele',data.totalFragile+' cerințe',navigate(reviewURL),'reveniri de reluat');
+ register('Acțiuni','stars','Deschide atlasul','Atlas',navigate('atlas.html'));
+ register('Acțiuni','flag','Semnalează ceva ce nu-ți place','⌘⇧N',()=>openNote('n'));
+ register('Acțiuni','bulb','Notează o idee','⌘⇧I',()=>openNote('i'));
+ register('Acțiuni','quota','Cote agenți','',()=>togglePop($('#quotaBtn')));
+ for(const el of $$('.rail a:not([href="atlas.html"])')){
+  const url=el.getAttribute('href');
+  register('Navigare',el.querySelector('svg').dataset.ic,el.getAttribute('aria-label'),'',url[0]==='#'?()=>goTo(url):navigate(url));
+ }
+ register('Navigare','books','Materiile tale','',()=>goTo('#materii'));
+ for(const s of [genetics,pharma,...pending])register('Materii','books',s.nume,s.nota,()=>chooseSubject(s.id,undefined,true));
+ data.capitole.forEach((c,i)=>{
+  register('Capitole','book-2',c.eticheta,'Cap. '+c.nr+' · p. '+c.de,()=>chooseSubject(genetics.id,i,true),c.titlu+' capitol '+(i+1)+' capitolul '+c.nr);
+  register('Grile','school','Grile · '+c.eticheta,c.grile+' grile',navigate(quiz(c)),c.titlu);
+ });
+ for(const [id,title] of indexAtlas.termeni)register('Dicționar Apis','book-2',title,'',navigate('gpt/cognito-apis.html?termen='+encodeURIComponent(id)));
+ for(const [title,page] of indexAtlas.sectiuni)register('Secțiuni','file-text',title,'p. '+page,openPage(page+3));
+ for(const [title,page] of indexAtlas.cerinte)register('Cerințe','point',title,'p. '+page,openPage(page+3));
+}
+let hits=[],cursor=-1;
+function highlight(n,scroll=true){
+ if(!hits.length)return;
+ const old=pres.querySelector('.on');
+ if(old){old.classList.remove('on');old.setAttribute('aria-selected','false')}
+ cursor=(n+hits.length)%hits.length;
+ const next=$('#option-'+cursor);
+ next.classList.add('on');next.setAttribute('aria-selected','true');
+ pq.setAttribute('aria-activedescendant',next.id);
+ if(scroll)next.scrollIntoView({block:'nearest',behavior:'instant'});
+}
+function search(){
+ const term=norm(pq.value),words=term.split(/\s+/),page=term.match(/^(?:p(?:agina)?\.?\s*)?(\d{1,3})$/);
+ const match=c=>words.every(w=>c.search.includes(w));
+ hits=term?commands.filter(match).slice(0,60):commands.filter(c=>c.group==='Acțiuni'||c.group==='Navigare');
+ if(page&&+page[1]>0&&+page[1]<=170){
+  const n=+page[1],chapter=data.capitole.filter(c=>c.de<=n).pop();
+  hits=commands.filter(c=>c.sub==='p. '+n);
+  hits.unshift({group:'Pașcanu 2005',icon:'file-text',title:'Deschide carte p. '+n,sub:chapter?.eticheta||'',run:openPage(n+3)});
+ }
+ let group='',html='';
+ hits.forEach((c,i)=>{
+  if(c.group!==group){group=c.group;html+=`<div class="pg" role="presentation">${esc(group)}</div>`}
+  html+=`<div class="pr" role="option" aria-selected="false" id="option-${i}" data-index="${i}">${ic(c.icon,16)}<span class="lt" title="${esc(c.title)}">${esc(c.title)}</span><small>${esc(c.sub)}</small></div>`;
+ });
+ pres.innerHTML=html||'<div class="pg">Nimic găsit. Încearcă un termen sau „p. 17”.</div>';
+ pres.scrollTop=0;pq.removeAttribute('aria-activedescendant');cursor=-1;highlight(0,false);
+}
+function openPalette(){
+ if(pal.open){pal.close();return}
+ if(cap.classList.contains('on'))closeNote();
+ closePops();pq.value='';search();pal.showModal();pq.focus();
+}
+function run(i){
+ if(!hits[i])return;
+ pal.close();hits[i].run();
+}
+$('#openPal').onclick=openPalette;
+$('#closePal').onclick=()=>pal.close();
+pq.oninput=search;
+pres.onpointermove=e=>{
+ const item=e.target.closest('.pr');
+ if(item&&e.pointerType==='mouse'&&cursor!==+item.dataset.index)highlight(+item.dataset.index,false);
+};
+pres.onclick=e=>{const item=e.target.closest('.pr');if(item)run(+item.dataset.index)};
+pal.onclick=e=>{
+ if(e.target!==pal)return;
+ const r=pal.getBoundingClientRect();
+ if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)pal.close();
+};
+document.addEventListener('keydown',e=>{
+ if(e.isComposing)return;
+ const meta=e.metaKey||e.ctrlKey,key=e.key.toLowerCase();
+ if(meta&&key==='k'){e.preventDefault();openPalette();return}
+ if(pal.open){
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();highlight(cursor+(e.key==='ArrowDown'?1:-1))}
+  if(e.key==='Enter'&&e.target===pq){e.preventDefault();run(cursor)}
+  return;
+ }
+ if(meta&&e.shiftKey&&['n','i'].includes(key)){e.preventDefault();openNote(key);return}
+ if(cap.classList.contains('on')){
+  if(e.key==='Escape')closeNote();
+  if(e.target===$('#capTx')&&e.key==='Enter'&&!e.shiftKey){e.preventDefault();saveNote()}
+  return;
+ }
+ if(e.key==='Escape'){
+  const button=popButtons.find(b=>b.getAttribute('aria-expanded')==='true');
+  if(button){closePops();button.focus({preventScroll:true})}
+ }
+});
+session();
+collection();
+updateMotion();
+chooseSubject(genetics.id);
+buildCommands();
+align();
+</script>
+</body>
+</html>
