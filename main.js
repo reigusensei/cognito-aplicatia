@@ -5,10 +5,11 @@ const {execFile} = require("child_process");
 const path = require("path");
 const fisiere = require("./fisiere");
 
-// numele vine din package.json: „Tyto” (aplicația de acum) sau „Tyto nou” (interfața nouă, INTERFATA.md), construită separat,
-// cu alt identificator și deci cu alt localStorage; amândouă scriu aceleași date prin fisiere.js
+// numele vine din package.json: „Tyto” (aplicația veche) sau „Cognito” (aplicația de studiu, interfața din INTERFATA.md; fost „Tyto nou”),
+// construită separat, cu alt identificator și deci cu alt localStorage; amândouă scriu aceleași date prin fisiere.js.
+// Orice alt nume decât „Tyto” primește interfața nouă, ca numele aplicației să nu decidă comportamentul.
 const NUME = require("./package.json").productName || "Tyto";
-const NOU = NUME === "Tyto nou";
+const NOU = NUME !== "Tyto";
 app.setName(NUME);
 if (!app.requestSingleInstanceLock()) app.quit();
 
@@ -29,7 +30,7 @@ ipcMain.handle("fisiere:paginaSursa", (_ev, radacina, sursa, pagina, latime) => 
 ipcMain.handle("fisiere:marcheazaCitite", (_ev, radacina, sectiune, data, profil) => raspuns(() => fisiere.marcheazaCitite(radacina, sectiune, data, profil)));
 ipcMain.handle("fisiere:anuleazaCitite", (_ev, radacina, cerinte, data, motiv) => raspuns(() => fisiere.anuleazaCitite(radacina, cerinte, data, motiv)));
 
-// „Discută grila” (doar Tyto nou): textul în clipboard, apoi aplicația de chat aleasă în Setări, numai una din listă (open -a).
+// „Discută grila” (doar Cognito): textul în clipboard, apoi aplicația de chat aleasă în Setări, numai una din listă (open -a).
 // Aplicația nu iese ea pe internet: deschide doar aplicația de chat, iar Andrei lipește textul acolo.
 const APLICATII_CHAT = ["Claude", "ChatGPT"];
 function discutaInChat(text, aplicatie) {

@@ -1,7 +1,7 @@
-// Probă pe „Tyto nou” în Electron (main.js, preload.js, fisiere.js, nou.html), pe o copie a datelor:
+// Probă pe Cognito (fost „Tyto nou”) în Electron (main.js, preload.js, fisiere.js, nou.html), pe o copie a datelor:
 // electron test_electron_nou.cjs <folderul Cognito copiat> [folderul pentru capturi]
 // TYTO_HTML=alt.html (în acest folder) încarcă altă interfață, de exemplu versiunea dinainte, pentru capturile „înainte”
-// main.js primește numele „Tyto nou” (ca în construieste-nou.sh) și încarcă nou.html; toate funcțiile din fisiere.js sunt mutate
+// main.js primește numele „Cognito” (ca în construieste-nou.sh) și încarcă nou.html; toate funcțiile din fisiere.js sunt mutate
 // pe copie. Alături de copie se face un Biblioteca/ cu un PDF de probă, ca pagina reală să treacă prin PDFKit, ca în aplicație.
 const path = require("path");
 const fs = require("fs");
@@ -16,9 +16,9 @@ if (!fs.existsSync(LEXP)) { console.log("FAIL copia datelor lipsește: " + LEXP)
 if (fs.realpathSync(ROOT) === fs.realpathSync(path.join(os.homedir(), "Desktop", "Medicina", "Cognito"))) { console.log("FAIL dă o copie, nu folderul real"); process.exit(1); }
 app.setPath("userData", fs.mkdtempSync(path.join(os.tmpdir(), "tyto-nou-test-")));
 
-// numele aplicației, ca în pachetul construit: „Tyto nou”
+// numele aplicației, ca în pachetul construit: „Cognito”
 const pj = require.resolve("./package.json"), m = new Module(pj);
-m.exports = {...JSON.parse(fs.readFileSync(pj, "utf8")), productName: "Tyto nou"}; m.loaded = true; m.filename = pj; require.cache[pj] = m;
+m.exports = {...JSON.parse(fs.readFileSync(pj, "utf8")), productName: "Cognito"}; m.loaded = true; m.filename = pj; require.cache[pj] = m;
 const loadFile = BrowserWindow.prototype.loadFile;
 BrowserWindow.prototype.loadFile = function (f, o) { return loadFile.call(this, String(f).replace(/index\.html$/, process.env.TYTO_HTML || "nou.html"), o); };
 
@@ -78,8 +78,8 @@ app.whenReady().then(async () => {
   const captura = async nume => { if (!CAPT) return; fs.mkdirSync(CAPT, {recursive: true}); fs.writeFileSync(path.join(CAPT, nume + ".png"), (await win.webContents.capturePage()).toPNG()); };
   await asteapta(() => js(`!document.querySelector("#start").hidden`).catch(() => false), 10000);
   await sleep(300);
-  ok("„Tyto nou” pornește din main.js, cu interfața nouă și datele din copie", await js(`!document.querySelector("#shell").hidden && !!document.querySelector("#testeaza")`) && win.getTitle().startsWith("Tyto"), win.getTitle());
-  ok("numele aplicației e „Tyto nou” (alt localStorage decât Tyto)", app.getName() === "Tyto nou", app.getName());
+  ok("Cognito pornește din main.js, cu interfața nouă și datele din copie", await js(`!document.querySelector("#shell").hidden && !!document.querySelector("#testeaza")`) && win.getTitle() === "Cognito", win.getTitle());
+  ok("numele aplicației e „Cognito” (alt localStorage decât Tyto)", app.getName() === "Cognito", app.getName());
   ok("pagina n-are acces la Node (izolată)", await js(`typeof require === "undefined" && typeof process === "undefined"`));
   const chei = await js(`Object.keys(window.tytoFisiere).sort().join(",")`);
   ok("modulul de fișiere e singura legătură cu discul, cu funcțiile noi (semnalări, idei, pagina sursei, anularea citirii)", chei === "actualizeazaLexic,adaugaSemnalare,anuleazaCitite,citeste,citesteRegistru,citesteSemnalari,inchide,laInchidere,marcheazaCitite,paginaSursa,salveazaIncercareGrila,salveazaRundaGrile", chei);

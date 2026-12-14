@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Tyto nou</title>
-<meta name="description" content="Tyto nou: interfața nouă a aplicației de studiu (INTERFATA.md). Bară laterală (Start, Teste, Progres, Dicționar, Bibliotecă), bara de sus cu calea, căutarea ⌘K și semnalările; testele (Grile, Piese, Definiții, Cifre, Nume, Liste) cu verdictul, justificările, pagina reală și fișa termenului peste test. Atlas ceresc vechi, pe hârtie deschisă.">
+<title>Cognito</title>
+<meta name="description" content="Cognito: aplicația de studiu (INTERFATA.md). Bară laterală (Start, Teste, Progres, Dicționar, Bibliotecă), bara de sus cu calea, căutarea ⌘K și semnalările; testele (Grile, Piese, Definiții, Cifre, Nume, Liste) cu verdictul, justificările, pagina reală și fișa termenului peste test. Atlas ceresc vechi, pe hârtie deschisă.">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="stylesheet" href="fonturi/nou.css">
 <style>
-/* Tyto nou (INTERFATA.md §6). Culorile stau în variabile, ca tema de noapte să se adauge fără a reface ecranele. */
+/* Cognito (INTERFATA.md §6). Culorile stau în variabile, ca tema de noapte să se adauge fără a reface ecranele. */
 :root{color-scheme:light;
   --bg:#ECE7DB;--harta:#F3EFE5;--pan:#FAF8F2;--pan2:#F6F2E9;--ink:#1E2228;--ink2:#3A3F45;--mut:#6B6862;
   --ln:rgba(30,34,40,.11);--ln2:rgba(30,34,40,.2);--acc:#A3472B;--accbg:rgba(163,71,43,.09);--alama:#9C7A43;
@@ -390,12 +390,12 @@ body.focus .pgb{font-size:14px}
   <p class="small lent" id="incarcLent" hidden></p>
 </div>
 <div id="nodesk" class="setup" hidden>
-  <h1>Tyto nou</h1>
-  <p>Aplicația citește registrul, harta lexicului și banca de date direct din folderul Cognito, așa că merge doar ca aplicație Mac: deschide „Tyto nou” din Applications.</p>
+  <h1>Cognito</h1>
+  <p>Aplicația citește registrul, harta lexicului și banca de date direct din folderul Cognito, așa că merge doar ca aplicație Mac: deschide „Cognito” din Applications.</p>
   <p id="nodeskmsg" class="small"></p>
 </div>
 <div id="setup" class="setup" hidden>
-  <h1>Tyto nou</h1>
+  <h1>Cognito</h1>
   <p>Interfața nouă a lui Tyto, pe aceleași date: progresul se scrie în harta lexicului și în registru, ca în Tyto.</p>
   <label class="small" for="root">Folderul Cognito</label>
   <input type="text" id="root" style="margin:6px 0 12px">
@@ -405,7 +405,7 @@ body.focus .pgb{font-size:14px}
 
 <div class="shell" id="shell" hidden>
   <nav class="side" aria-label="Navigare">
-    <div class="brand"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="none" stroke="currentColor" stroke-width="1"/><circle cx="20" cy="20" r="12.5" fill="none" stroke="currentColor" stroke-width=".6" stroke-dasharray="1.2 2"/><path d="M20 3v4M20 33v4M3 20h4M33 20h4" stroke="currentColor" stroke-width="1"/><path d="M20 9l2.4 8.6L31 20l-8.6 2.4L20 31l-2.4-8.6L9 20l8.6-2.4z" fill="none" stroke="currentColor" stroke-width=".9"/><circle cx="20" cy="20" r="1.6" fill="#A3472B"/></svg>Tyto <small>nou</small></div>
+    <div class="brand"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="none" stroke="currentColor" stroke-width="1"/><circle cx="20" cy="20" r="12.5" fill="none" stroke="currentColor" stroke-width=".6" stroke-dasharray="1.2 2"/><path d="M20 3v4M20 33v4M3 20h4M33 20h4" stroke="currentColor" stroke-width="1"/><path d="M20 9l2.4 8.6L31 20l-8.6 2.4L20 31l-2.4-8.6L9 20l8.6-2.4z" fill="none" stroke="currentColor" stroke-width=".9"/><circle cx="20" cy="20" r="1.6" fill="#A3472B"/></svg>Cognito</div>
     <button class="nav" data-nav="start"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>Start</button>
     <button class="nav" data-nav="teste"><svg viewBox="0 0 24 24"><path d="M9 11l2 2 4-4"/><rect x="4" y="4" width="16" height="16" rx="3"/></svg>Teste</button>
     <button class="nav" data-nav="progres"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0"/><path d="M8 16l2-6 6-2-2 6z"/></svg>Progres</button>
@@ -1087,7 +1087,7 @@ function activitateDeReluat() {
 }
 
 
-// ======================================================================= Tyto nou: rama (INTERFATA.md §4–5)
+// ======================================================================= Cognito: rama (INTERFATA.md §4–5)
 // Bara laterală, bara de sus cu calea, ⌘K, ⌘⇧N și ⌘⇧I, stiva de navigare, Start, Teste, panoul sursei și fișa termenului.
 // Regulile rundelor sunt în runde.js, comun cu index.html.
 const ovr = () => !$("#drawer").hidden || !$("#pal").hidden || !$("#cap").hidden || !$("#closing").hidden;
@@ -1383,7 +1383,7 @@ function deschideSursa(pag) {
   const cheie = src ? src.id + "|" + pdf : "";
   if (!src) pune(`<div class="wait">Grila nu are o sursă în registru.</div>`);
   else if (PAGINI.has(cheie)) pune(`<img alt="Pagina ${pag} din ${esc(titluSursa(src))}" src="${PAGINI.get(cheie)}">`);
-  else if (!F.paginaSursa) pune(`<div class="wait">Imaginea paginii se vede doar în aplicația „Tyto nou”.</div>`);
+  else if (!F.paginaSursa) pune(`<div class="wait">Imaginea paginii se vede doar în aplicația „Cognito”.</div>`);
   else F.paginaSursa(ROOT, src.id, pdf, 1400).then(r => { PAGINI.set(cheie, r.img); pune(`<img alt="Pagina ${pag} din ${esc(titluSursa(src))}" src="${r.img}">`); })
     .catch(e => pune(`<div class="wait">Pagina nu s-a putut deschide: ${esc(e && e.message)}</div>`));
   $("#sX").onclick = () => inchideSursa();

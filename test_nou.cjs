@@ -1,4 +1,4 @@
-// Testul interfeței noi („Tyto nou”, INTERFATA.md §8, etapele 1 și 2), pe o copie a datelor:
+// Testul interfeței noi (Cognito, fost „Tyto nou”; INTERFATA.md §8, etapele 1 și 2), pe o copie a datelor:
 // node test_nou.cjs nou.html <folderul Cognito copiat>
 // Copia are nevoie de Sistem/ cu cele trei fișiere JSON. Testul face în copie Sistem/cognito.db cu ../Sistem/registru.py
 // (rulat cu --dosar pe copie) și proba_registru.json, iar alături de copie un Biblioteca/ cu un PDF de probă (pentru pagina reală).
@@ -611,7 +611,7 @@ function corecteAfisate(a) { const bune = CORECTE[item(a)], ord = afisate(a); re
   a.click(a.$("#gdiscuta")); await pana(() => apeluri.length > 2);
   ok("aplicația aleasă în Setări se ține minte și se folosește; „doar copiază” nu deschide nimic",
     apeluri[1].app === "ChatGPT" && apeluri[2].app === null && a.storage()["tyto2.chat"] === '""' && apeluri[2].t === td, apeluri.map(x => x.app).join(","));
-  ok("main.js deschide doar o aplicație din listă (open -a), iar preload.js dă tytoChat doar în Tyto nou",
+  ok("main.js deschide doar o aplicație din listă (open -a), iar preload.js dă tytoChat doar în Cognito",
     /APLICATII_CHAT = \["Claude", "ChatGPT"\]/.test(fs.readFileSync(path.join(__dirname, "main.js"), "utf8")) && /if \(NOU\) ipcMain\.handle\("chat:discuta"/.test(fs.readFileSync(path.join(__dirname, "main.js"), "utf8")) &&
     /if \(NOU\) contextBridge\.exposeInMainWorld\("tytoChat"/.test(fs.readFileSync(path.join(__dirname, "preload.js"), "utf8")));
   ok("nicio eroare în pagină („Discută grila”)", !a.errors.length, a.errors.join(" | "));

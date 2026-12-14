@@ -1,4 +1,4 @@
-# Tyto nou: specificația interfeței
+# Cognito: specificația interfeței
 
 Scrisă de Octopus (Claude) pe 10 decembrie 2026, din propunerea mea, din propunerea lui GPT (Echipa/Jurnal.md, „Atlasul Tyto · feedback”) și din ce a cerut Andrei. Prototipurile de referință sunt în `Aplicatia/prototip/`: `atlas.html` pentru stil, iar `hartie.html` și `octopus-hartie.html` arată ce s-a respins.
 
@@ -28,10 +28,10 @@ Interfața costă cel mai puțin la sarcina 1 și cel mai mult la 5.
 ## 3. Cum se construiește, fără risc
 
 - Ramura Git `interfata-noua`. Aplicația actuală rămâne neatinsă și folosibilă.
-- A doua aplicație, **„Tyto nou”** (alt nume și alt identificator de aplicație în `construieste.sh`), care citește și scrie **aceleași date** prin **același** `fisiere.js`, cu același lacăt.
+- A doua aplicație, **Cognito** (fost „Tyto nou”; alt nume și alt identificator de aplicație în `construieste.sh`), care citește și scrie **aceleași date** prin **același** `fisiere.js`, cu același lacăt.
 - **Formatele datelor nu se schimbă.** Logica existentă (runde, trepte, verdicte, încercări, selecție, registru) se păstrează și se mută în module reutilizate. Se rescrie doar stratul de interfață.
 - **Construcția merge pe etape** (§8). După fiecare etapă: testele vechi trec, testele noi ale etapei trec, revizia lui GPT, apoi proba lui Andrei.
-- Când toate etapele sunt gata și Andrei e de acord, „Tyto nou” devine aplicația principală.
+- Când toate etapele sunt gata și Andrei e de acord, Cognito (fost „Tyto nou”) devine aplicația principală.
 
 ## 4. Structura
 

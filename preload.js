@@ -7,7 +7,7 @@ async function apel(canal, ...args) {
   return r ? r.rezultat : undefined;
 }
 
-// „Tyto nou” (main.js trimite --tyto-nou) mai primește semnalările, ideile, pagina reală din Biblioteca/ și „Anulează” după „Am citit”
+// Cognito (fost „Tyto nou”; main.js trimite --tyto-nou) mai primește semnalările, ideile, pagina reală din Biblioteca/ și „Anulează” după „Am citit”
 const NOU = process.argv.includes("--tyto-nou");
 const extra = NOU ? {
   adaugaSemnalare: (radacina, fel, intrare) => apel("fisiere:adaugaSemnalare", radacina, fel, intrare),
@@ -16,7 +16,7 @@ const extra = NOU ? {
   anuleazaCitite: (radacina, cerinte, data, motiv) => apel("fisiere:anuleazaCitite", radacina, cerinte, data, motiv),
 } : {};
 
-// „Discută grila” (Tyto nou): copiază textul și deschide aplicația de chat; separat de fișiere
+// „Discută grila” (Cognito): copiază textul și deschide aplicația de chat; separat de fișiere
 if (NOU) contextBridge.exposeInMainWorld("tytoChat", {discuta: (text, aplicatie) => apel("chat:discuta", text, aplicatie)});
 
 contextBridge.exposeInMainWorld("tytoFisiere", {
