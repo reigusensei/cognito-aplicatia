@@ -877,7 +877,7 @@ function corecteAfisate(a) { const bune = CORECTE[item(a)], ord = afisate(a); re
   ok("…și tot ea îl pornește", foc() && item(a) === gf);
   ok("în focus, bara laterală, bara de sus, filele, eticheta, contorul și butoanele secundare se ascund; progresul rămâne o linie subțire",
     /body\.focus \.side,body\.focus \.topbar,body\.focus \.ttabs\{display:none\}/.test(html) && /body\.focus #gmain \.meta,body\.focus #granguri,body\.focus #gask\{display:none\}/.test(html) &&
-    /body\.focus #grile \.tmeta>span\{display:none\}/.test(html) && /body\.focus #gact>:not\(#gok\):not\(#gnext\):not\(\.sp\)\{display:none\}/.test(html) && /body\.focus #gseg i\{max-width:none;height:2px\}/.test(html));
+    /body\.focus #grile \.tmeta>span\{display:none\}/.test(html) && /body\.focus #gact>:not\(#gok\):not\(#gnext\):not\(#ginc\):not\(\.sp\)\{display:none\}/.test(html) && /body\.focus #gseg i\{max-width:none;height:2px\}/.test(html));
   ok("în focus, grila ocupă lățimea de citit a ferestrei, cu literă mai mare", /body\.focus #gmain\{max-width:min\(940px,100%\)\}/.test(html) && /body\.focus \.gopt\{font-size:19px/.test(html) && /body\.focus #gmain \.prompt\.long\{font-size:clamp\(20px/.test(html));
   const b0 = corecteAfisate(a); bifeazaTaste(a, b0);
   ok("în focus, tastele A–E bifează ca înainte", a.$$("#gmain .gopt[aria-checked=true]").length === b0.length && foc());
@@ -1130,6 +1130,70 @@ function corecteAfisate(a) { const bune = CORECTE[item(a)], ord = afisate(a); re
     a.click(a.$("#gfocus"));
     ok("nicio eroare în pagină (sarcina 365)", !a.errors.length, a.errors.join(" | "));
     a.close();
+  }
+
+  // ================================================================== SARCINA 389: încrederea („sigur” / „ghicesc”) la grile
+  {
+    { const d = new DatabaseSync(DB); d.prepare("DELETE FROM runde").run(); d.close(); }
+    const raspunsDe = id => { const r = sql("SELECT raspuns, verdict FROM incercari WHERE id = ?", id)[0]; return r ? {...JSON.parse(r.raspuns), verdict: r.verdict} : null; };
+    const ultimaInc = it => sql("SELECT id FROM incercari WHERE item = ? ORDER BY rowid DESC LIMIT 1", it).map(r => r.id)[0];
+    const nInc = () => sql("SELECT COUNT(*) n FROM incercari")[0].n;
+    let a = await deschide();
+    a.w.startGrile({k: "tot"}); await pana(() => !!item(a));
+    const btn = () => a.$$("#ginc .ginc").map(b => b.dataset.inc + ":" + b.getAttribute("aria-pressed")).join(",");
+    ok("înainte de „Verifică”: „Sigur” (S) și „Ghicesc” (G), niciunul ales implicit", btn() === "sigur:false,ghicesc:false" && /Sigur/.test(a.$("#ginc").textContent) && /Ghicesc/.test(a.$("#ginc").textContent), btn());
+    a.key("s"); const s1 = btn(); a.key("s"); const s2 = btn(); a.key("g"); const s3 = btn();
+    ok("tastele S și G aleg încrederea; a doua apăsare o scoate", s1 === "sigur:true,ghicesc:false" && s2 === "sigur:false,ghicesc:false" && s3 === "sigur:false,ghicesc:true", [s1, s2, s3].join(" | "));
+    // 1) ghicesc + corect → „de confirmat”
+    let n0 = nInc();
+    const i1 = item(a); bifeazaTaste(a, corecteAfisate(a)); a.click(a.$("#gok"));
+    await pana(() => !!a.$("#gnext")); await pana(() => nInc() > n0);
+    const r1 = raspunsDe(ultimaInc(i1));
+    ok("încrederea se salvează în răspunsul încercării (raspuns.incredere = „ghicesc”)", !!r1 && r1.incredere === "ghicesc" && r1.verdict === "corect", JSON.stringify(r1));
+    ok("„ghicesc și corect” apare ca „de confirmat”", !!a.$("#gincet .badge.dc") && /de confirmat/.test(a.$("#gincet").textContent) && /Doar greșelile/.test(a.$("#gincet").textContent) && !a.$("#gexp.desfacuta"), a.$("#gfb").textContent);
+    // 2) sigur + greșit → eticheta sanguină și explicația desfăcută
+    a.click(a.$("#gnext")); await pana(() => !!a.$("#gok"));
+    n0 = nInc();
+    const i2 = item(a); a.click(a.$('#ginc [data-inc="sigur"]')); bifeazaTaste(a, ["A", "B", "C", "D", "E"]); a.click(a.$("#gok"));
+    await pana(() => !!a.$("#gnext")); await pana(() => nInc() > n0);
+    const r2 = raspunsDe(ultimaInc(i2));
+    ok("„sigur și greșit”: încrederea salvată și eticheta vizibilă, sanguină", !!r2 && r2.incredere === "sigur" && r2.verdict === "gresit" && !!a.$("#gincet .badge.sg") && /sigur, dar greșit/.test(a.$("#gincet").textContent) &&
+      /\.badge\.sg\{color:var\(--pan\);background:var\(--bad\)/.test(html), JSON.stringify(r2));
+    ok("…și explicația se deschide desfăcută: toate justificările variantelor, la vedere", !!a.$("#gexp.desfacuta") && a.$$("#gmain .gopt.vd").length === 5 && a.$$("#gmain .gopt.vd").every(d => d.classList.contains("deschisa")));
+    // reluarea după repornire păstrează încrederea pe ecranul de verdict
+    await sleep(80);
+    const st = a.storage(); a.close(); a = await deschide(st);
+    a.key("Enter"); await pana(() => !!item(a));
+    ok("runda reluată arată același verdict, cu „sigur, dar greșit”", item(a) === i2 && !!a.$("#gnext") && !!a.$("#gincet .badge.sg"), item(a));
+    // 3) fără alegere: nimic nou
+    a.click(a.$("#gnext")); await pana(() => !!a.$("#gok"));
+    n0 = nInc();
+    const i3 = item(a); bifeazaTaste(a, corecteAfisate(a)); a.click(a.$("#gok"));
+    await pana(() => !!a.$("#gnext")); await pana(() => nInc() > n0);
+    const r3 = raspunsDe(ultimaInc(i3));
+    ok("fără alegere: răspunsul nu are încredere și verdictul arată ca înainte", !!r3 && !("incredere" in r3) && r3.verdict === "corect" && !a.$("#gincet") && !a.$("#gexp.desfacuta"), JSON.stringify(r3));
+    ok("nicio eroare în pagină (sarcina 389)", !a.errors.length, a.errors.join(" | "));
+    await sleep(80); a.close();
+    // „Doar greșelile”, după repornire (din bază): greșitele și cele de confirmat
+    a = await deschide();
+    a.click(a.$("#doarGresite")); await pana(() => !!item(a));
+    await pana(() => { const r = sql("SELECT continut FROM runde WHERE tip = 'grile'")[0]; return !!r && JSON.parse(r.continut).sc.k === "gresite"; });
+    const gres = new Set(JSON.parse(sql("SELECT continut FROM runde WHERE tip = 'grile'")[0].continut).itemi.map(x => x.item));
+    a.click(a.$('.side [data-nav="start"]')); await sleep(20);
+    const ngrSql = sql("SELECT x.item FROM incercari x JOIN itemi i ON i.id = x.item AND i.revizie = x.revizie WHERE x.rowid = (SELECT y.rowid FROM incercari y WHERE y.item = x.item AND y.revizie = x.revizie ORDER BY y.data DESC, y.rowid DESC LIMIT 1) AND x.verdict != 'corect'").length;
+    ok("„ghicesc și corect” intră la „Doar greșelile”, „sigur și greșit” la fel, iar cea fără alegere, corectă, nu", gres.has(i1) && gres.has(i2) && !gres.has(i3) &&
+      a.$("#doarGresite").textContent.includes(`(${ngrSql + 1})`), [...gres].join(",") + " / " + a.$("#doarGresite").textContent + " / " + ngrSql);
+    a.close();
+    // până la un răspuns corect sigur: un corect fără alegere o lasă de confirmat, unul sigur o scoate
+    const rev1 = sql("SELECT revizie FROM itemi WHERE id = ?", i1)[0].revizie;
+    const incerc = (id, incredere, min) => fisiere.salveazaIncercareGrila(ROOT, {id, item: i1, revizie: rev1, data: `2099-01-01T10:0${min}:00`,
+      raspuns: {bifate: CORECTE[i1], afisare: "ABCDE".split(""), ...(incredere ? {incredere} : {})}, timp_ms: 1000, traseu: "obisnuit"});
+    const ultima1 = async () => (await fisiere.citesteRegistru(ROOT)).ultime.find(u => u.item === i1);
+    await incerc("t389-1", null, 1); const u1 = await ultima1();
+    await incerc("t389-2", "sigur", 2); const u2 = await ultima1();
+    const rea = await incerc("t389-3", "poate", 3).then(() => false, e => /Încrederea/.test(e.message));
+    ok("„de confirmat” rămâne după un corect fără alegere și dispare după un corect sigur; altă valoare de încredere e refuzată",
+      !!u1 && u1.de_confirmat === true && u1.incredere == null && !!u2 && u2.de_confirmat === false && u2.incredere === "sigur" && rea, JSON.stringify([u1, u2]));
   }
 
   // ------------------------------------------------------------------ fisiere.js: semnalările sub lacătul comun

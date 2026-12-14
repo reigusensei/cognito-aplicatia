@@ -281,8 +281,15 @@ async function citesteRegistru(radacina) {
       itemi, profiluri,
       // starea și ultima încercare contează doar pe revizia curentă a itemului (o cheie corectată pornește de la zero)
       stari: toate(db, "SELECT s.* FROM stari s JOIN itemi i ON i.id = s.item AND s.revizie = i.revizie"),
-      ultime: toate(db, "SELECT x.item, x.verdict, x.data FROM incercari x JOIN itemi i ON i.id = x.item AND x.revizie = i.revizie " +
-        "WHERE x.rowid = (SELECT y.rowid FROM incercari y WHERE y.item = x.item AND y.revizie = x.revizie ORDER BY y.data DESC, y.rowid DESC LIMIT 1)"),
+      // incredere: „sigur” / „ghicesc” / null, din raspuns (sarcina 389); de_confirmat = 1 dacă grila a fost ghicită corect
+      // pe revizia curentă și n-a avut după aceea un răspuns corect sigur (Cognito o pune la „Doar greșelile”)
+      ultime: toate(db, "SELECT x.item, x.verdict, x.data, " + INCREDERE_SQL("x") + " AS incredere, " +
+        "EXISTS (SELECT 1 FROM incercari g WHERE g.item = x.item AND g.revizie = x.revizie AND g.verdict = 'corect' AND " + INCREDERE_SQL("g") + " = 'ghicesc' " +
+        "AND NOT EXISTS (SELECT 1 FROM incercari s WHERE s.item = g.item AND s.revizie = g.revizie AND s.verdict = 'corect' AND " + INCREDERE_SQL("s") + " = 'sigur' " +
+        "AND (s.data > g.data OR (s.data = g.data AND s.rowid > g.rowid)))) AS de_confirmat " +
+        "FROM incercari x JOIN itemi i ON i.id = x.item AND x.revizie = i.revizie " +
+        "WHERE x.rowid = (SELECT y.rowid FROM incercari y WHERE y.item = x.item AND y.revizie = x.revizie ORDER BY y.data DESC, y.rowid DESC LIMIT 1)")
+        .map(u => ({...u, de_confirmat: !!u.de_confirmat})),
       citiri: toate(db, "SELECT cerinta, data FROM citiri"),
       ranguri: toate(db, "SELECT cerinta, rang, itemi, testata, verificata, confirmata FROM cerinte_ranguri"),
       // pe profil: doar itemii eligibili (profil_itemi), ca grila cu o pagină din afara bibliografiei să nu crediteze harta
@@ -302,11 +309,16 @@ async function citesteRegistru(radacina) {
 // Aceeași încercare (același id) scrisă de două ori rămâne una.
 // runda (opțional): starea rundei în curs după acest răspuns, scrisă în aceeași tranzacție (null o șterge).
 // Răspunsul acestei încercări din rundă primește verdictul și eligibilitatea în scor consemnate în incercari.
+// încrederea dată la o încercare de grilă (câmpul raspuns, JSON); un răspuns care nu e JSON valid nu are încredere
+const INCREDERE_SQL = t => `CASE WHEN json_valid(${t}.raspuns) THEN json_extract(${t}.raspuns, '$.incredere') END`;
+
 async function salveazaIncercareGrila(radacina, inc, runda) {
   if (!inc || typeof inc.id !== "string" || !inc.id || typeof inc.item !== "string") throw new Error("Încercarea nu are un identificator sau un item.");
   if (!/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d/.test(String(inc.data || ""))) throw new Error("Încercarea nu are data.");
   const bifate = [...new Set((inc.raspuns && inc.raspuns.bifate) || [])].sort();
   if (!bifate.every(l => /^[A-E]$/.test(l))) throw new Error("Răspunsul conține alte litere decât A–E.");
+  const incredere = inc.raspuns && inc.raspuns.incredere;
+  if (incredere != null && incredere !== "sigur" && incredere !== "ghicesc") throw new Error("Încrederea poate fi doar „sigur” sau „ghicesc”.");
   const r = await cuBaza(radacina, db => {
     db.exec("BEGIN IMMEDIATE");
     try {

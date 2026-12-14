@@ -172,7 +172,14 @@ main.tm{max-width:780px;margin:0 auto}
 #gfb .fb.gverd.bad{border-color:var(--bad);background:var(--badbg)}
 #gfb .fb.gverd>b:first-child{font:700 28px/1.15 var(--txt)}
 #gfb .fb.gverd p{margin:0}
-#gfb .fb.gverd .gdif,#gfb .fb.gverd .dec{flex-basis:100%}
+#gfb .fb.gverd .gdif,#gfb .fb.gverd .dec,#gfb .fb.gverd .ginc-et{flex-basis:100%}
+#ginc{display:inline-flex;gap:6px;margin-right:6px}
+#ginc .ginc kbd{margin-right:6px;font-size:11px;opacity:.75}
+#ginc .ginc[aria-pressed="true"]{color:var(--ink);border-color:var(--ink2);background:var(--accbg)}
+#ginc .ginc[data-inc="sigur"][aria-pressed="true"]{border-color:var(--ok);background:var(--okbg)}
+.badge.sg{color:var(--pan);background:var(--bad);border-color:var(--bad);font-weight:700}
+.badge.dc{color:var(--alama);border-color:rgba(156,122,67,.45);background:rgba(156,122,67,.1)}
+#gfb .ginc-et.sg{color:var(--bad)}
 /* explicația, sub verdict: de ce e cheia așa, capcana, apoi justificarea fiecărei variante greșite sau omise; „Vezi pagina” la dreapta */
 .gexp{margin:12px 0 0;padding:12px 16px 10px;border:1px solid var(--ln);border-radius:12px;background:var(--pan2)}
 .gexp p{margin:0 0 8px;font:400 16px/1.55 var(--txt);color:var(--ink)}
@@ -449,7 +456,7 @@ body.focus #gseg{max-width:min(940px,100%);margin-bottom:30px}
 body.focus #gseg i{max-width:none;height:2px}
 body.focus #gmain{max-width:min(940px,100%)}
 body.focus #gmain .meta,body.focus #granguri,body.focus #gask{display:none}
-body.focus #gact>:not(#gok):not(#gnext):not(.sp){display:none}
+body.focus #gact>:not(#gok):not(#gnext):not(#ginc):not(.sp){display:none}
 body.focus #gmain .prompt.long{font-size:clamp(20px,2.1vw,24px);line-height:1.45;margin-bottom:18px}
 body.focus .gopts{gap:10px}
 body.focus #gmain .gopts.vdone{gap:7px}
@@ -593,7 +600,7 @@ const {
   elementeDinProfil, sursaInProfil, modeCounts: numaraModurile, itemLabel, optText, correctText, creeazaRundaLexic, salveazaRundaLexic,
   aceeasiRundaLexic, reconstruiesteRundaLexic, raspundeLexic, avanseazaRundaLexic, istoricRundaLexic, progresLexic,
   RANGURI, LIT, zi, indexeazaRegistrul, inScor, sectInclude: contineSectiunea, grileDin: selecteazaGrile, deRevenit: grilaDeRevenit, profilRunda,
-  salveazaRundaGrile, aceeasiRunda, incepeRundaGrile, genereazaRundaGrile, reconstruiesteRundaGrile,
+  salveazaRundaGrile: rundaGrileDinRunde, aceeasiRunda, incepeRundaGrile, genereazaRundaGrile, reconstruiesteRundaGrile,
   pregatesteGrila, reiaVerdictGrila, bifeazaVarianta, avanseazaRundaGrile, raspundeGrila, confirmaVerdictGrila,
 } = globalThis.tytoRunde;
 const store = {get(k) { try { return JSON.parse(localStorage.getItem("tyto2." + k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem("tyto2." + k, JSON.stringify(v)); } catch (e) {} }};
@@ -2089,7 +2096,18 @@ const numeProfil = () => PROFIL ? PROFIL.nume : "Toată bibliografia";
 
 // ---------- grilele
 const sectInclude = (stramos, sid) => contineSectiunea(RG, stramos, sid);
-const grileDin = (sc, prof = PROFIL) => selecteazaGrile(RG, sc, prof);
+// „Doar greșelile”: greșitele la ultimul răspuns și cele „de confirmat” (ghicite corect, fără un răspuns corect sigur după);
+// logica comună din runde.js rămâne cea din Tyto, încrederea o adaugă doar Cognito (sarcina 389)
+const deReluat = u => !!u && (u.verdict !== "corect" || !!u.de_confirmat);
+const grileDin = (sc, prof = PROFIL) => sc && sc.k === "gresite"
+  ? selecteazaGrile(RG, {k: "tot"}, prof).filter(it => deReluat(RG.ultime.get(it.id))) : selecteazaGrile(RG, sc, prof);
+// runda salvată poartă și încrederea dată la fiecare răspuns („sigur” / „ghicesc”), ca reluarea să arate același verdict
+function salveazaRundaGrile(G) {
+  const r = rundaGrileDinRunde(G);
+  G.items.forEach((g, k) => { if (g.incredere && r.raspunsuri[k]) r.raspunsuri[k].incredere = g.incredere; });
+  return r;
+}
+const INCREDERE = ["sigur", "ghicesc"];
 const deRevenit = it => grilaDeRevenit(RG, it);
 const grileRunda = () => grileDin(G.sc, profilRunda(RG, G.profil));
 function pasRunda(runda) { RG.runda = runda; GPEND.push({runda}); persistGrile(); }
@@ -2103,6 +2121,8 @@ function startGrile(sc, reveniri) {
 function reiaRundaGrile(runda) {
   const reluata = reconstruiesteRundaGrile(RG, runda);
   if (!reluata) { pasRunda(null); return false; }
+  const inc = new Map(runda.itemi.map((x, k) => [x.item, ((runda.raspunsuri || {})[k] || {}).incredere]));
+  reluata.items.forEach(g => { const c = g.bifate && inc.get(g.it.id); if (INCREDERE.includes(c)) g.incredere = c; });
   pushNav(); VIEW = {name: "grile"};
   G = reluata;
   retineActivitatea({tip: "grile", id: runda.id});
@@ -2136,15 +2156,16 @@ function rundaGrile() {
 function renderGprog() { $("#gprog").textContent = `Grila ${G.i + 1} din ${G.items.length} · corecte ${G.ok}`; renderSeg(); crumb(); }
 function renderGrila() {
   const g = G.items[G.i], it = g.it, V = new Map(it.variante.map(v => [v.litera, v]));
-  pregatesteGrila(G); inchideSursa();
+  pregatesteGrila(G); G.incredere = null; inchideSursa();
   $("#gmain").innerHTML = `<div class="card" data-item="${esc(it.id)}">
     <div class="meta"><span>${rangEticheta(it.rang)}${(g.bifate ? g.inScor : inScor(it)) ? "" : ` <span class="badge nes" title="Nu intră în scor până nu o verifică celălalt model">nesigură, în afara scorului</span>`}</span><span>${G.i + 1} / ${G.items.length}</span></div>
     ${rangHTML(it.rang)}
     <p class="prompt long">${escT(it.enunt)}</p><p class="ask" id="gask">Bifează toate variantele corecte: una sau mai multe (tastele A–E).</p>
     <div class="gopts" role="group" aria-label="Variantele">${g.ordine.map((l, k) => `<button class="gopt" role="checkbox" aria-checked="false" data-l="${l}"><kbd>${LIT[k]}</kbd><span class="gt">${escT(V.get(l).text)}</span></button>`).join("")}</div>
     <div id="gfb" aria-live="polite"></div>
-    <div class="row" id="gact"><span class="small">Punctaj: tot sau nimic.</span><span class="sp"></span><button class="pri" id="gok">Verifică ↵</button></div></div>`;
+    <div class="row" id="gact"><span class="small">Punctaj: tot sau nimic.</span><span class="sp"></span><span id="ginc" role="group" aria-label="Cât de sigur ești (opțional)"><button class="mini ginc" data-inc="sigur" aria-pressed="false" title="Știu răspunsul (tasta S)"><kbd>S</kbd>Sigur</button><button class="mini ginc" data-inc="ghicesc" aria-pressed="false" title="Nu sunt sigur, ghicesc (tasta G)"><kbd>G</kbd>Ghicesc</button></span><button class="pri" id="gok">Verifică ↵</button></div></div>`;
   document.querySelectorAll(".gopt").forEach(b => { b.onclick = () => bifeaza(b.dataset.l); });
+  document.querySelectorAll(".ginc").forEach(b => { b.onclick = () => alegeIncredere(b.dataset.inc); });
   $("#gok").onclick = verificaGrila;
   $("#grangq").onclick = () => { const u = $("#granguri"), d = u.hidden; u.hidden = !d; $("#grangq").setAttribute("aria-expanded", String(d)); };
   renderGprog();
@@ -2153,10 +2174,21 @@ function bifeaza(l) {
   if (!bifeazaVarianta(G, l)) return;
   document.querySelectorAll(".gopt").forEach(b => b.setAttribute("aria-checked", String(G.sel.has(b.dataset.l))));
 }
+// încrederea, înainte de răspuns: „sigur” sau „ghicesc”, a doua apăsare o scoate; fără alegere, răspunsul merge ca înainte
+function alegeIncredere(c) {
+  if (!G || G.answered || !INCREDERE.includes(c)) return;
+  G.incredere = G.incredere === c ? null : c;
+  document.querySelectorAll(".ginc").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.inc === G.incredere)));
+}
 function verificaGrila() {
+  const c = G && !G.answered && INCREDERE.includes(G.incredere) ? G.incredere : null;
   const inc = raspundeGrila(G, viaContinuare);
   if (!inc) return;
-  RG.ultime.set(inc.item, {item: inc.item, verdict: G.items[G.i].ok ? "corect" : "gresit", data: inc.data});
+  const g = G.items[G.i], prev = RG.ultime.get(inc.item);
+  if (c) { inc.raspuns.incredere = c; g.incredere = c; }
+  // „de confirmat”: ghicită corect, până la un răspuns corect sigur (ca în fisiere.js, citesteRegistru)
+  const deConfirmat = g.ok && c === "ghicesc" ? true : g.ok && c === "sigur" ? false : !!(prev && prev.de_confirmat);
+  RG.ultime.set(inc.item, {item: inc.item, verdict: g.ok ? "corect" : "gresit", data: inc.data, incredere: c, de_confirmat: deConfirmat});
   // încercarea și starea rundei (cu răspunsul dat) se scriu împreună
   RG.runda = salveazaRundaGrile(G); GPEND.push({inc, runda: RG.runda}); persistGrile();
   renderCorectareGrila(); renderGprog(); sus();
@@ -2226,6 +2258,10 @@ function renderCorectareGrila() {
   const omise = corecte.filter(l => !g.bifate.includes(l)), plus = g.bifate.filter(l => !V.get(l).corecta);
   let h = `<div class="fb gverd ${g.ok ? "ok" : "bad"}" id="gverdict"><b>${g.ok ? "✓ Corect" : "✗ Greșit"}</b><p class="gl">Corecte: ${lista(corecte)} · Ai bifat: ${lista(g.bifate)}</p>`;
   if (!g.ok) h += `<p class="gdif">${[omise.length ? `Ai omis: ${lista(omise)}.` : "", plus.length ? `Ai bifat în plus: ${lista(plus)}.` : ""].filter(Boolean).join(" ")}</p>`;
+  // încrederea: „sigur și greșit” se vede (sanguină) și desface toate justificările; „ghicesc și corect” e de confirmat
+  const sigurGresit = !g.ok && g.incredere === "sigur", deConf = g.ok && g.incredere === "ghicesc";
+  if (sigurGresit) h += `<p class="ginc-et sg" id="gincet"><span class="badge sg">sigur, dar greșit</span> Erai sigur: citește explicația întreagă, aici se învață cel mai mult.</p>`;
+  else if (deConf) h += `<p class="ginc-et dc" id="gincet"><span class="badge dc">de confirmat</span> Ai ghicit corect: grila rămâne la „Doar greșelile” până răspunzi corect și sigur.</p>`;
   if (!g.inScor) h += `<p class="dec">Grilă nesigură: nu intră în scor până nu o verifică celălalt model.</p>`;
   $("#gfb").innerHTML = h + `</div>`;
   // explicația, sub verdict: de ce e cheia așa, capcana, pasul decisiv, apoi justificarea fiecărei variante bifate greșit
@@ -2242,7 +2278,8 @@ function renderCorectareGrila() {
   if (gresite.length) e += `<span class="gexl">Unde ai greșit</span>` + gresite.map(just).join("");
   else if (!ex.de_ce && !ex.capcana) e += `<span class="gexl">Justificările cheii</span>` + g.ordine.filter(l => V.get(l).corecta).map(just).join("");
   e += `<div class="gexf"><span class="small">${gresite.length ? "Celelalte justificări" : "Justificarea fiecărei variante"}: clic pe variantă sau tasta ei (A–E).</span><span class="sp"></span><button id="gpag" class="mini">Vezi pagina</button></div>`;
-  $("#gfb").insertAdjacentHTML("afterend", `<section class="gexp" id="gexp" aria-label="Explicația grilei">${e}</section>`);
+  $("#gfb").insertAdjacentHTML("afterend", `<section class="gexp${sigurGresit ? " desfacuta" : ""}" id="gexp" aria-label="Explicația grilei">${e}</section>`);
+  if (sigurGresit) document.querySelectorAll("#gmain .gopt.vd").forEach(d => { d.classList.add("deschisa"); d.setAttribute("aria-expanded", "true"); });
   if ($("#gask")) $("#gask").hidden = true;
   const el = it.cerinte.map(c => (RG.cer.get(c) || {}).element).map(id => id && BYID.get(id)).find(Boolean);
   $("#gact").innerHTML = (el ? `<button id="gvezi" class="mini">Fișa: ${esc(dn(el))}</button>` : "") +
@@ -2315,6 +2352,8 @@ document.addEventListener("keydown", ev => {
   if (!G.answered && G.items[G.i] && ev.key.length === 1) {
     const k = "ABCDE".indexOf(ev.key.toUpperCase()), n = "12345".indexOf(ev.key), idx = k >= 0 ? k : n;
     if (idx >= 0) { ev.preventDefault(); bifeaza(G.items[G.i].ordine[idx]); return; }
+    const c = {s: "sigur", g: "ghicesc"}[ev.key.toLowerCase()];
+    if (c) { ev.preventDefault(); alegeIncredere(c); return; }
   }
   if (G.answered && $("#gnext") && G.items[G.i] && ev.key.length === 1) {
     const k = "ABCDE".indexOf(ev.key.toUpperCase()), n = "12345".indexOf(ev.key), idx = k >= 0 ? k : n;
@@ -2429,7 +2468,7 @@ function showAcoperire(pastreaza) {
   const capHTML = s => {
     const {lista, st} = STC.get(s.id), t = titluCapitol(s.titlu), des = DESCHISE.has(s.id), id = esc(s.id);
     const ng = grileDin({k: "sectiune", id: s.id}).length;
-    const gr = grileDin({k: "sectiune", id: s.id}, prof).filter(it => (u => !!u && u.verdict !== "corect")(RG.ultime.get(it.id))).length;
+    const gr = grileDin({k: "sectiune", id: s.id}, prof).filter(it => deReluat(RG.ultime.get(it.id))).length;
     const lx = lexicCapitol(s, lista), pr = proprii(s, lista), necitite = lista.some(c => !RG.citite.has(c.id));
     const seg = Object.keys(STARI_CAP).slice().reverse().filter(k => st.seg[k]);
     const bara = st.n ? `<div class="bara" role="img" aria-label="${seg.map(k => `${st.seg[k]} ${STARI_CAP[k]}`).join(", ")}" title="Cerințele: ${seg.map(k => `${st.seg[k]} ${k === "stapanit" ? "confirmate" : k === "trecut" ? "verificate" : k === "lucru" ? "citite sau testate" : "neîncepute"}`).join(" · ")}">${seg.map(k => `<i class="b-${k}" style="flex:${st.seg[k]}"></i>`).join("")}</div>` : "";
