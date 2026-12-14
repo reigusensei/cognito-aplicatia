@@ -101,7 +101,8 @@ const item = a => a.$("#gmain .card[data-item]") && a.$("#gmain .card[data-item]
 const bife = a => a.$$("#gmain .gopt").map(b => b.dataset.l + ":" + b.getAttribute("aria-checked")).join(",");
 const afisate = a => a.$$("#gmain .gopt").map(b => b.dataset.l).join("");
 // cele patru stări după verificare: textul, clasa și litera plină urmează adevărul variantei și bifa; „Falsă · ai lăsat-o” e neutră
-const ETICHETE = {ab: "✓ Adevărată · ai bifat-o", ao: "✗ Adevărată · ai omis-o", fb: "✗ Falsă · ai bifat-o", fl: "– Falsă · ai lăsat-o"};
+// sarcina 365: bifat corect (verde, ✓), omis (contur verde, „trebuia bifat”), bifat greșit (sanguină, ✗), nebifat corect (fără marcaj la vedere)
+const ETICHETE = {ab: "✓ bifat corect", ao: "○ trebuia bifat", fb: "✗ bifat greșit", fl: "nebifat, corect"};
 async function verificaStari(a, cand) {
   const it = item(a), bune = CORECTE[it];
   const runda = () => { const r = sql("SELECT continut FROM runde WHERE tip = 'grile'")[0]; const x = r && JSON.parse(r.continut); return x && x.itemi[x.i] && x.itemi[x.i].item === it && x.raspunsuri[x.i] ? x.raspunsuri[x.i] : null; };
@@ -111,11 +112,12 @@ async function verificaStari(a, cand) {
   d.forEach(x => {
     const l = x.dataset.l, k = (bune.includes(l) ? "a" : "f") + (bif.has(l) ? "b" : (bune.includes(l) ? "o" : "l"));
     if (x.dataset.stare !== k || !x.classList.contains("v-" + k) || x.querySelector(".gs").textContent !== ETICHETE[k] || ("bif" in x.dataset) !== bif.has(l)) rau.push(l + ":" + x.dataset.stare + "≠" + k);
-    if (k === "fl" && (x.classList.contains("v-ab") || x.classList.contains("deschisa") || /✓/.test(x.textContent))) rau.push(l + ": falsa lăsată nu e neutră");
+    if (k === "fl" && (x.classList.contains("v-ab") || x.classList.contains("deschisa") || /[✓✗○]/.test(x.textContent))) rau.push(l + ": falsa lăsată nu e neutră");
   });
   const st = a.w.stareVarianta, unit = st(true, true).t === ETICHETE.ab && st(true, false).t === ETICHETE.ao && st(false, true).t === ETICHETE.fb && st(false, false).t === ETICHETE.fl;
-  ok(`patru stări (${cand}): „Adevărată · ai bifat-o / ai omis-o”, „Falsă · ai bifat-o / ai lăsat-o”, cu text, simbol și clasă`, d.length === 5 && !rau.length && unit, rau.join(" ") || d.map(x => x.dataset.stare).join(","));
-  ok(`„Falsă · ai lăsat-o” e neutră, fără verde, și stă pe un rând (${cand})`, /\.gopt\.v-fl,\.gopt\.v-fl:hover\{border-color:var\(--ln2\)\}/.test(html) && /\.gopt\.vd:not\(\.deschisa\) \.gt\{white-space:nowrap/.test(html) && !/\.v-fl[^{]*\{[^}]*--ok/.test(html));
+  ok(`patru stări (${cand}): „✓ bifat corect”, „○ trebuia bifat”, „✗ bifat greșit”, nebifat corect fără marcaj, cu text, simbol și clasă`, d.length === 5 && !rau.length && unit, rau.join(" ") || d.map(x => x.dataset.stare).join(","));
+  ok(`nebifat corect e neutru (fără culoare, fără semn la vedere), iar textul variantei se citește întreg (${cand})`, /\.gopt\.v-fl,\.gopt\.v-fl:hover\{border-color:var\(--ln\)\}/.test(html) && /\.gopt\.v-fl \.gs\{position:absolute;width:1px/.test(html) &&
+    !/\.v-fl[^{]*\{[^}]*--(ok|bad)/.test(html) && !/\.gopt\.vd[^{]*\.gt\{[^}]*nowrap/.test(html));
 }
 async function pana(cond, ms = 4000) { const t = Date.now(); while (Date.now() - t < ms) { if (cond()) return true; await sleep(20); } return false; }
 // bifează după literele afișate (A–E), cu tastele
@@ -196,13 +198,19 @@ function corecteAfisate(a) { const bune = CORECTE[item(a)], ord = afisate(a); re
     a.$$("#mtabs [data-mod]").map(b => b.textContent).join("|"));
   ok("calea arată unde ești: Teste / Grile / …", /^Teste\s*\/\s*Grile/.test(a.$("#crumb").textContent), a.$("#crumb").textContent);
   ok("ecranul întrebării: rangul, enunțul, variantele A–E, progresul pe segmente și butonul principal; fără decor",
-    /rangul/.test(a.$("#gmain .meta").textContent) && a.$$("#gmain .gopt kbd").map(k => k.textContent).join("") === "ABCDE" && a.$$("#gseg i").length >= 5 &&
+    /^[DCBAS](Nivelul|Excelența|Standardul)/.test(a.$("#grang").textContent) && a.$$("#gmain .gopt kbd").map(k => k.textContent).join("") === "ABCDE" && a.$$("#gseg i").length >= 5 &&
     a.$$("#gmain button.pri").length === 1 && !a.$("#teste svg.ornament, #teste .ornament"));
-  ok("rangul: la clic pe „rangul X” apare descrierea fiecărui rang, câte un rând, cu rangul grilei marcat",
-    a.$("#granguri").hidden && (a.click(a.$("#grang")), !a.$("#granguri").hidden) && a.$$("#granguri li").length === 6 &&
-    ["D", "C", "B", "A", "S"].every((k, i) => a.$$("#granguri li")[i].textContent.startsWith(k + " · ")) &&
-    a.$("#granguri li.cur") && a.$("#grang").textContent.includes(a.$("#granguri li.cur b").textContent) && (a.click(a.$("#grang")), a.$("#granguri").hidden),
-    a.$("#granguri") && a.$("#granguri").textContent);
+  { // sarcina 365: eticheta arată litera și numele din Tyto §2; „?” deschide, într-un rând, ce înseamnă rangul și scara D → A
+    const NUME = {D: "Nivelul de promovare", C: "Nivelul academic", B: "Excelența academică", A: "Standardul internațional", S: "Nivelul de cercetare"};
+    const rg = String(PROBA.itemi.find(i => i.id === item(a)).rang).replace("!", ""), et = a.$("#grang").textContent;
+    const inchis = a.$("#granguri").hidden && a.$("#grangq").getAttribute("aria-expanded") === "false" && a.$("#grangq").textContent === "?";
+    a.click(a.$("#grangq"));
+    const r = a.$("#granguri"), txt = r.textContent;
+    ok("rangul: eticheta are litera și numele (fără „rangul”, fără „!”); „?” deschide un singur rând: numele, ce cere și scara D · C · B · A, cu rangul grilei marcat",
+      inchis && et === rg + NUME[rg] && !/rangul|!/.test(a.$("#gmain .meta").textContent) && !r.hidden && r.tagName === "P" && a.$("#grangq").getAttribute("aria-expanded") === "true" &&
+      txt.startsWith(`${rg} · ${NUME[rg]}: `) && /Scara: D promovare · C academic · B excelență · A internațional/.test(txt) && a.$("#granguri .scara .cur").textContent.startsWith(rg + " ") &&
+      (a.click(a.$("#grangq")), a.$("#granguri").hidden), et + " | " + txt);
+  }
   bifeazaTaste(a, ["C"]);
   const bifaC = a.$$("#gmain .gopt")[2];
   ok("bifa se vede clar înainte de verificare: aria-checked, chenar gros, fundal distinct, litera plină, ✓",
@@ -281,9 +289,7 @@ function corecteAfisate(a) { const bune = CORECTE[item(a)], ord = afisate(a); re
   const k0 = a.$$("#pres .pr").findIndex(b => b.querySelector(".lt").textContent === termen.element);
   for (let k = 0; k < k0; k++) a.key("ArrowDown");
   a.key("Enter"); await sleep(20);
-  ok("în test, termenul din ⌘K se deschide peste test (fișa: termenul și glosa)", a.vizibil("#drawer") && a.vizibil("#grile") && a.$("#drawer .term").textContent === termen.element && !!a.$("#drawer .glosa").textContent);
-  a.click(a.$("#dMai"));
-  ok("„Mai mult” deschide restul fișei", !a.$("#dFull").hidden);
+  ok("în test, termenul din ⌘K se deschide peste test (fișa modulară: termenul și sensul)", a.vizibil("#drawer") && a.vizibil("#grile") && a.$("#drawer article.fm h4").textContent === termen.element && !!a.$("#drawer .fsens .fgl").textContent);
   const inainte = {item: item(a), bife: bife(a), prog: a.$("#gprog").textContent, ord: afisate(a)};
   a.key("Escape"); await sleep(10);
   ok("Esc închide fișa: aceeași grilă, aceleași bife, aceeași poziție", a.$("#drawer").hidden && a.vizibil("#grile") && JSON.stringify(inainte) === JSON.stringify({item: item(a), bife: bife(a), prog: a.$("#gprog").textContent, ord: afisate(a)}));
@@ -293,7 +299,7 @@ function corecteAfisate(a) { const bune = CORECTE[item(a)], ord = afisate(a); re
   const bune = corecteAfisate(a); bifeazaTaste(a, bune);
   a.key("Enter"); await pana(() => !!a.$("#gnext"));
   ok("după verdict, fiecare variantă își arată starea și are justificarea cu pagina",
-    a.$$("#gmain .gopt").length === 5 && a.$$("#gmain .gopt").every(d => /^[✓✗–] (Adevărată|Falsă) · /.test(d.querySelector(".gs").textContent) && d.querySelector(".just").textContent.length > 3 && /p\. \d+/.test(d.querySelector(".pgb").textContent)),
+    a.$$("#gmain .gopt").length === 5 && a.$$("#gmain .gopt").every(d => Object.values(ETICHETE).includes(d.querySelector(".gs").textContent) && d.querySelector(".just").textContent.length > 3 && /p\. \d+/.test(d.querySelector(".pgb").textContent)),
     a.$("#gmain .gopt .gs") && a.$("#gmain .gopt .gs").textContent);
   await verificaStari(a, "grila corectă");
   ok("grila corectă: nicio variantă desfăcută; verdictul „Corect” sus, cu „Corecte: … · Ai bifat: …”",
@@ -338,17 +344,18 @@ function corecteAfisate(a) { const bune = CORECTE[item(a)], ord = afisate(a); re
     g2 !== g1 && JSON.stringify(s0) === JSON.stringify(s1b) && panouDinPagina && a.$("#gmain").innerHTML === v1 && item(a) === g2, JSON.stringify([s0, s1b]));
   await verificaStari(a, "grila greșită");
   const gfb = a.$("#gfb"), opts = a.$("#gmain .gopts"), enunt = a.$("#gmain .prompt");
-  ok("verdictul stă sus: imediat după enunț, înaintea variantelor (fără derulare)",
-    !!gfb && enunt.compareDocumentPosition(gfb) & a.w.Node.DOCUMENT_POSITION_FOLLOWING && gfb.compareDocumentPosition(opts) & a.w.Node.DOCUMENT_POSITION_FOLLOWING &&
-    [...a.$("#gmain .card").children].filter(e => !e.hidden && !e.classList.contains("ranguri")).map(e => e.id || e.className).slice(1, 3).join(",") === "prompt long,gfb",
+  // sarcina 365: enunțul, variantele, verdictul mare imediat sub ele, apoi explicația și butoanele
+  ok("verdictul stă imediat sub variante (enunț → variante → verdict → explicație → butoane)",
+    !!gfb && enunt.compareDocumentPosition(opts) & a.w.Node.DOCUMENT_POSITION_FOLLOWING &&
+    [...a.$("#gmain .card").children].filter(e => !e.hidden && !e.classList.contains("ranguri")).map(e => e.id || e.className).slice(1).join(",") === "prompt long,gopts vdone,gfb,gexp,gact",
     [...a.$("#gmain .card").children].map(e => (e.hidden ? "~" : "") + (e.id || e.className)).join(","));
   ok("grila greșită: „Greșit”, „Corecte: … · Ai bifat: …”, apoi „Ai omis: …. Ai bifat în plus: ….”",
     /^✗ Greșit/.test(a.$("#gverdict").textContent) && a.$("#gverdict .gl").textContent === `Corecte: ${bune2.join(", ")} · Ai bifat: ${bif2.join(", ")}` &&
     a.$("#gverdict .gdif").textContent === `Ai omis: ${bune2[0]}. Ai bifat în plus: ${falsa2}.`, a.$("#gverdict").textContent);
-  ok("după verificare se desfac singure doar variantele greșite (omisă, bifată în plus), cu justificarea lor",
-    a.$$("#gmain .gopt.deschisa").map(d => "ABCDE"[a.$$("#gmain .gopt").indexOf(d)]).sort().join() === [bune2[0], falsa2].sort().join() &&
-    a.$$("#gmain .gopt.deschisa").every(d => ["ao", "fb"].includes(d.dataset.stare) && d.querySelector(".just").textContent.length > 3),
-    a.$$("#gmain .gopt").map(d => d.dataset.stare + (d.classList.contains("deschisa") ? "+" : "")).join(","));
+  ok("după verificare variantele rămân strânse; justificările celor greșite (omisă, bifată în plus) stau în explicație, sub verdict",
+    a.$$("#gmain .gopt.deschisa").length === 0 && a.$$("#gexp .gj").map(p => p.querySelector(".gjs").textContent.slice(0, 1)).sort().join() === [bune2[0], falsa2].sort().join() &&
+    a.$$("#gexp .gj").every(p => p.textContent.length > 20 && !!p.querySelector(".pgb")),
+    a.$$("#gexp .gj").map(p => p.textContent.slice(0, 40)).join(" | "));
 
   // runda întreruptă se reia exact, după o repornire
   const st = a.storage(); a.close();
@@ -423,6 +430,15 @@ function corecteAfisate(a) { const bune = CORECTE[item(a)], ord = afisate(a); re
   ok("legătura deschide greșeala peste rezumat", a.vizibil("#drawer") && /Grila greșită/.test(a.$("#drawer").textContent));
   a.key("Escape"); await sleep(10);
   ok("…iar Esc o închide, cu rezumatul neatins", a.$("#drawer").hidden && !!a.$("#gagain"));
+  { // sarcina 365: caseta de greșeală se închide și cu Enter (fără să pornească runda următoare); rangul are numele, nu „rangul X”
+    const rid = (sql("SELECT continut FROM runde WHERE tip = 'grile'")[0] || {}).continut || null;
+    a.click(a.$("#gmain [data-rev]")); await sleep(10);
+    const dh = a.$("#drawer .dh").textContent;
+    a.key("Enter"); await sleep(30);
+    ok("caseta de greșeală se închide cu Enter, iar rezumatul rămâne (Enter nu pornește și runda următoare)",
+      /Grila greșită · [DCBAS] · (Nivelul|Excelența|Standardul)/.test(dh) && !/rangul/.test(dh) && a.$("#drawer").hidden && !!a.$("#gagain") &&
+      ((sql("SELECT continut FROM runde WHERE tip = 'grile'")[0] || {}).continut || null) === rid, dh);
+  }
 
   // „Doar greșelile” și „Alege secțiunea”
   a.click(a.$('.side [data-nav="start"]')); await sleep(20);
@@ -643,23 +659,33 @@ function corecteAfisate(a) { const bune = CORECTE[item(a)], ord = afisate(a); re
     bifeazaTaste(a, gresit ? ["ABCDE".split("").find(l => !bune.includes(l))] : bune);
     a.click(a.$("#gok")); await pana(() => !!a.$("#gnext"));
     if (!a.$("#gnext")) { rele.push(`${id} (grila ${k + 1}): fără ecranul de verdict`); break; }
-    const ex = a.$("#gexp"), opts = a.$("#gmain .gopts");
+    // sarcina 365: variante → verdict → explicație → butoane; în explicație: De ce, Capcana, apoi justificarea fiecărei variante
+    // bifate greșit sau omise (în ordinea afișării), iar la sfârșit „Vezi pagina”, la dreapta; fără explicație, „fără explicație încă” și justificările
+    const ex = a.$("#gexp"), opts = a.$("#gmain .gopts"), pi = PROBA.itemi.find(i => i.id === id), ord = afisate(a);
+    const vari = l => pi.variante["ABCDE".indexOf(l)], orig = d => ord["ABCDE".indexOf(d)];
+    const bifO = new Set(gresit ? [orig("ABCDE".split("").find(l => !bune.includes(l)))] : bune.map(orig));
+    const gr = ord.split("").filter(l => vari(l).corecta !== bifO.has(l));
+    const asteptJ = gr.length ? gr : (EXPL[id] ? [] : ord.split("").filter(l => vari(l).corecta));
+    const copii = ex ? [...ex.children].map(c => c.className || c.tagName) : [], js = ex ? [...ex.querySelectorAll(".gj")] : [];
+    const jBune = js.length === asteptJ.length && js.every((p, k) => p.dataset.j === asteptJ[k] && p.textContent.includes(String(vari(asteptJ[k]).justificare).slice(0, 15)) && !!p.querySelector(".pgb"));
+    const loc = !!ex && opts.nextElementSibling === a.$("#gfb") && a.$("#gfb").nextElementSibling === ex && ex.nextElementSibling === a.$("#gact");
+    const pag = !!ex && ex.lastElementChild.className === "gexf" && ex.lastElementChild.lastElementChild === a.$("#gpag") && a.$("#gpag").previousElementSibling.className === "sp" && /Vezi pagina/.test(a.$("#gpag").textContent);
+    const verd = /✓ Corect|✗ Greșit/.test(a.$("#gverdict").textContent) && (/✗ Greșit/.test(a.$("#gverdict").textContent) === gresit);
     if (EXPL[id]) {
-      const p = ex ? ex.querySelectorAll("p") : [];
-      const bun = !!ex && opts.nextElementSibling === ex && ex.nextElementSibling === a.$("#gact") && p.length === 2 &&
-        p[0].textContent === "De ce" + EXPL[id].de_ce && p[1].textContent === "Capcana" + EXPL[id].capcana &&
-        ex.querySelectorAll(".gexl").length === 2 && /✓ Corect|✗ Greșit/.test(a.$("#gverdict").textContent) && (/✗ Greșit/.test(a.$("#gverdict").textContent) === gresit);
-      if (bun) vazute[gresit ? "gresit" : "corect"]++; else rele.push(id + ": " + (ex ? ex.textContent : "lipsește"));
-    } else if (!ex && opts.nextElementSibling === a.$("#gact") && !a.$("#gmain .gexp")) vazute.lipsa++;
-    else rele.push(id + ": bloc fără explicație");
+      const bun = loc && pag && verd && jBune && copii[0] === "gde" && copii[1] === "gcap" &&
+        ex.querySelector(".gde").textContent === "De ce" + EXPL[id].de_ce && ex.querySelector(".gcap").textContent === "Capcana" + EXPL[id].capcana &&
+        (!gr.length || [...ex.children].findIndex(c => c.classList.contains("gj")) > copii.indexOf("gcap")) && !ex.querySelector(".gfara");
+      if (bun) vazute[gresit ? "gresit" : "corect"]++; else rele.push(id + ": " + (ex ? copii.join(",") + " " + ex.textContent.slice(0, 200) : "lipsește"));
+    } else if (loc && pag && verd && jBune && copii[0] === "gfara" && ex.querySelector(".gfara").textContent === "fără explicație încă" && !ex.querySelector(".gde, .gcap")) vazute.lipsa++;
+    else rele.push(id + ": fără explicație, dar " + (ex ? copii.join(",") + " " + js.map(p => p.dataset.j).join("") + "≠" + asteptJ.join("") : "lipsește blocul"));
     const ultima = /Vezi runda/.test(a.$("#gnext").textContent);
     a.click(a.$("#gnext")); await sleep(40);
     if (ultima) break;
     if (a.$("#gexp") && !a.$("#gnext")) rele.push(id + ": blocul rămâne pe grila următoare");
   }
-  ok("verdict: „De ce” și „Capcana” apar după variante, înaintea butoanelor, la răspuns corect și la răspuns greșit",
+  ok("explicația, sub verdict: „De ce”, „Capcana”, apoi justificarea fiecărei variante bifate greșit sau omise, în ordine, și „Vezi pagina” la dreapta (la răspuns corect și la greșit)",
     vazute.corect >= 1 && vazute.gresit >= 1 && !rele.length, JSON.stringify(vazute) + " " + rele.join(" | "));
-  ok("grila fără explicație nu lasă loc gol (după variante vin direct butoanele)", vazute.lipsa >= 1 && !rele.length, JSON.stringify(vazute));
+  ok("grila fără explicație: „fără explicație încă”, apoi justificările (ale greșelilor sau, la răspuns corect, ale cheii)", vazute.lipsa >= 1 && !rele.length, JSON.stringify(vazute));
   ok("explicația folosește tipografia textului de citit (Atkinson Hyperlegible), eticheta pe cea a interfeței",
     /var\(--txt\)/.test(regula(".gexp p")) && !/italic/.test(regula(".gexp p")) && /var\(--ui\)/.test(regula(".gexl")), regula(".gexp p"));
   ok("nicio eroare în pagină (explicațiile)", !a.errors.length, a.errors.join(" | "));
@@ -730,29 +756,38 @@ function corecteAfisate(a) { const bune = CORECTE[item(a)], ord = afisate(a); re
   const vd0 = a.$("#gmain").innerHTML;
   const lnd = a.$("#gmain .gopt .ln") || a.$("#gmain .gexp .ln") || a.$("#gvezi");
   a.click(lnd); await sleep(10);
-  const copii = [...a.$$("#drawer .cardf > *")].map(c => c.id || c.className);
-  const ordin = ["term", "dtip", "pescurt", "dMai", "dFull"].map(k => copii.indexOf(k));
-  ok("fișa: termenul, felul lui, „Pe scurt”, apoi restul (o singură coloană, în această ordine)", a.vizibil("#drawer") && ordin.every((x, k) => x >= 0 && (k === 0 || x > ordin[k - 1])) && /Pe scurt/.test(a.$("#drawer .pescurt").textContent), copii.join(","));
-  ok("termenul din care s-a deschis rămâne marcat în grilă cât e fișa deschisă", lnd.classList.contains("fisa-din") && a.$$(".fisa-din").length === 1 && /deschis din grilă/.test(a.$("#drawer .dh").textContent));
-  a.click(a.$("#dMai"));
-  const FIX = ["Sensul", "Definiția", "Descompunerea", "Originea", "Forma lungă", "Sinonime", "Nu le confunda", "Apare în", "Înrudite", "Date de examen", "În Tyto"];
-  const etd = a.$$("#dFull .fsl").map(x => x.textContent), poz = etd.map(x => FIX.indexOf(x));
-  ok("„Mai mult”: restul fișei, fiecare parte cu eticheta ei, în ordinea fixă, fără să repete termenul și „Pe scurt”",
-    !a.$("#dFull").hidden && etd.length > 0 && poz.every((x, k) => x >= 0 && (k === 0 || x >= poz[k - 1])) && !a.$("#dFull .term, #dFull h4, #dFull header, #dFull .pescurt"), etd.join(" · "));
-  const leg = a.$("#dFull [data-peek], #dFull .ln, #dFull [data-go]");
+  // sarcina 365: caseta e fișa modulară din lectura lotului (Sens / Structura cuvântului / Capcană / Vecini de sens), aceeași ca în Dicționar
+  const MODULE = ["Sens", "Structura cuvântului", "Capcană", "Vecini de sens"];
+  const modulePe = sel => a.$$(`${sel} article.fm .fml`).map(x => x.textContent);
+  const idFisa = a.$("#drawer article.fm") && a.$("#drawer article.fm").dataset.id, mdr = modulePe("#drawer"), pozm = mdr.map(x => MODULE.indexOf(x));
+  ok("popoverul din grilă: fișa modulară (titlul, apoi Sens, Structura cuvântului, Capcană, Vecini de sens, în această ordine)",
+    a.vizibil("#drawer") && !!idFisa && !!a.$("#drawer article.fm h4").textContent && mdr[0] === "Sens" && pozm.every((x, k) => x >= 0 && (k === 0 || x > pozm[k - 1])) &&
+    !a.$("#drawer .pescurt, #drawer #dMai, #drawer #dFull"), mdr.join(" · "));   // așezarea lângă termen (aseazaFisa) cere geometrie reală: o vede testul Electron
+  ok("termenul din care s-a deschis rămâne marcat în grilă cât e fișa deschisă", lnd.classList.contains("fisa-din") && a.$$(".fisa-din").length === 1 && /deschisă din grilă/.test(a.$("#drawer .dh").textContent));
+  const leg = a.$("#drawer article.fm [data-peek], #drawer article.fm .ln, #drawer article.fm [data-go]");
   if (leg) {
-    const t1 = a.$("#drawer .term").textContent;
+    const t1 = a.$("#drawer article.fm h4").textContent;
     a.click(leg); await sleep(10);
     if (a.$("#drawer #pop") || !a.$("#pop").hidden) { const g = a.$("#pop [data-go]"); if (g) a.click(g); await sleep(10); }
-    const t2 = a.$("#drawer .term").textContent, inapoi = !!a.$("#dInapoi");
+    const t2 = a.$("#drawer article.fm h4").textContent, inapoi = !!a.$("#dInapoi");
     if (inapoi) { a.click(a.$("#dInapoi")); await sleep(10); }
     ok("o legătură din fișă deschide alt termen în aceeași casetă, cu „← înapoi”; termenul din grilă rămâne marcat",
-      t2 !== t1 && inapoi && a.$("#drawer .term").textContent === t1 && !a.$("#dInapoi") && lnd.classList.contains("fisa-din"), `${t1} → ${t2}`);
+      t2 !== t1 && inapoi && a.$("#drawer article.fm h4").textContent === t1 && !a.$("#dInapoi") && lnd.classList.contains("fisa-din"), `${t1} → ${t2}`);
   } else ok("o legătură din fișă deschide alt termen în aceeași casetă (fișa de probă n-are legături)", true, "fără legături de urmat");
+  const fisaDr = a.$("#drawer article.fm").innerHTML;
   a.key("Escape"); await sleep(10);
   ok("Esc închide fișa: marcajul dispare, verdictul e identic", a.$("#drawer").hidden && !a.$$(".fisa-din").length && a.$("#gmain").innerHTML === vd0);
+  a.click(lnd); await sleep(10);
+  a.key("Enter"); await sleep(10);
+  ok("Enter închide popoverul de peste verdict, fără să treacă la grila următoare", a.$("#drawer").hidden && !a.$$(".fisa-din").length && a.$("#gmain").innerHTML === vd0 && !!a.$("#gnext"));
+  a.click(lnd); await sleep(10); a.click(a.$("#dOpen")); await pana(() => a.vizibil("#dict") && !!a.$("#det article.fm"));
+  ok("aceeași fișă devine fișa din ecranul Dicționar (aceleași module, același conținut)",
+    a.vizibil("#dict") && a.$("#det article.fm").dataset.id === idFisa && JSON.stringify(modulePe("#det")) === JSON.stringify(mdr) && a.$("#det article.fm").innerHTML === fisaDr, modulePe("#det").join(" · "));
+  a.key("Escape"); await sleep(20);
+  ok("…iar Esc te întoarce la verdict, neatins", a.vizibil("#grile") && a.$("#gmain").innerHTML === vd0, a.$("#crumb").textContent);
+  if (!a.vizibil("#grile")) { a.click(a.$('.side [data-nav="teste"]')); await sleep(20); }
   a.key("k", {metaKey: true}); a.$("#pq").value = termen.element; a.$("#pq").dispatchEvent(new a.w.Event("input", {bubbles: true})); a.key("Enter"); await sleep(10);
-  ok("din ⌘K, fișa se deschide fără termen marcat (nu vine dintr-un loc din grilă)", a.vizibil("#drawer") && !a.$$(".fisa-din").length && !/deschis din grilă/.test(a.$("#drawer .dh").textContent));
+  ok("din ⌘K, fișa se deschide fără termen marcat (nu vine dintr-un loc din grilă)", a.vizibil("#drawer") && !a.$$(".fisa-din").length && !/deschisă din grilă/.test(a.$("#drawer .dh").textContent));
   a.key("Escape"); await sleep(10);
   a.close();
 
@@ -771,7 +806,7 @@ function corecteAfisate(a) { const bune = CORECTE[item(a)], ord = afisate(a); re
   ok("în focus, bara laterală, bara de sus, filele, eticheta, contorul și butoanele secundare se ascund; progresul rămâne o linie subțire",
     /body\.focus \.side,body\.focus \.topbar,body\.focus \.ttabs\{display:none\}/.test(html) && /body\.focus #gmain \.meta,body\.focus #granguri,body\.focus #gask\{display:none\}/.test(html) &&
     /body\.focus #grile \.tmeta>span\{display:none\}/.test(html) && /body\.focus #gact>:not\(#gok\):not\(#gnext\):not\(\.sp\)\{display:none\}/.test(html) && /body\.focus #gseg i\{max-width:none;height:2px\}/.test(html));
-  ok("în focus, grila ocupă lățimea de citit a ferestrei, cu literă mai mare", /body\.focus #gmain\{max-width:min\(940px,100%\)\}/.test(html) && /body\.focus \.gopt\{font-size:19px/.test(html) && /body\.focus \.prompt\.long\{font-size:clamp\(22px/.test(html));
+  ok("în focus, grila ocupă lățimea de citit a ferestrei, cu literă mai mare", /body\.focus #gmain\{max-width:min\(940px,100%\)\}/.test(html) && /body\.focus \.gopt\{font-size:19px/.test(html) && /body\.focus #gmain \.prompt\.long\{font-size:clamp\(20px/.test(html));
   const b0 = corecteAfisate(a); bifeazaTaste(a, b0);
   ok("în focus, tastele A–E bifează ca înainte", a.$$("#gmain .gopt[aria-checked=true]").length === b0.length && foc());
   a.click(a.$("#gok")); await pana(() => !!a.$("#gnext"));
@@ -969,6 +1004,60 @@ function corecteAfisate(a) { const bune = CORECTE[item(a)], ord = afisate(a); re
     ok("nicio eroare în pagină (Progres pe carte și capitol)", !a.errors.length, a.errors.join(" | "));
     a.close();
     sql("DELETE FROM runde");
+  }
+
+  // ------------------------------------------------------------------ sarcina 365: cele patru stări pe o grilă cu 2 corecte, verdictul, explicația, progresul
+  {
+    a = await deschide();
+    a.click(a.$("#totBib")); await pana(() => !!item(a)); await neraspunsa(a);
+    for (let k = 0; k < 30 && !(a.$("#gok") && CORECTE[item(a)].length === 2); k++) {
+      if (a.$("#gok")) { bifeazaTaste(a, corecteAfisate(a)); a.click(a.$("#gok")); await pana(() => !!a.$("#gnext")); }
+      if (a.$("#gnext")) a.click(a.$("#gnext")); else if (a.$("#gagain")) a.click(a.$("#gagain"));
+      await sleep(40);
+    }
+    const id = item(a), bune = corecteAfisate(a), fals = "ABCDE".split("").filter(l => !bune.includes(l)), ord = afisate(a);
+    ok("sarcina 365: o grilă cu două variante corecte, pentru cele patru stări", !!a.$("#gok") && bune.length === 2, id);
+    // progresul rundei sus, subțire: un segment pe grilă, deasupra grilei
+    const nr = +((a.$("#gmain .meta").textContent.match(/\/\s*(\d+)/) || [])[1] || 0);
+    ok("progresul rundei (1–10) stă sus, ca linie subțire, câte un segment pe grilă",
+      nr >= 1 && nr <= 10 && a.$$("#gseg i").length === nr && !!(a.$("#gseg").compareDocumentPosition(a.$("#gmain")) & a.w.Node.DOCUMENT_POSITION_FOLLOWING) &&
+      /#gseg i\{max-width:none;height:3px\}/.test(html), `${nr} / ${a.$$("#gseg i").length}`);
+    bifeazaTaste(a, [bune[0], fals[0]]); a.click(a.$("#gok")); await pana(() => !!a.$("#gnext"));
+    const st = Object.fromEntries(a.$$("#gmain .gopt.vd").map((d, k) => ["ABCDE"[k], d.dataset.stare]));
+    const asteptat = Object.fromEntries("ABCDE".split("").map(l => [l, l === bune[0] ? "ab" : l === bune[1] ? "ao" : l === fals[0] ? "fb" : "fl"]));
+    const gs = l => a.$$("#gmain .gopt.vd")["ABCDE".indexOf(l)].querySelector(".gs").textContent;
+    ok("patru stări pe grila cu 2 corecte: bifat corect (✓), omis („trebuia bifat”), bifat greșit (✗), nebifat corect (fără marcaj)",
+      JSON.stringify(st) === JSON.stringify(asteptat) && gs(bune[0]) === "✓ bifat corect" && gs(bune[1]) === "○ trebuia bifat" && gs(fals[0]) === "✗ bifat greșit" &&
+      fals.slice(1).every(l => !/[✓✗○]/.test(a.$$("#gmain .gopt.vd")["ABCDE".indexOf(l)].textContent)), JSON.stringify(st));
+    ok("stările se despart prin culoare: verde plin (bifat corect), doar contur verde (omis), sanguină plină (bifat greșit), fără culoare (nebifat corect)",
+      /\.gopt\.v-ab,\.gopt\.v-ab:hover\{border-color:var\(--ok\);box-shadow:inset 4px 0 0 var\(--ok\);background:var\(--okbg\)\}/.test(html) &&
+      /\.gopt\.v-ao,\.gopt\.v-ao:hover\{border:1\.5px dashed var\(--ok\);box-shadow:none;background:var\(--pan\)\}/.test(html) &&
+      /\.gopt\.v-fb,\.gopt\.v-fb:hover\{border-color:var\(--bad\);box-shadow:inset 4px 0 0 var\(--bad\);background:var\(--badbg\)\}/.test(html) &&
+      /--ok:#2F5D46/.test(html) && /--bad:#A3472B/.test(html) && /\.gopt\.v-fl \.gs\{position:absolute/.test(html));
+    const ch = [...a.$("#gmain .card").children].filter(e => !e.hidden && !e.classList.contains("ranguri")).map(e => e.id || e.className);
+    ok("verdictul mare („✗ Greșit”) vine imediat sub variante, înaintea explicației",
+      ch.indexOf("gfb") === ch.indexOf("gopts vdone") + 1 && ch.indexOf("gexp") === ch.indexOf("gfb") + 1 && /^✗ Greșit/.test(a.$("#gverdict").textContent) &&
+      a.$("#gverdict").classList.contains("gverd") && /#gfb \.fb\.gverd>b:first-child\{font:700 28px/.test(html), ch.join(","));
+    const ex = a.$("#gexp"), copii = [...ex.children].map(c => c.classList.contains("gexl") ? c.textContent : c.className), js = a.$$("#gexp .gj").map(p => p.dataset.j);
+    const ordJ = ord.split("").filter(l => [bune[1], fals[0]].map(d => ord["ABCDE".indexOf(d)]).includes(l));
+    const cuExpl = !!EXPL[id];
+    ok("explicația în ordine: de ce e cheia așa, capcana, apoi justificarea variantei omise și a celei bifate greșit, apoi „Vezi pagina” la dreapta",
+      (cuExpl ? copii[0] === "gde" && copii[1] === "gcap" : copii[0] === "gfara") && copii.includes("Unde ai greșit") &&
+      copii.indexOf("Unde ai greșit") > (cuExpl ? 1 : 0) && JSON.stringify(js) === JSON.stringify(ordJ) &&
+      a.$$("#gexp .gj").every(p => /^[A-E] · (○ trebuia bifat|✗ bifat greșit)/.test(p.textContent)) && copii[copii.length - 1] === "gexf" &&
+      ex.lastElementChild.lastElementChild === a.$("#gpag"), copii.join(" > ") + " " + js.join(""));
+    a.click(a.$("#gpag")); await sleep(10);
+    ok("„Vezi pagina”, la cerere, deschide pagina în dreapta", a.vizibil("#sursa") && a.$("#tlay").classList.contains("cu-sursa"));
+    a.key("Escape"); await sleep(10);
+    // după răspuns, totul (enunț, variante, verdict) încape fără derulare: enunțul are 16–17 px, variantele rămân pe rândul lor
+    ok("enunțul grilei e în Atkinson Hyperlegible, de 17 px; variantele nu se desfac singure (verdictul rămâne pe același ecran)",
+      /#gmain \.prompt\.long\{font:400 17px\/1\.5 var\(--txt\)/.test(html) && a.$$("#gmain .gopt.deschisa").length === 0);
+    // focusul păstrat: în focus, verdictul și explicația rămân, cu „Vezi pagina”
+    a.click(a.$("#gfocus"));
+    ok("în modul focus rămân variantele cu stările lor, verdictul și explicația cu „Vezi pagina”", a.w.document.body.classList.contains("focus") && a.$$("#gmain .gopt.vd").length === 5 && !!a.$("#gverdict") && !!a.$("#gexp #gpag"));
+    a.click(a.$("#gfocus"));
+    ok("nicio eroare în pagină (sarcina 365)", !a.errors.length, a.errors.join(" | "));
+    a.close();
   }
 
   // ------------------------------------------------------------------ fisiere.js: semnalările sub lacătul comun

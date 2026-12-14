@@ -141,25 +141,47 @@ main.tm{max-width:780px;margin:0 auto}
 .opt:disabled:hover,.gopt:disabled:hover{border-color:var(--ln2)}
 .opt.right,.opt.right:disabled:hover{border-color:var(--ok);box-shadow:inset 3px 0 0 var(--ok)}
 .opt.wrong,.opt.wrong:disabled:hover{border-color:var(--acc);box-shadow:inset 3px 0 0 var(--acc)}
-/* după verificare: patru stări (adevărul variantei · ce ai făcut), cu text și simbol; litera plină = ai bifat-o */
-.gopt.vd{grid-template-columns:28px minmax(0,1fr) auto;min-height:44px;padding:9px 16px;cursor:pointer}
-.gopt.vd .gt{grid-column:2}
-.gopt.vd:not(.deschisa) .gt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:26px}
+/* după verificare (sarcina 365): patru stări, despărțite prin culoare și semn, cu textul variantei întreg (fără „…”):
+   bifat corect = verde plin, ✓; omis = doar contur verde, „trebuia bifat”; bifat greșit = sanguină plină, ✗; nebifat corect = fără marcaj */
+#gmain .prompt.long{font:400 17px/1.5 var(--txt);color:var(--ink);margin-bottom:6px}
+#gmain .gopts.vdone{gap:6px}
+.gopt.vd{grid-template-columns:28px minmax(0,1fr) auto;min-height:40px;padding:7px 14px;cursor:pointer}
+.gopt.vd .gt{grid-column:2;line-height:1.45;padding-top:2px}
 .gopt.vd .gs{grid-column:3;grid-row:1;font:700 13.5px/26px var(--txt);white-space:nowrap}
 .gopt.vd:not(.deschisa) .gv{display:none}
-.gopt.v-ab,.gopt.v-ab:hover{border-color:var(--ok);box-shadow:inset 4px 0 0 var(--ok)}
+.gopt.v-ab,.gopt.v-ab:hover{border-color:var(--ok);box-shadow:inset 4px 0 0 var(--ok);background:var(--okbg)}
 .gopt.v-ab .gs{color:var(--ok)}
-.gopt.v-ao,.gopt.v-ao:hover,.gopt.v-fb,.gopt.v-fb:hover{border-color:var(--bad);box-shadow:inset 4px 0 0 var(--bad);background:var(--badbg)}
-.gopt.v-ao .gs,.gopt.v-fb .gs{color:var(--bad)}
-.gopt.v-fl,.gopt.v-fl:hover{border-color:var(--ln2)}
-.gopt.v-fl .gt,.gopt.v-fl .gs{color:var(--mut)}
-.gopt.vd:hover{border-style:solid;filter:brightness(.985)}
+.gopt.v-ab kbd{background:var(--ok)!important;border-color:var(--ok)!important;color:var(--pan)!important}
+.gopt.v-ao,.gopt.v-ao:hover{border:1.5px dashed var(--ok);box-shadow:none;background:var(--pan)}
+.gopt.v-ao .gs{color:var(--ok)}
+.gopt.v-ao kbd{border:1.5px solid var(--ok);color:var(--ok)}
+.gopt.v-fb,.gopt.v-fb:hover{border-color:var(--bad);box-shadow:inset 4px 0 0 var(--bad);background:var(--badbg)}
+.gopt.v-fb .gs{color:var(--bad)}
+.gopt.v-fb kbd{background:var(--bad)!important;border-color:var(--bad)!important;color:var(--pan)!important}
+.gopt.v-fl,.gopt.v-fl:hover{border-color:var(--ln)}
+.gopt.v-fl .gt{color:var(--ink2)}
+.gopt.v-fl .gs{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.gopt.vd:hover{filter:brightness(.985)}
 .gopt .gv{grid-column:2/4;font-size:13.5px;line-height:1.5;color:var(--ink2);padding-top:4px;border-top:1px solid var(--ln)}
 .gopt .gv .just{display:block;font:400 15.5px/1.5 var(--txt);font-style:normal;color:var(--ink);margin-top:2px}
-/* explicația grilei, după variante: textul de citit (Atkinson Hyperlegible), eticheta în fontul interfeței */
-.gexp{margin:16px 0 0;padding:12px 16px 10px;border:1px solid var(--ln);border-radius:12px;background:var(--pan2)}
+/* verdictul mare, imediat sub variante */
+#gfb .fb.gverd{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 16px;margin:12px 0 0;padding:10px 16px;border-width:1px 1px 1px 5px}
+#gfb .fb.gverd.ok{border-color:var(--ok);background:var(--okbg)}
+#gfb .fb.gverd.bad{border-color:var(--bad);background:var(--badbg)}
+#gfb .fb.gverd>b:first-child{font:700 28px/1.15 var(--txt)}
+#gfb .fb.gverd p{margin:0}
+#gfb .fb.gverd .gdif,#gfb .fb.gverd .dec{flex-basis:100%}
+/* explicația, sub verdict: de ce e cheia așa, capcana, apoi justificarea fiecărei variante greșite sau omise; „Vezi pagina” la dreapta */
+.gexp{margin:12px 0 0;padding:12px 16px 10px;border:1px solid var(--ln);border-radius:12px;background:var(--pan2)}
 .gexp p{margin:0 0 8px;font:400 16px/1.55 var(--txt);color:var(--ink)}
 .gexl{display:block;font:600 12.5px/1.4 var(--ui);color:var(--mut);letter-spacing:.02em;margin-bottom:2px}
+.gexp .gfara{color:var(--mut);font-style:normal}
+.gexp .gj{padding-left:10px;border-left:3px solid var(--ln2)}
+.gexp .gj.v-ao{border-left-color:var(--ok)}.gexp .gj.v-fb{border-left-color:var(--bad)}
+.gexp .gj .gjs{font:700 14px/1.4 var(--txt);margin-right:6px}
+.gexp .gj.v-ao .gjs{color:var(--ok)}.gexp .gj.v-fb .gjs{color:var(--bad)}
+.gexf{display:flex;align-items:center;gap:10px;margin-top:4px}
+.gexf .small{margin:0}
 .pg{color:var(--mut);font-size:12.5px;white-space:nowrap}
 .pgb{min-height:0;padding:0 2px;border:0;background:none;color:var(--acc);font-size:12.5px;text-decoration:underline;text-decoration-color:rgba(163,71,43,.4);text-underline-offset:3px}
 .pgb:hover{background:none;color:var(--ink)}
@@ -170,12 +192,21 @@ main.tm{max-width:780px;margin:0 auto}
 .fb p{margin:5px 0;font-family:var(--txt)}
 #gfb:empty{display:none}
 #gfb .fb{margin:0 0 16px}
-#gfb .gl{font-size:16.5px;font-weight:700}
+#gfb .gl{font-size:15.5px;font-weight:600}
 button.badge{min-height:0;padding:2px 10px;font-size:12px}
 button.badge:hover{background:var(--pan2)}
-.ranguri{list-style:none;margin:0 0 14px;padding:10px 14px;background:var(--pan2);border:1px solid var(--ln);border-radius:10px;font:14px/1.45 var(--txt);color:var(--ink2)}
-.ranguri li{margin:3px 0}
-.ranguri li.cur{font-weight:700;color:var(--ink)}
+/* rangul: litera și numele (Tyto §2), cu „?” care deschide, într-un rând, ce înseamnă */
+.rangl{display:inline-flex;align-items:center;gap:6px}
+.badge.rang b{font-weight:700;margin-right:5px;color:var(--ink)}
+.rq{min-height:22px;width:22px;padding:0;border-radius:50%;font:700 12px/1 var(--ui);color:var(--ink2);background:var(--pan)}
+.rq[aria-expanded=true]{background:var(--ink);border-color:var(--ink);color:var(--pan)}
+.ranguri{margin:-6px 0 12px;padding:7px 12px;background:var(--pan2);border:1px solid var(--ln);border-radius:10px;font:14px/1.45 var(--txt);color:var(--ink2)}
+.ranguri b{color:var(--ink)}
+.ranguri .scara{color:var(--mut);margin-left:6px;white-space:nowrap}
+.ranguri .scara .cur{color:var(--ink);font-weight:700}
+/* progresul rundei, sus: o linie subțire pe toată lățimea */
+#gseg{margin-bottom:14px}
+#gseg i{max-width:none;height:3px}
 .fb .v{font-weight:600}
 .dec{font-size:14px;color:var(--ink2)}
 .fam{margin-top:.7em;padding-top:.6em;border-top:1px solid var(--ln)}
@@ -341,6 +372,11 @@ button.badge:hover{background:var(--pan2)}
 .structura .piesa.rez{border-style:dashed;background:transparent}
 .structura .plus{align-self:center;font:700 20px/1 var(--ui);color:var(--mut)}
 .fm .datel{font:400 15px/1.5 var(--txt)}
+/* aceeași fișă modulară în Dicționar și în caseta deschisă dintr-un termen (sarcina 365) */
+.det .ent.fm{padding:0;background:transparent;border:0}
+.det .ent.fm h4{font:500 clamp(36px,4.4vw,52px)/1.02 var(--disp)}
+.cardf .ent.fm h4{font:500 34px/1.08 var(--disp)}
+.cardf .ent.fm .fmod:first-of-type{margin-top:10px}
 @media(max-width:760px){.dwrap{grid-template-columns:minmax(0,1fr)}.det{grid-column:1}.dwrap.has-sel .dlist{display:none}.dwrap:not(.has-sel) .det{display:none}.only-narrow{display:inline-flex;margin-bottom:14px}}
 
 /* ---------- ecranele care vin în etapele următoare și Setările */
@@ -410,11 +446,13 @@ body.focus #gseg i{max-width:none;height:2px}
 body.focus #gmain{max-width:min(940px,100%)}
 body.focus #gmain .meta,body.focus #granguri,body.focus #gask{display:none}
 body.focus #gact>:not(#gok):not(#gnext):not(.sp){display:none}
-body.focus .prompt.long{font-size:clamp(22px,2.3vw,27px);line-height:1.45;margin-bottom:22px}
+body.focus #gmain .prompt.long{font-size:clamp(20px,2.1vw,24px);line-height:1.45;margin-bottom:18px}
 body.focus .gopts{gap:10px}
+body.focus #gmain .gopts.vdone{gap:7px}
 body.focus .gopt{font-size:19px;line-height:1.45;padding:14px 18px;min-height:60px}
-body.focus .gopt.vd{min-height:52px;padding:11px 18px}
-body.focus .gopt.vd:not(.deschisa) .gt,body.focus .gopt.vd .gs{line-height:30px}
+body.focus .gopt.vd{min-height:46px;padding:8px 18px}
+body.focus .gopt.vd .gs{line-height:30px}
+body.focus #gfb .fb.gverd>b:first-child{font-size:32px}
 body.focus .gopt kbd{width:30px;height:30px;font-size:13.5px}
 body.focus .gopt.vd .gs{font-size:15px}
 body.focus .gopt .gv{font-size:15px}
@@ -425,23 +463,12 @@ body.focus #gfb .gl{font-size:18.5px}
 body.focus .gexp p{font-size:18px}
 body.focus .pgb{font-size:14px}
 
-/* ---------- fișa termenului: o singură coloană, termenul, „Pe scurt”, apoi restul, fiecare cu eticheta lui; termenul din care s-a deschis rămâne marcat */
+/* ---------- fișa termenului, peste ecran: fișa modulară (ca în Dicționar), lângă termenul din care s-a deschis, care rămâne marcat */
 .fisa-din,.fisa-din:hover{background:var(--selbg);color:var(--ink);box-shadow:0 0 0 2px var(--acc);border-radius:4px;text-decoration:none}
 #drawer.ancorat{display:block;padding:0;background:rgba(30,34,40,.1)}
 #drawer.ancorat .cardf{position:absolute;overflow:auto}
 .cardf .dh .din{font-size:12.5px;color:var(--mut)}
 .cardf .dinapoi{display:block;margin:0 0 6px;font-size:13.5px}
-.cardf .dtip{margin:0 0 14px;font-size:13px;color:var(--mut)}
-.cardf .fsl{display:block;font:600 12px/1.4 var(--ui);color:var(--mut);letter-spacing:.05em;text-transform:uppercase;margin:0 0 3px}
-.cardf .pescurt{margin:0 0 14px;padding:10px 14px;border-left:3px solid var(--acc);background:var(--pan2);border-radius:0 10px 10px 0}
-.cardf .pescurt .glosa{margin:0;font:400 18px/1.5 var(--txt);color:var(--ink)}
-.cardf #dMai{margin-bottom:4px}
-.fsec{margin:0;padding:12px 0;border-top:1px solid var(--ln)}
-.fsec:first-child{border-top:0}
-.fsec p{margin:0 0 6px;font:400 16px/1.55 var(--txt);color:var(--ink)}
-.fsec p:last-child{margin-bottom:0}
-.fsec .dec{font-size:16px;color:var(--ink)}
-.fsec .tr{font-size:12px}
 </style>
 </head>
 <body>
@@ -1089,42 +1116,10 @@ function decHTML(e) {
   }
   return `<p class="dec">${out + esc(st.slice(last)) + esc(rest)}</p>`;
 }
-// „Apare în” (intrările care o pomenesc) și „Înrudite” (aceeași categorie, folosită doar aici și la variantele greșite)
-function relHTML(e) {
-  const back = [...new Set(BACK.get(e.id) || [])].sort(alpha), bs = new Set(back.map(x => x.id));
-  const inr = e.categorie ? REG.filter(x => x !== e && isTN(x) && x.categorie === e.categorie && x.clasa === e.clasa && !bs.has(x.id)).sort(alpha) : [];
-  const lista = a => a.slice(0, 12).map(x => peekBtn(x)).join(", ") + (a.length > 12 ? ` <span class="small">și încă ${a.length - 12}</span>` : "");
-  if (!back.length && !inr.length) return "";
-  return `<div class="rel">${back.length ? `<p><span class="lbl">Apare în:</span>${lista(back)}</p>` : ""}${inr.length ? `<p><span class="lbl">Înrudite:</span>${lista(inr)}</p>` : ""}</div>`;
-}
 function lotsOf(e) { return [e.lot, ...(e.aparitii || []).map(a => a.lot)].filter(k => k && LOTS[k]).map(lotName); }
 function dataHTML(list) {
   if (!list.length) return "";
   return `<div class="datel"><span class="lbl">Date de examen:</span>` + list.map(it => { const v = stLabel(it.key); return `<p><span class="q">${escT(it.d.intrebare)}</span> → <b>${escT(it.d.raspuns)}</b> ${v ? `<span class="tr ${v[1]}">${esc(v[0])}</span>` : ""}</p>`; }).join("") + `</div>`;
-}
-function card(e, comp) {
-  const seen = new Set([e.id]), lk = t => linkify(t, e.id, seen);
-  const P_ = (lbl, txt) => txt ? `<p><span class="lbl">${lbl}</span>${txt}</p>` : "";
-  let h = `<article class="ent" data-id="${esc(e.id)}"><header><h4>${e.tip === "capcana" ? capTitle(e) : esc(e.element)}</h4><span class="tip">${esc(TIPL(e))}${comp != null ? " · completare" : ""}</span><span class="bd">${badges(e)}</span></header>`;
-  if (e.tip === "capcana") return h + `<p>${lk(e.sens)}</p></article>`;
-  if (comp != null) {
-    h += P_("Ce aduce acest material:", lk(String(comp).replace(/^\s*\[[^\]]*\]\s*/, "") || e.sens));
-    return h + `<p class="small">${goBtn(e, "Vezi intrarea întreagă în Dicționar")}</p></article>`;
-  }
-  if (e.descompunere) h += decHTML(e);
-  if (e.glosa && norm(e.glosa) !== norm(e.sens)) h += P_("Pe scurt:", e.tip === "parte" ? esc(e.glosa) : lk(e.glosa));
-  h += `<p>${e.tip === "parte" ? esc(e.sens) : lk(e.sens)}</p>`;
-  if (e.definitie && norm(e.definitie) !== norm(e.sens)) h += P_("Definiție:", lk(e.definitie));
-  if (e.forma_lunga) h += P_("Forma lungă:", esc(e.forma_lunga));
-  if (e.origine) h += `<p class="orig"><span class="lbl">Origine:</span>${esc(e.origine)}</p>`;
-  if ((e.sinonime || []).length) h += P_("Sinonime:", esc(e.sinonime.join(", ")));
-  if (e.tip === "parte" && PARTIN.get(e.id)) { const pi = [...new Set(PARTIN.get(e.id))].sort(alpha); h += P_("Apare în:", pi.slice(0, 20).map(t => peekBtn(t)).join(", ") + (pi.length > 20 ? ` <span class="small">și încă ${pi.length - 20}</span>` : "")); }
-  if (isTN(e)) h += relHTML(e);
-  const caps = CAPOF[e.id] || [];
-  if (caps.length) h += `<div class="caps"><span class="lbl">Nu le confunda:</span>${caps.map(c => `<p>${capTitle(c, e.id)}: ${lk(c.sens)}</p>`).join("")}</div>`;
-  h += dataHTML((LEGIDX.get(e.id) || []).filter(it => !exclus(it.key)));
-  const l = lotsOf(e); if (l.length) h += `<p class="small">${esc(l.join(" · "))}</p>`;
-  return h + `</article>`;
 }
 
 
@@ -1626,35 +1621,6 @@ function marcheazaDin(el) {
   FISA.din = el || null;
   if (FISA.din) FISA.din.classList.add("fisa-din");
 }
-// restul fișei, în ordine fixă, fiecare parte cu eticheta ei; termenul și „Pe scurt” stau deasupra și nu se repetă aici
-function restulFisei(e) {
-  const seen = new Set([e.id]), lk = t => linkify(t, e.id, seen), parte = e.tip === "parte";
-  const sec = (lbl, corp) => corp ? `<section class="fsec"><span class="fsl">${lbl}</span>${corp}</section>` : "";
-  const p = t => t ? `<p>${t}</p>` : "";
-  const glosa = e.glosa || "";
-  let h = "";
-  if (e.sens && norm(e.sens) !== norm(glosa)) h += sec("Sensul", p(parte ? esc(e.sens) : lk(e.sens)));
-  if (e.definitie && norm(e.definitie) !== norm(e.sens) && norm(e.definitie) !== norm(glosa)) h += sec("Definiția", p(lk(e.definitie)));
-  if (e.descompunere) h += sec("Descompunerea", decHTML(e));
-  if (e.origine) h += sec("Originea", p(esc(e.origine)));
-  if (e.forma_lunga) h += sec("Forma lungă", p(esc(e.forma_lunga)));
-  if ((e.sinonime || []).length) h += sec("Sinonime", p(esc(e.sinonime.join(", "))));
-  const caps = CAPOF[e.id] || [];
-  if (caps.length) h += sec("Nu le confunda", caps.map(c => `<p>${capTitle(c, e.id)}: ${lk(c.sens)}</p>`).join(""));
-  const lista = a => a.slice(0, 12).map(x => peekBtn(x)).join(", ") + (a.length > 12 ? ` <span class="small">și încă ${a.length - 12}</span>` : "");
-  if (parte && PARTIN.get(e.id)) h += sec("Apare în", p(lista([...new Set(PARTIN.get(e.id))].sort(alpha))));
-  if (isTN(e)) {
-    const back = [...new Set(BACK.get(e.id) || [])].sort(alpha), bs = new Set(back.map(x => x.id));
-    const inr = e.categorie ? REG.filter(x => x !== e && isTN(x) && x.categorie === e.categorie && x.clasa === e.clasa && !bs.has(x.id)).sort(alpha) : [];
-    if (back.length) h += sec("Apare în", p(lista(back)));
-    if (inr.length) h += sec("Înrudite", p(lista(inr)));
-  }
-  const date = (LEGIDX.get(e.id) || []).filter(it => !exclus(it.key));
-  if (date.length) h += sec("Date de examen", date.map(it => { const v = stLabel(it.key); return `<p><span class="small">${escT(it.d.intrebare)}</span> → <b>${escT(it.d.raspuns)}</b> ${v ? `<span class="tr ${v[1]}">${esc(v[0])}</span>` : ""}</p>`; }).join(""));
-  const b = badges(e), l = lotsOf(e);
-  if (b || l.length) h += sec("În Tyto", `<p>${b}${l.length ? ` <span class="small">${esc(l.join(" · "))}</span>` : ""}</p>`);
-  return `<div class="ent" data-id="${esc(e.id)}">${h || `<p class="small">Fișa n-are alte părți.</p>`}</div>`;
-}
 // opt.din: elementul din pagină (termenul din grilă, butonul „Fișa”) din care s-a deschis; rămâne marcat cât e caseta deschisă.
 // O legătură din casetă deschide alt termen în aceeași casetă, cu „←” înapoi la cel dinainte.
 function openDrawer(e, opt = {}) {
@@ -1667,21 +1633,19 @@ function openDrawer(e, opt = {}) {
   FISA.id = id;
   const prev = FISA.stiva.length && BYID.get(FISA.stiva[FISA.stiva.length - 1]);
   const dinGrila = FISA.din && $("#teste").contains(FISA.din);
-  deschideFereastraFisei(`<div class="dh"><b>Dicționar${dinGrila ? ` <span class="din">· deschis din grilă (termenul marcat)</span>` : ""}</b><button class="mini" id="dOpen">Deschide în Dicționar</button><button class="mini" id="dX" aria-label="Închide fișa">Închide <kbd>esc</kbd></button></div>
+  // aceeași fișă modulară ca în Dicționar și în lectura lotului: Sens, Structura cuvântului, Capcană, Vecini de sens (sarcina 365)
+  deschideFereastraFisei(`<div class="dh"><b>Fișa din Dicționar${dinGrila ? ` <span class="din">· deschisă din grilă (termenul marcat)</span>` : ""}</b><button class="mini" id="dOpen">Deschide în Dicționar</button><button class="mini" id="dX" aria-label="Închide fișa">Închide <kbd>esc</kbd></button></div>
     ${prev ? `<button class="go dinapoi" id="dInapoi">← înapoi la „${esc(prev.element)}”</button>` : ""}
-    <p class="term">${esc(full.element)}</p><p class="dtip">${esc(TIPL(full))}</p>
-    <div class="pescurt"><span class="fsl">Pe scurt</span><p class="glosa">${esc(full.glosa || cut(full.sens, 240))}</p></div>
-    <button class="mini" id="dMai" aria-expanded="${FISA.mai}" aria-controls="dFull">${FISA.mai ? "Mai puțin" : "Mai mult"}</button><div id="dFull"${FISA.mai ? "" : " hidden"}>${restulFisei(full)}</div>`);
+    ${fisaModulara({e: full, comp: null})}`);
   $("#dOpen").onclick = () => { closeDrawer(); goEntry(id); };
   if (prev) $("#dInapoi").onclick = () => { const p = FISA.stiva.pop(); openDrawer(BYID.get(p), {inapoi: true}); };
-  $("#dMai").onclick = () => { const f = $("#dFull"); f.hidden = !f.hidden; FISA.mai = !f.hidden; $("#dMai").setAttribute("aria-expanded", String(!f.hidden)); $("#dMai").textContent = f.hidden ? "Mai mult" : "Mai puțin"; };
 }
 // o greșeală din rezumatul rundei, revăzută peste rezumat
 function openRevizie(g) {
   if (!g) return;
   const it = g.it, afis = l => LIT[g.ordine.indexOf(l)];
   const vs = it.variante.slice().sort((a, b) => afis(a.litera).localeCompare(afis(b.litera)));
-  deschideFereastraFisei(`<div class="dh"><b>Grila greșită · rangul ${esc(it.rang)}</b><button class="mini" id="dX" aria-label="Închide">Închide <kbd>esc</kbd></button></div>
+  deschideFereastraFisei(`<div class="dh"><b>Grila greșită · ${esc(rangNume(it.rang))}</b><button class="mini" id="dX" aria-label="Închide">Închide <kbd>↵</kbd> <kbd>esc</kbd></button></div>
     <p class="glosa" style="font:400 19px/1.45 var(--txt)">${escT(it.enunt)}</p>
     <ul style="padding-left:0;list-style:none;font-family:var(--txt)">${vs.map(v => `<li style="margin:8px 0"><b>${afis(v.litera)}</b> ${escT(v.text)}<br><span class="small"><b>${stareVarianta(v.corecta, g.bifate.includes(v.litera)).t}</b> · ${linkify(v.justificare, null, new Set())} · ${esc(paginaSursa(it, v.pagina))}</span></li>`).join("")}</ul>
     ${it.pas_decisiv ? `<p class="dec"><span class="lbl">Pasul decisiv:</span>${esc(it.pas_decisiv)}</p>` : ""}`);
@@ -1693,9 +1657,17 @@ function closeDrawer() {
   const f = FOCUS_INAINTE; FOCUS_INAINTE = null;
   revinoLa(f);
 }
+// pe ecranul de teste, Enter închide caseta deschisă peste el (greșeala din rezumat, fișa unui termen), fără să treacă mai departe:
+// abia următorul Enter continuă runda. Într-un câmp sau pe alt buton din casetă, Enter rămâne al lor.
+document.addEventListener("keydown", ev => {
+  if (ev.key !== "Enter" || ev.isComposing || $("#drawer").hidden || ECRAN !== "teste" || ev.metaKey || ev.ctrlKey || ev.altKey) return;
+  const a = document.activeElement || {}, tag = a.tagName || "";
+  if (/INPUT|TEXTAREA|SELECT/.test(tag) || (tag === "BUTTON" && a.id !== "dX" && $("#drawer").contains(a))) return;
+  ev.preventDefault(); ev.stopImmediatePropagation(); closeDrawer();
+}, true);
 $("#drawer").addEventListener("click", ev => {
   if (ev.target === $("#drawer")) { closeDrawer(); return; }
-  if (ev.target.closest("#dX, #dOpen, #dMai, #dInapoi")) return;
+  if (ev.target.closest("#dX, #dOpen, #dInapoi")) return;
   const ln = ev.target.closest(".ln"); if (ln) { openDrawer(BYID.get(ln.dataset.id)); return; }
   onRead(ev, "drawer");
 });
@@ -1941,7 +1913,7 @@ function renderEntry() {
     return;
   }
   retineActivitatea({tip: "dict", id: e.id});
-  $("#det").innerHTML = `<button class="mini only-narrow" data-unsel>← Lista</button>` + card(e);
+  $("#det").innerHTML = `<button class="mini only-narrow" data-unsel>← Lista</button>` + fisaModulara({e, comp: null});
   $("#det").scrollTop = 0;
 }
 // o intrare aleasă din listă sau din rezultate: fără pas nou în istoric
@@ -2104,15 +2076,15 @@ function renderGrila() {
   const g = G.items[G.i], it = g.it, V = new Map(it.variante.map(v => [v.litera, v]));
   pregatesteGrila(G); inchideSursa();
   $("#gmain").innerHTML = `<div class="card" data-item="${esc(it.id)}">
-    <div class="meta"><span><button class="badge rang" id="grang" aria-expanded="false" aria-controls="granguri" title="Ce înseamnă rangul">rangul ${esc(it.rang)} ▾</button>${(g.bifate ? g.inScor : inScor(it)) ? "" : ` <span class="badge nes" title="Nu intră în scor până nu o verifică celălalt model">nesigură, în afara scorului</span>`}</span><span>${G.i + 1} / ${G.items.length}</span></div>
+    <div class="meta"><span>${rangEticheta(it.rang)}${(g.bifate ? g.inScor : inScor(it)) ? "" : ` <span class="badge nes" title="Nu intră în scor până nu o verifică celălalt model">nesigură, în afara scorului</span>`}</span><span>${G.i + 1} / ${G.items.length}</span></div>
     ${rangHTML(it.rang)}
     <p class="prompt long">${escT(it.enunt)}</p><p class="ask" id="gask">Bifează toate variantele corecte: una sau mai multe (tastele A–E).</p>
-    <div id="gfb" aria-live="polite"></div>
     <div class="gopts" role="group" aria-label="Variantele">${g.ordine.map((l, k) => `<button class="gopt" role="checkbox" aria-checked="false" data-l="${l}"><kbd>${LIT[k]}</kbd><span class="gt">${escT(V.get(l).text)}</span></button>`).join("")}</div>
+    <div id="gfb" aria-live="polite"></div>
     <div class="row" id="gact"><span class="small">Punctaj: tot sau nimic.</span><span class="sp"></span><button class="pri" id="gok">Verifică ↵</button></div></div>`;
   document.querySelectorAll(".gopt").forEach(b => { b.onclick = () => bifeaza(b.dataset.l); });
   $("#gok").onclick = verificaGrila;
-  $("#grang").onclick = () => { const u = $("#granguri"), d = u.hidden; u.hidden = !d; $("#grang").setAttribute("aria-expanded", String(d)); };
+  $("#grangq").onclick = () => { const u = $("#granguri"), d = u.hidden; u.hidden = !d; $("#grangq").setAttribute("aria-expanded", String(d)); };
   renderGprog();
 }
 function bifeaza(l) {
@@ -2140,14 +2112,27 @@ const RANG_DESCRIERE = {
   A: "Standardul internațional (de tip USMLE): caz în mai mulți pași; integrează materii.",
   S: "Nivelul de cercetare: interpretează date, prezice efectul unei perturbări, găsește limitele unei metode.",
 };
-function rangHTML(rang) {
-  const r = String(rang || "").replace("!", "");
-  return `<ul class="ranguri" id="granguri" hidden>${RANGURI.map(k => `<li${k === r ? ` class="cur"` : ""}><b>${k}</b> · ${RANG_DESCRIERE[k]}${k === r ? " ← grila aceasta" : ""}</li>`).join("")}<li><b>!</b> · Jumătatea de sus a rangului: cele mai grele întrebări de acel nivel.</li></ul>`;
+// rangul la vedere: litera și numele din Tyto §2 („!” nu se arată: îl spune rândul de la „?”)
+const RANG_NUME = {D: "Nivelul de promovare", C: "Nivelul academic", B: "Excelența academică", A: "Standardul internațional", S: "Nivelul de cercetare"};
+const RANG_SCURT = {D: "promovare", C: "academic", B: "excelență", A: "internațional", S: "cercetare"};
+const rangLitera = rang => String(rang || "").replace("!", "").trim();
+const rangNume = rang => { const r = rangLitera(rang); return RANG_NUME[r] ? `${r} · ${RANG_NUME[r]}` : r; };
+function rangEticheta(rang) {
+  const r = rangLitera(rang);
+  return `<span class="rangl"><span class="badge rang" id="grang"><b>${esc(r)}</b>${esc(RANG_NUME[r] || "")}</span><button class="rq" id="grangq" aria-expanded="false" aria-controls="granguri" aria-label="Ce înseamnă rangul" title="Ce înseamnă rangul">?</button></span>`;
 }
-// cele patru stări ale unei variante după verificare: adevărul ei și ce ai făcut, cu text și simbol
+// la „?”: un singur rând, ce cere rangul grilei și unde stă pe scară (D, cel mai ușor, … A)
+function rangHTML(rang) {
+  const r = rangLitera(rang), sus = /!/.test(String(rang || ""));
+  const scara = RANGURI.filter(k => k !== "S" || r === "S").map(k => k === r ? `<span class="cur">${k} ${RANG_SCURT[k]}</span>` : `${k} ${RANG_SCURT[k]}`).join(" · ");
+  const desc = String(RANG_DESCRIERE[r] || "").replace(/^[^:]*:\s*/, "");
+  return `<p class="ranguri" id="granguri" hidden><b>${esc(rangNume(rang))}</b>: ${esc(desc)}${sus ? " Grila e dintre cele mai grele ale rangului." : ""}<span class="scara">Scara: ${scara}</span></p>`;
+}
+// cele patru stări ale unei variante după verificare, despărțite prin culoare și semn:
+// bifat corect (verde, ✓), omis (contur verde, „trebuia bifat”), bifat greșit (sanguină, ✗), nebifat corect (fără marcaj)
 function stareVarianta(corecta, bif) {
-  return corecta ? (bif ? {k: "ab", t: "✓ Adevărată · ai bifat-o"} : {k: "ao", t: "✗ Adevărată · ai omis-o"})
-    : (bif ? {k: "fb", t: "✗ Falsă · ai bifat-o"} : {k: "fl", t: "– Falsă · ai lăsat-o"});
+  return corecta ? (bif ? {k: "ab", t: "✓ bifat corect"} : {k: "ao", t: "○ trebuia bifat"})
+    : (bif ? {k: "fb", t: "✗ bifat greșit"} : {k: "fl", t: "nebifat, corect"});
 }
 function comutaVarianta(d) {
   if (!d) return;
@@ -2159,36 +2144,46 @@ function renderCorectareGrila() {
   const afis = l => LIT[g.ordine.indexOf(l)];
   const lista = a => a.length ? a.map(afis).sort().join(", ") : "nimic";
   const vazut = new Set();
+  // variantele rămân strânse (textul întreg, starea la dreapta); justificarea unei variante se desface la clic sau cu tasta ei,
+  // iar cele ale variantelor greșite sau omise stau oricum în explicație, sub verdict (sarcina 365)
+  const stari = new Map();
   document.querySelectorAll(".gopt").forEach(b => {
     const l = b.dataset.l, v = V.get(l), bif = g.bifate.includes(l), st = stareVarianta(v.corecta, bif);
+    stari.set(l, st);
     const d = document.createElement("div");
-    // doar variantele greșite (omise sau bifate în plus) se desfac singure; celelalte, la clic sau cu tasta lor
-    const deschisa = st.k === "ao" || st.k === "fb";
-    d.className = `gopt vd v-${st.k}${deschisa ? " deschisa" : ""}`; d.dataset.l = l; d.dataset.stare = st.k;
+    d.className = `gopt vd v-${st.k}`; d.dataset.l = l; d.dataset.stare = st.k;
     if (bif) d.dataset.bif = "";
-    d.setAttribute("role", "group"); d.setAttribute("aria-expanded", String(deschisa));
+    d.setAttribute("role", "group"); d.setAttribute("aria-expanded", "false");
     d.innerHTML = b.querySelector("kbd").outerHTML + b.querySelector(".gt").outerHTML + `<span class="gs">${st.t}</span><span class="gv"><span class="just">${linkify(v.justificare, null, vazut)}</span><button class="pgb" data-pag="${esc(v.pagina)}" title="Vezi pagina">${esc(paginaSursa(it, v.pagina))}</button></span>`;
     d.onclick = ev => { if (!ev.target.closest(".ln, .pgb, button, a")) comutaVarianta(d); };
     b.replaceWith(d);
   });
-  // explicația pentru student, după corectarea variantelor (la răspuns corect și la greșit); fără explicație, nimic
-  const ex = it.explicatie, gex = $("#gexp");
-  if (gex) gex.remove();
-  if (ex && ex.de_ce && ex.capcana) {
-    $("#gmain .gopts").insertAdjacentHTML("afterend", `<section class="gexp" id="gexp" aria-label="Explicația grilei">` +
-      `<p><span class="gexl">De ce</span>${linkify(ex.de_ce, null, vazut)}</p><p><span class="gexl">Capcana</span>${linkify(ex.capcana, null, vazut)}</p></section>`);
-  }
+  $("#gmain .gopts").classList.add("vdone");
+  // verdictul mare, imediat sub variante
   const corecte = it.variante.filter(v => v.corecta).map(v => v.litera);
   const omise = corecte.filter(l => !g.bifate.includes(l)), plus = g.bifate.filter(l => !V.get(l).corecta);
-  let h = `<div class="fb ${g.ok ? "ok" : "bad"}" id="gverdict"><b>${g.ok ? "✓ Corect" : "✗ Greșit"}</b><p class="gl">Corecte: ${lista(corecte)} · Ai bifat: ${lista(g.bifate)}</p>`;
+  let h = `<div class="fb gverd ${g.ok ? "ok" : "bad"}" id="gverdict"><b>${g.ok ? "✓ Corect" : "✗ Greșit"}</b><p class="gl">Corecte: ${lista(corecte)} · Ai bifat: ${lista(g.bifate)}</p>`;
   if (!g.ok) h += `<p class="gdif">${[omise.length ? `Ai omis: ${lista(omise)}.` : "", plus.length ? `Ai bifat în plus: ${lista(plus)}.` : ""].filter(Boolean).join(" ")}</p>`;
-  if (it.pas_decisiv) h += `<p class="dec"><span class="lbl">Pasul decisiv:</span>${esc(it.pas_decisiv)}</p>`;
   if (!g.inScor) h += `<p class="dec">Grilă nesigură: nu intră în scor până nu o verifică celălalt model.</p>`;
-  h += `<p class="small">${g.ok ? "Justificarea fiecărei variante" : "Celelalte justificări"}: clic pe variantă sau tasta ei (A–E).</p>`;
   $("#gfb").innerHTML = h + `</div>`;
+  // explicația, sub verdict: de ce e cheia așa, capcana, pasul decisiv, apoi justificarea fiecărei variante bifate greșit
+  // sau omise (în ordinea afișării); fără explicație, „fără explicație încă” și justificările (la răspuns corect, ale cheii)
+  const ex = it.explicatie || {}, gex = $("#gexp");
+  if (gex) gex.remove();
+  const just = l => { const v = V.get(l), st = stari.get(l); return `<p class="gj v-${st.k}" data-j="${l}"><span class="gjs">${afis(l)} · ${st.t}</span>${linkify(v.justificare, null, vazut)} <button class="pgb" data-pag="${esc(v.pagina)}" title="Vezi pagina">${esc(paginaSursa(it, v.pagina))}</button></p>`; };
+  const gresite = g.ordine.filter(l => stari.get(l).k === "ao" || stari.get(l).k === "fb");
+  let e = "";
+  if (ex.de_ce) e += `<p class="gde"><span class="gexl">De ce</span>${linkify(ex.de_ce, null, vazut)}</p>`;
+  if (ex.capcana) e += `<p class="gcap"><span class="gexl">Capcana</span>${linkify(ex.capcana, null, vazut)}</p>`;
+  if (!ex.de_ce && !ex.capcana) e += `<p class="gfara">fără explicație încă</p>`;
+  if (it.pas_decisiv) e += `<p class="dec"><span class="gexl">Pasul decisiv</span>${esc(it.pas_decisiv)}</p>`;
+  if (gresite.length) e += `<span class="gexl">Unde ai greșit</span>` + gresite.map(just).join("");
+  else if (!ex.de_ce && !ex.capcana) e += `<span class="gexl">Justificările cheii</span>` + g.ordine.filter(l => V.get(l).corecta).map(just).join("");
+  e += `<div class="gexf"><span class="small">${gresite.length ? "Celelalte justificări" : "Justificarea fiecărei variante"}: clic pe variantă sau tasta ei (A–E).</span><span class="sp"></span><button id="gpag" class="mini">Vezi pagina</button></div>`;
+  $("#gfb").insertAdjacentHTML("afterend", `<section class="gexp" id="gexp" aria-label="Explicația grilei">${e}</section>`);
   if ($("#gask")) $("#gask").hidden = true;
   const el = it.cerinte.map(c => (RG.cer.get(c) || {}).element).map(id => id && BYID.get(id)).find(Boolean);
-  $("#gact").innerHTML = `<button id="gpag" class="mini">Vezi pagina</button>` + (el ? `<button id="gvezi" class="mini">Fișa: ${esc(dn(el))}</button>` : "") +
+  $("#gact").innerHTML = (el ? `<button id="gvezi" class="mini">Fișa: ${esc(dn(el))}</button>` : "") +
     `<button id="gdiscuta" class="mini" title="Copiază grila, bifele tale, cheia și explicația ca întrebare și deschide aplicația de chat din Setări">Discută grila</button><button id="gneclar" class="mini">Neclar</button><button id="gnu" class="mini">Nu-mi place</button><span class="sp"></span><button class="pri" id="gnext">${G.i + 1 < G.items.length ? "Continuă" : "Vezi runda"} ↵</button>`;
   if (el) $("#gvezi").onclick = () => openDrawer(el, {din: $("#gvezi")});
   $("#gpag").onclick = () => deschideSursa();

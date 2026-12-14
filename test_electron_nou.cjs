@@ -115,8 +115,12 @@ app.whenReady().then(async () => {
   await js(`document.querySelector("#gok").click()`);
   await asteapta(() => js(`!!document.querySelector("#gnext")`), 3000);
   const ex = await js(`(() => { const e = document.querySelector("#gexp"); if (!e) return null; const r = e.getBoundingClientRect(), p = e.querySelector("p");
-    return {h: Math.round(r.height), dupa: e.previousElementSibling.classList.contains("gopts"), font: getComputedStyle(p).fontFamily, et: [...e.querySelectorAll(".gexl")].map(x => x.textContent).join("|")}; })()`);
-  ok("verdictul arată „De ce” și „Capcana” după variante, în Atkinson Hyperlegible", !!ex && ex.h > 40 && ex.dupa && /Atkinson Hyperlegible/.test(ex.font) && ex.et === "De ce|Capcana", JSON.stringify(ex));
+    return {h: Math.round(r.height), dupa: e.previousElementSibling.id === "gfb" && e.previousElementSibling.previousElementSibling.classList.contains("gopts"), font: getComputedStyle(p).fontFamily, et: [...e.querySelectorAll(".gexl")].map(x => x.textContent).join("|")}; })()`);
+  ok("verdictul arată „De ce” și „Capcana” sub verdict (care stă sub variante), în Atkinson Hyperlegible", !!ex && ex.h > 40 && ex.dupa && /Atkinson Hyperlegible/.test(ex.font) && /^De ce\|Capcana/.test(ex.et), JSON.stringify(ex));
+  // sarcina 365: enunțul, variantele și verdictul încap pe ecran fără derulare (deasupra barei de jos lipite)
+  const vf = await js(`(() => { const s = document.querySelector("#stage"), v = document.querySelector("#gverdict"), b = document.querySelector("#gact");
+    return {jos: Math.round(v.getBoundingClientRect().bottom), bara: Math.round(Math.min(s.getBoundingClientRect().bottom, b.getBoundingClientRect().top)), scroll: s.scrollTop}; })()`);
+  ok("după răspuns, verdictul se vede fără derulare", vf.scroll === 0 && vf.jos <= vf.bara, JSON.stringify(vf));
   await js(`document.querySelector("#gexp").scrollIntoView({block: "end"})`); await sleep(150);
   await captura("3-verdict-explicatie");
   await js(`window.scrollTo(0, 0)`);
