@@ -511,6 +511,8 @@ function probeSelectie390() {
     if (a.$("#gok")) { bifeazaTaste(a, ["A", "B", "C", "D", "E"]); a.key("Enter"); await pana(() => !!a.$("#gnext")); }
     a.key("Enter"); await sleep(50);
   }
+  ok("sarcina 398: rezumatul spune că greșelile revin la „Doar greșelile” și, din altă zi, în rundele obișnuite, nu „în runda următoare”",
+    /Cele greșite revin la «Doar greșelile» și, din altă zi, în rundele obișnuite\./.test(a.$("#gmain").textContent) && !/runda următoare/.test(a.$("#gmain").textContent), a.$("#gmain").textContent.slice(0, 300));
   ok("sfârșitul rundei: rezumat cu legături spre fiecare greșeală și un singur pas următor propus", !!a.$("#gagain") && a.$$("#gmain [data-rev]").length >= 1 && a.$$("#gmain button.pri").length === 1, a.$("#gmain").textContent.slice(0, 200));
   a.click(a.$("#gmain [data-rev]")); await sleep(10);
   ok("legătura deschide greșeala peste rezumat", a.vizibil("#drawer") && /Grila greșită/.test(a.$("#drawer").textContent));

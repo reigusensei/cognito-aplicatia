@@ -513,8 +513,8 @@
     for (let k = 0; s && k < 50; k++) { cap = s.id; s = s.parinte && RG.sect.get(s.parinte); }
     return {cap, sect: c.sectiune};
   }
-  // Selecția (sarcina 390, fără calendar și fără date de repetiție): întâi grilele niciodată văzute, apoi cele cu ultima
-  // încercare cea mai veche; cele greșite recent ajung, prin dată, la urmă. O grilă răspunsă azi nu revine în aceeași zi,
+  // Selecția (sarcinile 390 și 398, fără calendar și fără date de repetiție): întâi toate grilele niciodată văzute din
+  // întindere (oricare capitol), apoi cele cu ultima încercare cea mai veche; cele greșite recent ajung, prin dată, la urmă. O grilă răspunsă azi nu revine în aceeași zi,
   // decât la „Doar greșelile”. Amestecarea (Principii: intercalarea): cele 10 vin din capitole diferite (dintr-un singur
   // capitol, din secțiuni diferite): fiecare grup dă întâi cel mult partea lui egală, apoi se completează după prioritate,
   // iar ordinea din rundă alternează grupurile.
@@ -527,10 +527,15 @@
     const loc = new Map(cand.map(it => [it, locGrila(RG, it)]));
     const unCapitol = new Set(cand.map(it => loc.get(it).cap)).size <= 1;
     const grup = it => unCapitol ? loc.get(it).sect : loc.get(it).cap;
-    const nGrupuri = new Set(cand.map(grup)).size, cota = Math.ceil(N / Math.max(1, nGrupuri));
+    // ordinea selecției are prioritate peste amestecare (sarcina 398): treptele (nevăzute, apoi cele văzute, după dată) se
+    // iau pe rând; amestecarea împarte doar locurile unei trepte, iar treapta următoare intră numai dacă cea de dinainte nu ajunge
     const out = [], luate = new Map();
-    for (const it of cand) { if (out.length >= N) break; const gk = grup(it), n = luate.get(gk) || 0; if (n < cota) { out.push(it); luate.set(gk, n + 1); } }
-    for (const it of cand) { if (out.length >= N) break; if (!out.includes(it)) out.push(it); }
+    for (const treapta of [cand.filter(it => !cheie.get(it).nou), cand.filter(it => cheie.get(it).nou)]) {
+      if (out.length >= N) break;
+      const nGrupuri = new Set(treapta.map(grup)).size, cota = Math.ceil(N / Math.max(1, nGrupuri));
+      for (const it of treapta) { if (out.length >= N) break; const gk = grup(it), n = luate.get(gk) || 0; if (n < cota) { out.push(it); luate.set(gk, n + 1); } }
+      for (const it of treapta) { if (out.length >= N) break; if (!out.includes(it)) { out.push(it); luate.set(grup(it), (luate.get(grup(it)) || 0) + 1); } }
+    }
     // ordinea: la fiecare pas, grupul cu cele mai multe grile rămase (la egalitate, la întâmplare), altul decât cel de dinainte;
     // așa nu vin două la rând din același grup, cât se poate
     const cozi = new Map();

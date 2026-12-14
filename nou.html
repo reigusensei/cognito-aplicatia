@@ -2520,7 +2520,7 @@ function urmatoareaGrila() {
   const list = G.gresite.map(g => `<li><button class="go" data-rev="${G.items.indexOf(g)}">${escT(cut(g.it.enunt, 110))}</button>: corecte ${g.it.variante.filter(v => v.corecta).map(v => LIT[g.ordine.indexOf(v.litera)]).sort().join(", ")}, ai bifat ${g.bifate.length ? g.bifate.map(l => LIT[g.ordine.indexOf(l)]).sort().join(", ") : "nimic"}</li>`).join("");
   $("#gprog").textContent = "";
   $("#gmain").innerHTML = `<div class="card sum"><h2>Grile, runda ${G.nr}: ${G.ok}/${G.items.length}</h2>
-    <p class="small">${G.scor.n < G.items.length ? `În scor: ${G.scor.ok}/${G.scor.n}; ${G.items.length - G.scor.n} ${G.items.length - G.scor.n === 1 ? "grilă nesigură" : "grile nesigure"}, în afara scorului. ` : ""}${G.gresite.length ? "Cele greșite revin în runda următoare, amestecate cu altele." : "Nicio greșeală."}</p>
+    <p class="small">${G.scor.n < G.items.length ? `În scor: ${G.scor.ok}/${G.scor.n}; ${G.items.length - G.scor.n} ${G.items.length - G.scor.n === 1 ? "grilă nesigură" : "grile nesigure"}, în afara scorului. ` : ""}${G.gresite.length ? "Cele greșite revin la «Doar greșelile» și, din altă zi, în rundele obișnuite." : "Nicio greșeală."}</p>
     ${list ? `<ul>${list}</ul>` : ""}
     ${rev ? `<p class="note">Reveniri: ${rev} ${rev === 1 ? "grilă verificată" : "grile verificate"} o dată într-o zi anterioară. Un răspuns corect azi ${rev === 1 ? "o confirmă" : "le confirmă"}: <button class="go" id="grev">o rundă de reveniri</button>.</p>` : ""}
     <div class="row"><button id="gback3" class="mini">Înapoi</button><span class="sp"></span><button class="pri" id="gagain">Runda următoare ↵</button></div></div>`;
