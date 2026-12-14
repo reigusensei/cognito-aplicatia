@@ -117,7 +117,7 @@
     });
     return incomplet ? null : keys;
   }
-  const poateReluaTestul = (runda, st) => runda && (runda.test.scope.k !== "lot" || st[runda.test.scope.lot] === "deschis");
+  const poateReluaTestul = (runda, st) => runda && (runda.test.scope.k !== "lot" || (runda.test.scope.loturi || [runda.test.scope.lot]).every(k => st[k] === "deschis"));
   function schimbareStareLot(LEX, LOTORD, ELOT, k, stare) {
     const st = lotStates(LEX, LOTORD, ELOT), active = LOTORD.filter(id => st[id] === "deschis");
     if (stare === "pauza" ? st[k] !== "deschis"
@@ -163,6 +163,11 @@
   const inMat = (e, m) => !m || e.materie === m || (e.aparitii || []).some(a => String(a.lot || "").replace(/#\d+$/, "") === m);
   const subKey = e => { const t = norm(e.subtip); return t === "prefix" ? "prefix" : t === "sufix" ? "sufix" : t === "radacina" ? "rădăcină" : "altele"; };
   function scopeEls(s, {REG, ELOT, inProf}) {
+    if (s.k === "lot" && s.loturi) {
+      const unice = new Map();
+      for (const k of s.loturi) for (const {e} of ELOT.get(k) || []) if (inProf(e)) unice.set(e.id, e);
+      return [...unice.values()];
+    }
     if (s.k === "lot") return (ELOT.get(s.lot) || []).map(x => x.e).filter(inProf);
     return REG.filter(e => inProf(e) && inMat(e, s.m) && (
       s.k === "tot" ? true :
@@ -186,6 +191,8 @@
   function itemsFor(mod, s, date) {
     const {elemente, PARTS_OF} = date;
     const els = scopeEls(s, date).filter(e => !exclus(elemente, e.id));
+    // Lectura poate restrânge un singur mod la cheile rezultatelor filtrate.
+    const chei = s.lectura?.mod === mod ? new Set(s.lectura.chei) : null;
     if (mod === "piese") {
       const out = [], seen = new Set(), add = it => { if (!seen.has(it.key)) { seen.add(it.key); out.push(it); } };
       els.forEach(e => {
@@ -193,12 +200,12 @@
         if (isTN(e) && e.forma_lunga && e.lexic !== false) add({key: "fl:" + e.id, kind: "fl", e, abbr: abreviere(e)});
       });
       els.filter(isTN).forEach(e => (PARTS_OF[e.id] || []).forEach(q => { if (hasFisa(q) && !exclus(elemente, q.id) && !stapanit(elemente, q.id)) add({key: q.id, kind: "parte", e: q, nevoie: true}); }));
-      return {items: out, blocate: []};
+      return {items: chei ? out.filter(it => chei.has(it.key)) : out, blocate: []};
     }
     if (mod === "definitii") {
       const items = [], blocate = [];
       els.forEach(e => {
-        if (!isTN(e) || !hasFisa(e) || !e.definitie) return;
+        if (!isTN(e) || !hasFisa(e) || !e.definitie || (chei && !chei.has(e.id))) return;
         const lipsa = (PARTS_OF[e.id] || []).filter(q => hasFisa(q) && !stapanit(elemente, q.id)).map(q => q.element);
         if (e.forma_lunga && !stapanit(elemente, "fl:" + e.id)) lipsa.push("forma lungă " + abreviere(e));
         (lipsa.length ? blocate : items).push(lipsa.length ? {e, lipsa} : {key: e.id, kind: "def", e});
@@ -206,7 +213,7 @@
       return {items, blocate};
     }
     const tipuri = GRUP_DATE[mod] || [];
-    return {items: scopeData(s, els, date).filter(it => tipuri.includes(it.d.tip)), blocate: []};
+    return {items: scopeData(s, els, date).filter(it => chei ? chei.has(it.key) : tipuri.includes(it.d.tip)), blocate: []};
   }
   function modeCounts(s, date) {
     const out = {};
@@ -506,8 +513,8 @@
     for (let k = 0; s && k < 50; k++) { cap = s.id; s = s.parinte && RG.sect.get(s.parinte); }
     return {cap, sect: c.sectiune};
   }
-  // Selecția (sarcina 390, fără calendar și fără date de repetiție): întâi grilele niciodată văzute, apoi cele cu ultima
-  // încercare cea mai veche; cele greșite recent ajung, prin dată, la urmă. O grilă răspunsă azi nu revine în aceeași zi,
+  // Selecția (sarcinile 390 și 398, fără calendar și fără date de repetiție): întâi toate grilele niciodată văzute din
+  // întindere (oricare capitol), apoi cele cu ultima încercare cea mai veche; cele greșite recent ajung, prin dată, la urmă. O grilă răspunsă azi nu revine în aceeași zi,
   // decât la „Doar greșelile”. Amestecarea (Principii: intercalarea): cele 10 vin din capitole diferite (dintr-un singur
   // capitol, din secțiuni diferite): fiecare grup dă întâi cel mult partea lui egală, apoi se completează după prioritate,
   // iar ordinea din rundă alternează grupurile.
@@ -520,10 +527,15 @@
     const loc = new Map(cand.map(it => [it, locGrila(RG, it)]));
     const unCapitol = new Set(cand.map(it => loc.get(it).cap)).size <= 1;
     const grup = it => unCapitol ? loc.get(it).sect : loc.get(it).cap;
-    const nGrupuri = new Set(cand.map(grup)).size, cota = Math.ceil(N / Math.max(1, nGrupuri));
+    // ordinea selecției are prioritate peste amestecare (sarcina 398): treptele (nevăzute, apoi cele văzute, după dată) se
+    // iau pe rând; amestecarea împarte doar locurile unei trepte, iar treapta următoare intră numai dacă cea de dinainte nu ajunge
     const out = [], luate = new Map();
-    for (const it of cand) { if (out.length >= N) break; const gk = grup(it), n = luate.get(gk) || 0; if (n < cota) { out.push(it); luate.set(gk, n + 1); } }
-    for (const it of cand) { if (out.length >= N) break; if (!out.includes(it)) out.push(it); }
+    for (const treapta of [cand.filter(it => !cheie.get(it).nou), cand.filter(it => cheie.get(it).nou)]) {
+      if (out.length >= N) break;
+      const nGrupuri = new Set(treapta.map(grup)).size, cota = Math.ceil(N / Math.max(1, nGrupuri));
+      for (const it of treapta) { if (out.length >= N) break; const gk = grup(it), n = luate.get(gk) || 0; if (n < cota) { out.push(it); luate.set(gk, n + 1); } }
+      for (const it of treapta) { if (out.length >= N) break; if (!out.includes(it)) { out.push(it); luate.set(grup(it), (luate.get(grup(it)) || 0) + 1); } }
+    }
     // ordinea: la fiecare pas, grupul cu cele mai multe grile rămase (la egalitate, la întâmplare), altul decât cel de dinainte;
     // așa nu vin două la rând din același grup, cât se poate
     const cozi = new Map();
@@ -632,7 +644,7 @@
   globalThis.tytoRunde = Object.freeze({
     norm, pad, localISO, noPar, isTN, dn, hasFisa, MODURI, MODNUME, stepName, forms, abreviere,
     aplicaModificarea, lexiculDinFisier, exclus, stapanit, lotStates, lotRequired, poateReluaTestul, schimbareStareLot, loturiDeInchis,
-    elementeDinProfil, sursaInProfil, modeCounts, itemLabel, optText, correctText, creeazaRundaLexic, salveazaRundaLexic,
+    elementeDinProfil, sursaInProfil, itemsFor, modeCounts, itemLabel, optText, correctText, creeazaRundaLexic, salveazaRundaLexic,
     aceeasiRundaLexic, reconstruiesteRundaLexic, raspundeLexic, avanseazaRundaLexic, istoricRundaLexic, progresLexic,
     RANGURI, LIT, zi, indexeazaRegistrul, inScor, sectInclude, grileDin, deRevenit, profilRunda, alegeGrile, locGrila,
     salveazaRundaGrile, aceeasiRunda, incepeRundaGrile, genereazaRundaGrile, reconstruiesteRundaGrile,

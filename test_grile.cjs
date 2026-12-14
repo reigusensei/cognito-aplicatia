@@ -139,6 +139,17 @@ function probeSelectie390() {
   const G = R.incepeRundaGrile({k: "gresite"}, false, null);
   R.genereazaRundaGrile(RG3, G, R.grileDin(RG3, {k: "gresite"}, null));
   ok("la „Doar greșelile”, greșita de azi revine", G.items.length === 1 && G.items[0].it.id === S[1], G.items.map(g => g.it.id).join(","));
+  // 4. sarcina 398 (cazul din raportul 392): nevăzutele din toată bibliografia au prioritate peste amestecare.
+  // 10 nevăzute în capitolul c1; în c3, 1 nevăzută și 4 greșite ieri → 9 din c1 și 1 din c3, nicio grilă deja văzută
+  const A = itemi.filter(i => sec(i.id) === "c1:s1").slice(0, 10).map(i => i.id), B = itemi.filter(i => sec(i.id) === "c3:s1").slice(0, 5).map(i => i.id);
+  const ult4 = B.slice(1).map(id => ({item: id, verdict: "gresit", data: zile(1)}));
+  rau = [];
+  for (let t = 0; t < 30; t++) {
+    const RG = reg(ult4), lista = RG.itemi.filter(i => A.includes(i.id) || B.includes(i.id));
+    const sel = R.alegeGrile(RG, lista, false, false).map(i => i.id);
+    if (sel.length !== 10 || sel.filter(x => cap(x) === "c1").length !== 9 || !sel.includes(B[0]) || sel.some(x => B.slice(1).includes(x))) rau.push(sel.join(","));
+  }
+  ok("sarcina 398: 10 nevăzute în un capitol, 1 nevăzută și 4 greșite ieri în altul → 9 + 1 nevăzute, nicio grilă deja văzută", !rau.length, rau[0]);
 }
 
 (async () => {
