@@ -374,6 +374,8 @@ button.badge:hover{background:var(--pan2)}
 .structura .piesa.rez{border-style:dashed;background:transparent}
 .structura .plus{align-self:center;font:700 20px/1 var(--ui);color:var(--mut)}
 .fm .datel{font:400 15px/1.5 var(--txt)}
+.datel p.dh{margin-left:-10px;padding:2px 0 2px 8px;border-left:2px solid var(--acc);background:color-mix(in srgb,var(--acc) 7%,transparent)}
+.datel p.dh .q{color:var(--ink)}
 /* aceeași fișă modulară în Dicționar și în caseta deschisă dintr-un termen (sarcina 365) */
 .det .ent.fm{padding:0;background:transparent;border:0}
 .det .ent.fm h4{font:500 clamp(36px,4.4vw,52px)/1.02 var(--disp)}
@@ -1119,9 +1121,10 @@ function decHTML(e) {
   return `<p class="dec">${out + esc(st.slice(last)) + esc(rest)}</p>`;
 }
 function lotsOf(e) { return [e.lot, ...(e.aparitii || []).map(a => a.lot)].filter(k => k && LOTS[k]).map(lotName); }
-function dataHTML(list) {
+// sus = cheile datelor evidențiate (pe filele Cifre, Nume, Liste: cele de felul filei); celelalte rămân vizibile
+function dataHTML(list, sus) {
   if (!list.length) return "";
-  return `<div class="datel"><span class="lbl">Date de examen:</span>` + list.map(it => { const v = stLabel(it.key); return `<p><span class="q">${escT(it.d.intrebare)}</span> → <b>${escT(it.d.raspuns)}</b> ${v ? `<span class="tr ${v[1]}">${esc(v[0])}</span>` : ""}</p>`; }).join("") + `</div>`;
+  return `<div class="datel"><span class="lbl">Date de examen:</span>` + list.map(it => { const v = stLabel(it.key), on = sus && sus.has(it.key); return `<p${on ? ` class="dh"` : ""}><span class="q">${escT(it.d.intrebare)}</span> → <b>${escT(it.d.raspuns)}</b> ${v ? `<span class="tr ${v[1]}">${esc(v[0])}</span>` : ""}</p>`; }).join("") + `</div>`;
 }
 
 
@@ -1242,10 +1245,15 @@ function fisaModulara(r) {
   const mod = (cls, lbl, corp) => corp ? `<section class="fmod ${cls}"><span class="fml">${lbl}</span>${corp}</section>` : "";
   let h = `<article class="ent fm" data-id="${esc(e.id)}"><header><h4>${e.tip === "capcana" ? capTitle(e) : esc(e.element)}</h4><span class="tip">${esc(TIPL(e))}${comp != null ? " · completare" : ""}</span><span class="bd">${badges(e)}</span></header>`;
   if (r.pentru) h += `<p class="small fpt">Piesă de care are nevoie ${peekBtn(r.pentru)}</p>`;
-  if (e.tip === "capcana") return h + mod("fcap", "Capcană", `<p>${lk(e.sens)}</p>`) + `</article>`;
+  // datele de examen legate de element: pe orice fișă (și de completare, și de capcană) și în orice filtru (sarcina 395);
+  // pe filele de date, cele de felul filei (r.date, inclusiv cele legate de categorie) sunt evidențiate, celelalte rămân vizibile
+  const dateToate = (LEGIDX.get(e.id) || []).filter(it => !exclus(it.key));
+  (r.date || []).forEach(it => { if (!dateToate.includes(it)) dateToate.push(it); });
+  const dateBloc = dataHTML(dateToate, r.date ? new Set(r.date.map(it => it.key)) : null);
+  if (e.tip === "capcana") return h + mod("fcap", "Capcană", `<p>${lk(e.sens)}</p>`) + dateBloc + `</article>`;
   if (comp != null) {
     h += mod("fsens", "Ce aduce acest material", `<p class="fgl">${lk(String(comp).replace(/^\s*\[[^\]]*\]\s*/, "") || e.sens)}</p>`);
-    return h + `<p class="small">${goBtn(e, "Vezi intrarea întreagă în Dicționar")}</p></article>`;
+    return h + dateBloc + `<p class="small">${goBtn(e, "Vezi intrarea întreagă în Dicționar")}</p></article>`;
   }
   const parte = e.tip === "parte", txt = t => parte ? esc(t) : lk(t);
   // Sens: glosa (cuvinte simple), apoi sensul, definiția și forma lungă, doar dacă spun altceva
@@ -1283,8 +1291,7 @@ function fisaModulara(r) {
     if (inr.length) vec += `<p><span class="lbl">Înrudite</span>${lista(inr, 6)}</p>`;
   }
   h += mod("fvec", "Vecini de sens", vec);
-  // datele de examen legate de termen, sub el (pe filtrele de date, doar cele de acel tip)
-  h += dataHTML(r.date || (LEGIDX.get(e.id) || []).filter(it => !exclus(it.key)));
+  h += dateBloc;
   const l = lotsOf(e); if (l.length) h += `<p class="small">${esc(l.join(" · "))}</p>`;
   return h + `</article>`;
 }

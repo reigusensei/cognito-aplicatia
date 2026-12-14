@@ -635,7 +635,7 @@ function corecteAfisate(a) { const bune = CORECTE[item(a)], ord = afisate(a); re
       await deschideLotul();
       const b = a.$(`#lread [data-filtru="${m}"]`); if (!b || b.disabled) continue;
       a.click(b); await sleep(30);
-      const nLista = m === "piese" ? a.$$("#lread article.ent").length : a.$$("#lread article.ent .datel p").length;
+      const nLista = m === "piese" ? a.$$("#lread article.ent").length : a.$$("#lread article.ent .datel p.dh").length;
       if (!a.$("#ltest").dataset.mod) { par.push(m + ":fără test"); continue; }
       a.click(a.$("#ltest"));
       await pana(() => a.vizibil("#app") && a.$(`#mtabs [data-mod="${m}"]`).classList.contains("on") && /Stăpânite/.test(a.$("#progtxt").textContent));
@@ -644,6 +644,56 @@ function corecteAfisate(a) { const bune = CORECTE[item(a)], ord = afisate(a); re
       if (!mm || +mm[1] !== nLista) par.push("≠");
     }
     ok("filele Piese, Cifre, Nume, Liste numără exact ce întreabă testul din lot", par.length && !par.includes("≠") && !par.some(x => /fără test|\?/.test(x)), par.join(" "));
+    // sarcina 395: blocul „Date de examen” e pe orice fișă (și de completare), în orice filtru; pe filele de date, cele de felul filei sunt evidențiate.
+    // Cazul din raportul 367: lotul 7 din Genetică medicală, „micronucleu” (fișă de completare), filtrul Nume: ambele date de examen apar.
+    {
+      const L7 = "Genetică medicală#7", MID = "t:micronucleu";
+      const asteptate = [];
+      (function cauta(o) { if (Array.isArray(o)) o.forEach(cauta); else if (o && typeof o === "object") { if (o.leg === MID && o.intrebare && !o.ref) asteptate.push(o); Object.values(o).forEach(cauta); } })(JSON.parse(fs.readFileSync(path.join(SIS, "date.json"), "utf8")));
+      const ePe7 = !!byId.get(MID) && (byId.get(MID).aparitii || []).some(x => x.lot === L7);
+      // lotul 7 activ în copie (tyto_app.stari_loturi), apoi starea de dinainte la loc
+      const cuLot = async inapoi => {
+        await a.inchide(); const st = a.storage(); a.close();
+        const x = JSON.parse(fs.readFileSync(path.join(SIS, "lexic.json"), "utf8"));
+        x.tyto_app = x.tyto_app || {};
+        const vechi = {s: x.tyto_app.stari_loturi ?? null, i: (x.loturi_inchise || {})[L7] ?? null};
+        const s = inapoi ? inapoi.s : {[L7]: "activ"}, i = inapoi ? inapoi.i : null;
+        if (s == null) delete x.tyto_app.stari_loturi; else x.tyto_app.stari_loturi = s;
+        if (x.loturi_inchise) { if (i) x.loturi_inchise[L7] = i; else delete x.loturi_inchise[L7]; }
+        fs.writeFileSync(path.join(SIS, "lexic.json"), JSON.stringify(x, null, 1));
+        a = await deschide(st); return vechi;
+      };
+      if (!ePe7 || asteptate.filter(d => d.tip === "nume").length < 2) ok("sarcina 395: copia are cazul din raport (micronucleu în lotul 7, cu două date de tip nume)", false, `${ePe7} ${asteptate.length}`);
+      else {
+        a.w.localStorage.setItem("tyto2.lotfiltru", JSON.stringify("toate"));
+        const inapoi = await cuLot(null);
+        const fisaMicro = () => a.$$("#lread article.ent").find(x => x.dataset.id === MID);
+        const datePe = x => x ? [...x.querySelectorAll(".datel p")].map(p => ({t: p.textContent, dh: p.classList.contains("dh")})) : [];
+        const are = (lst, dh) => asteptate.every(d => lst.some(p => p.t.includes(d.intrebare) && p.t.includes(d.raspuns) && p.dh === dh));
+        a.click(a.$('.nav[data-nav="biblioteca"]')); await pana(() => a.$$("#bmain [data-read]").some(b => b.dataset.read === L7));
+        const bl = a.$$("#bmain [data-read]").find(b => b.dataset.read === L7);
+        if (bl) { a.click(bl); await pana(() => a.vizibil("#lotv") && a.$$("#lread article.ent").length > 0); }
+        const peToate = datePe(fisaMicro()), compT = !!fisaMicro() && /completare/.test(fisaMicro().querySelector(".tip").textContent);
+        ok("sarcina 395: pe „Toate”, fișa de completare „micronucleu” din lotul 7 arată ambele date de examen, neevidențiate", !!bl && compT && are(peToate, false), JSON.stringify(peToate));
+        const b = a.$('#lread [data-filtru="nume"]');
+        if (b && !b.disabled) { a.click(b); await sleep(30); }
+        const peNume = datePe(fisaMicro());
+        ok("sarcina 395: pe filtrul Nume (lotul 7, „micronucleu”), ambele date de examen apar și sunt evidențiate", !!b && !b.disabled && are(peNume, true), JSON.stringify(peNume));
+        const fise = a.$$("#lread article.ent");
+        ok("sarcina 395: pe filtrul Nume, fiecare fișă are blocul „Date de examen”, cu datele de tip nume evidențiate", fise.length > 0 && fise.every(x => x.querySelector(".datel p.dh")), fise.length);
+        // pe celelalte file, fișa (unde apare) păstrează datele, neevidențiate (nu sunt de felul filei)
+        let altele = true; const vaz = [];
+        for (const m of ["piese", "definitii", "cifre", "liste"]) {
+          const t = a.$(`#lread [data-filtru="${m}"]`); if (!t || t.disabled) continue;
+          a.click(t); await sleep(30);
+          const x = fisaMicro(); if (x) { vaz.push(m); if (!are(datePe(x), false)) altele = false; }
+          if ((m === "cifre" || m === "liste") && !a.$$("#lread article.ent").every(y => y.querySelector(".datel p.dh"))) altele = false;
+        }
+        ok("sarcina 395: în celelalte filtre, fișa „micronucleu” (unde apare) păstrează datele de examen, neevidențiate", altele, vaz.join(","));
+        a.w.localStorage.setItem("tyto2.lotfiltru", JSON.stringify("toate"));
+        await cuLot(inapoi);
+      }
+    }
     a.w.localStorage.setItem("tyto2.lotfiltru", JSON.stringify("toate"));
     ok("nicio eroare în pagină (lectura lotului)", !a.errors.length, a.errors.join(" | "));
     a.click(a.$('.nav[data-nav="start"]')); await sleep(30);
