@@ -273,7 +273,9 @@ async function citesteRegistru(radacina) {
     });
     return {
       exista: true, schema: SCHEMA_BAZA,
-      surse: toate(db, "SELECT id, fisier, autor, titlu, an, editia, fel, limba FROM surse ORDER BY autor, an"),
+      // materia (Start: Materie › Carte › Capitol) doar dacă registrul are coloana; altfel o socotește interfața din dosarul sursei
+      surse: toate(db, "SELECT id, fisier, autor, titlu, an, editia, fel, limba" +
+        (toate(db, "PRAGMA table_info(surse)").some(c => c.name === "materie") ? ", materie" : "") + " FROM surse ORDER BY autor, an"),
       sectiuni: toate(db, "SELECT id, sursa, parinte, titlu, pagina_de, pagina_la, decalaj_pdf, ordine FROM sectiuni ORDER BY sursa, pagina_de, ordine"),
       cerinte: toate(db, "SELECT id, sectiune, pagina, text, tip, element, ordine FROM cerinte WHERE exclusa IS NULL ORDER BY sectiune, pagina, ordine"),
       itemi, profiluri,

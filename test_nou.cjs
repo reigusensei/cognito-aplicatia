@@ -159,20 +159,42 @@ function corecteAfisate(a) { const bune = CORECTE[item(a)], ord = afisate(a); re
     a.vizibil("#testeaza") && /Testează-mă/.test(a.$("#testeaza").textContent) && /Enter/.test(a.$("#testeaza").textContent) &&
     a.$$("#start .variante button").map(b => b.textContent.replace(/\s*\(\d+\)/, "").trim()).join("|") === "Doar greșelile|Alege secțiunea|Toată bibliografia" &&
     a.$$("#start .mare").length === 1, a.$$("#start .variante button").map(b => b.textContent).join("|"));
-  ok("Start: titlul bibliografiei active și schimbarea ei", a.$("#start h1").textContent === "Toată bibliografia" && a.$$("#profil option").length === 3);
+  ok("Start: titlul bibliografiei active și schimbarea ei", a.$("#start h1").textContent === "Toată bibliografia" && !!a.$("#pmat") && !a.$("#pcarte") && !a.$("#profil") &&
+    a.$$("#pmat option").map(o => o.value).join("|") === "|Genetică medicală", a.$$("#pmat option").map(o => o.value).join("|"));
   {
     // „Schimbă bibliografia” grupată pe carte: profiluri din două surse, cu pagini amestecate, plus unul fără conținut
     const cr = new Date().toISOString().slice(0, 19);
     for (const [id, nume] of [["z-ref", "A ref, cap. 1"], ["z-c2", "A proba, cap. 2"], ["z-c2b", "B proba, cap. 2"], ["z-gol", "Fără conținut"]]) sql("INSERT INTO profiluri (id, nume, creat) VALUES (?, ?, ?)", id, nume, cr);
     for (const [p, s, sec, pd, pl] of [["z-ref", "ref2010", "ref2010:c1", null, null], ["z-c2", "proba2005", "proba2005:c2", null, null], ["z-c2b", "proba2005", null, 21, 29]])
       sql("INSERT INTO profil_continut (profil, sursa, sectiune, pagina_de, pagina_la) VALUES (?, ?, ?, ?, ?)", p, s, sec, pd, pl);
+    // bibliografia pe trepte (sarcina 366): Materia → Cartea → Capitolul
     const b = await deschide();
-    const sel = b.$("#profil"), prima = sel.firstElementChild;
-    const gr = b.$$("#profil optgroup").map(g => g.label + ":" + [...g.querySelectorAll("option")].map(o => o.value).join(",")).join("|");
-    ok("Schimbă bibliografia: „Toată bibliografia” prima, în afara grupurilor, apoi câte un grup pe carte („Autor an”), în ordinea paginilor, și „Alte” la sfârșit",
-      prima.tagName === "OPTION" && prima.value === "" && prima.textContent === "Toată bibliografia" &&
-      gr === "Proba 2005:tot-proba,genetica-lp,z-c2,z-c2b|Referință 2010:z-ref|Alte:z-gol" && !b.errors.length, gr + " " + b.errors.join(" | "));
+    const vals = q => b.$$(q + " option").map(o => o.value).join(",");
+    const alege = async (w, q, v) => { const x = w.$(q); x.value = v; x.dispatchEvent(new w.w.Event("change", {bubbles: true})); await sleep(20); };
+    ok("bibliografia pe trepte: Materia are „Toată bibliografia” întâi, materiile (din dosarul sursei) și „Alte materii” la sfârșit; fără profil, nici Cartea, nici Capitolul",
+      vals("#pmat") === ",Genetică medicală,Referinte,Alte materii" && b.$("#pmat").value === "" && !b.$("#pcarte") && !b.$("#profil") && !b.errors.length, vals("#pmat") + " " + b.errors.join(" | "));
+    const tot = b.$("#cuprins").textContent;
+    await alege(b, "#pmat", "Genetică medicală");
+    ok("Materia aleasă restrânge Cartea la cărțile ei; Capitolul are întâi profilurile speciale ale cărții, apoi capitolele; se aplică primul, cu focus pe Carte",
+      vals("#pcarte") === "proba2005" && vals("#profil") === "tot-proba,genetica-lp,z-c2b,z-c2" && b.$("#profil").value === "tot-proba" &&
+      b.storage()["tyto2.profil"] === JSON.stringify("tot-proba") && b.w.document.activeElement === b.$("#pcarte"), vals("#pcarte") + " / " + vals("#profil"));
+    await alege(b, "#profil", "z-c2");
+    ok("alegerea unui capitol aplică profilul lui (cuprinsul se restrânge) și titlul arată calea Materie › Carte › Capitol",
+      b.storage()["tyto2.profil"] === JSON.stringify("z-c2") && b.$("#start h1").textContent === "Genetică medicală › Proba 2005 › A proba, cap. 2" &&
+      /^2 cerințe/.test(b.$("#cuprins").textContent) && b.$("#cuprins").textContent !== tot && b.w.document.activeElement === b.$("#profil"), b.$("#start h1").textContent + " / " + b.$("#cuprins").textContent);
+    await alege(b, "#pmat", "Referinte");
+    ok("altă materie: doar cartea și capitolul ei", vals("#pcarte") === "ref2010" && vals("#profil") === "z-ref" && b.storage()["tyto2.profil"] === JSON.stringify("z-ref") &&
+      /^Referinte › Referință 2010 › /.test(b.$("#start h1").textContent), b.$("#start h1").textContent);
+    await alege(b, "#pmat", "Alte materii");
+    ok("profilul fără sursă: Alte materii › Alte", vals("#pcarte") === "" && vals("#profil") === "z-gol" && b.$("#start h1").textContent === "Alte materii › Alte › Fără conținut", b.$("#start h1").textContent);
     b.close();
+    const c = await deschide({"tyto2.profil": JSON.stringify("z-c2")});
+    ok("alegerea se păstrează la repornire, cu treptele puse pe ea", c.$("#pmat").value === "Genetică medicală" && c.$("#pcarte").value === "proba2005" && c.$("#profil").value === "z-c2" && !c.errors.length, c.errors.join(" | "));
+    await alege(c, "#pmat", "");
+    ok("„Toată bibliografia” (la Materie) scoate profilul: titlul, cuprinsul întreg, fără Carte și Capitol",
+      c.$("#start h1").textContent === "Toată bibliografia" && c.storage()["tyto2.profil"] === "null" && !c.$("#pcarte") && !c.$("#profil") && c.$("#cuprins").textContent === tot,
+      c.$("#start h1").textContent + " / " + c.storage()["tyto2.profil"] + " / " + c.$("#cuprins").textContent);
+    c.close();
     sql("DELETE FROM profil_continut WHERE profil LIKE 'z-%'"); sql("DELETE FROM profiluri WHERE id LIKE 'z-%'");
   }
   ok("Start: sub butonul principal, ce conține bibliografia activă (cerințe cu grile, testate, greșite)",
