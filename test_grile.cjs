@@ -32,7 +32,11 @@ const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())
 const azi = iso(new Date()).slice(0, 10), ieri = iso(new Date(Date.now() - 86400000));
 const CORECTE = Object.fromEntries(PROBA.itemi.filter(i => i.tip === "grila").map(i => [i.id, i.variante.map((v, k) => v.corecta ? "ABCDE"[k] : null).filter(Boolean)]));
 
-async function deschide(storage = {}, extra = {}) {
+// sarcina 390: o grilă răspunsă azi nu revine azi; fiecare deschidere a aplicației e o zi nouă pentru grile
+// (încercările de azi ale copiei trec pe ieri), afară de pașii care verifică ziua de azi (ziNoua: false)
+const ieriToate = () => exec("UPDATE incercari SET data = strftime('%Y-%m-%dT%H:%M:%S', data, '-1 day') WHERE substr(data, 1, 10) = strftime('%Y-%m-%d', 'now', 'localtime')");
+async function deschide(storage = {}, extra = {}, ziNoua = true) {
+  if (ziNoua && fs.existsSync(DB)) ieriToate();
   const errors = [];
   const vc = new VirtualConsole();
   vc.on("jsdomError", e => errors.push(String(e && e.message)));
@@ -77,7 +81,68 @@ async function raspunde(a, corect, partial) {
 async function laGrilaNoua(a) { if (a.$("#gnext")) { a.click(a.$("#gnext")); await sleep(60); } }
 async function pana(cond, ms = 3000) { const t = Date.now(); while (Date.now() - t < ms) { if (cond()) return true; await sleep(20); } return false; }
 
+// ------------------------------------------------------------------ sarcina 390: selecția și amestecarea grilelor (runde.js, pe un registru de probă în memorie)
+function probeSelectie390() {
+  const vm = require("vm"), ctx = {crypto: globalThis.crypto, performance: globalThis.performance, console};
+  ctx.globalThis = ctx; vm.createContext(ctx);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, "runde.js"), "utf8"), ctx);
+  const R = ctx.tytoRunde, p2 = n => String(n).padStart(2, "0");
+  const zile = k => { const d = new Date(Date.now() - k * 86400000); return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}T10:00:00`; };
+  const sectiuni = [], cerinte = [], itemi = [];
+  for (const c of ["c1", "c2", "c3"]) {
+    sectiuni.push({id: c, parinte: null, titlu: c, pagina_de: 1, pagina_la: 9});
+    for (const s of ["s1", "s2"]) {
+      sectiuni.push({id: `${c}:${s}`, parinte: c, titlu: s, pagina_de: 1, pagina_la: 9});
+      cerinte.push({id: `${c}:${s}:r`, sectiune: `${c}:${s}`});
+      for (let k = 0; k < 15; k++) itemi.push({id: `${c}:${s}:g${k}`, tip: "grila", revizie: 1, stare: "verificat", cerinte: [`${c}:${s}:r`],
+        variante: "ABCDE".split("").map((l, j) => ({litera: l, corecta: j < 2}))});
+    }
+  }
+  const reg = (ultime = [], profiluri = []) => R.indexeazaRegistrul({surse: [], sectiuni: structuredClone(sectiuni), cerinte, itemi, stari: [], ultime, citiri: [], ranguri: [], ranguriProfil: [], profiluri});
+  const prof = (id, f) => ({id, nume: id, cerinte: [], itemi: itemi.filter(f).map(i => i.id)});
+  const cap = id => id.split(":")[0], sec = id => id.split(":").slice(0, 2).join(":");
+  // 1. amestecarea: profilul cu 3 capitole dă grile din toate trei, fără două la rând din același capitol
+  let rau = [];
+  for (let t = 0; t < 40; t++) {
+    const RG = reg([], [prof("examen", () => true)]), P = RG.profiluri[0];
+    const sel = R.alegeGrile(RG, R.grileDin(RG, {k: "tot"}, P), false, false).map(i => i.id);
+    const n = ["c1", "c2", "c3"].map(c => sel.filter(x => cap(x) === c).length);
+    if (sel.length !== 10 || n.some(x => x < 2 || x > 4) || sel.some((x, k) => k && cap(x) === cap(sel[k - 1]))) rau.push(sel.join(","));
+  }
+  ok("amestecarea: pe un profil cu 3 capitole, cele 10 grile vin din toate trei (2–4 din fiecare), fără două la rând din același capitol", !rau.length, rau[0]);
+  rau = [];
+  for (let t = 0; t < 40; t++) {
+    const RG = reg([], [prof("cap1", i => cap(i.id) === "c1")]), P = RG.profiluri[0];
+    const sel = R.alegeGrile(RG, R.grileDin(RG, {k: "tot"}, P), false, false).map(i => i.id);
+    if (sel.length !== 10 || sel.some(x => cap(x) !== "c1") || sel.filter(x => sec(x) === "c1:s1").length !== 5 || sel.some((x, k) => k && sec(x) === sec(sel[k - 1]))) rau.push(sel.join(","));
+  }
+  ok("amestecarea: dintr-un singur capitol, grilele vin din ambele secțiuni, alternate", !rau.length, rau[0]);
+  // 2. ordinea selecției: nevăzute, apoi ultima încercare cea mai veche, iar cele greșite recent la urmă
+  const S = itemi.filter(i => sec(i.id) === "c2:s1").map(i => i.id);   // 15 grile, o secțiune
+  const ult = [
+    ...S.slice(3, 7).map(id => ({item: id, verdict: "corect", data: zile(20)})),
+    ...S.slice(7, 9).map(id => ({item: id, verdict: "corect", data: zile(6)})),
+    ...S.slice(9, 15).map(id => ({item: id, verdict: "gresit", data: zile(1)})),
+  ];
+  rau = [];
+  for (let t = 0; t < 20; t++) {
+    const RG = reg(ult), lista = RG.itemi.filter(i => S.includes(i.id));
+    const sel = new Set(R.alegeGrile(RG, lista, false, false).map(i => i.id));
+    if (sel.size !== 10 || !S.slice(0, 9).every(id => sel.has(id)) || S.slice(9).filter(id => sel.has(id)).length !== 1) rau.push([...sel].join(","));
+  }
+  ok("selecția: întâi cele 3 nevăzute, apoi cele 6 văzute de cel mai mult timp, iar din cele 6 greșite ieri doar una, la completare", !rau.length, rau[0]);
+  // 3. fără repetare în aceeași zi, afară de „Doar greșelile”
+  const azi = [{item: S[0], verdict: "corect", data: zile(0)}, {item: S[1], verdict: "gresit", data: zile(0)}];
+  const RG3 = reg(azi), lista3 = RG3.itemi.filter(i => S.includes(i.id));
+  const fara = new Set(R.alegeGrile(RG3, lista3, false, false, 15).map(i => i.id));
+  ok("o grilă răspunsă azi (corect sau greșit) nu revine în aceeași zi", fara.size === 13 && !fara.has(S[0]) && !fara.has(S[1]), [...fara].join(","));
+  const G = R.incepeRundaGrile({k: "gresite"}, false, null);
+  R.genereazaRundaGrile(RG3, G, R.grileDin(RG3, {k: "gresite"}, null));
+  ok("la „Doar greșelile”, greșita de azi revine", G.items.length === 1 && G.items[0].it.id === S[1], G.items.map(g => g.it.id).join(","));
+}
+
 (async () => {
+  probeSelectie390();
   // ------------------------------------------------------------------ fără bază: aplicația merge ca înainte
   fs.rmSync(DB, {force: true});
   let a = await deschide();
@@ -197,13 +262,13 @@ async function pana(cond, ms = 3000) { const t = Date.now(); while (Date.now() -
   ok("răspunsul corect azi la o grilă verificată ieri: „confirmat la revenire”", st[revenire].confirmat_la_revenire && st[revenire].confirmat_la_revenire.startsWith(azi), JSON.stringify(st[revenire]));
   ok("grila greșită: o greșeală numărată, fără „verificat”", st[partiala].greseli === 1 && !st[partiala].verificat_o_data, JSON.stringify(st[partiala]));
 
-  // ------------------------------------------------------------------ runda a doua: greșita revine, dar o reîncercare în aceeași zi nu verifică
+  // ------------------------------------------------------------------ runda a doua, în aceeași zi (sarcina 390): grilele răspunse azi nu revin azi
   a.click(a.$("#gagain")); await sleep(50);
-  ok("runda următoare are din nou grile", !!item(a));
-  for (let i = 0; i < 6 && item(a); i++) { const id = item(a); await raspunde(a, true); a.click(a.$("#gnext")); await sleep(40); if (id === partiala) break; }
-  await pana(() => sql("SELECT COUNT(*) n FROM incercari WHERE item = ?", partiala)[0].n === 2);
+  ok("runda următoare, în aceeași zi: nicio grilă răspunsă azi nu revine (toate cele 6 au fost răspunse)", !item(a) && /Ai răspuns azi la toate grilele de aici/.test(a.$("#gmain").textContent), a.$("#gmain").textContent.slice(0, 120));
+  // o reîncercare în aceeași zi (azi doar prin „Doar greșelile”, în Cognito), după ce ai văzut cheia, nu e independentă și nu „verifică”
+  await fisiere.salveazaIncercareGrila(ROOT, {id: "azi-din-nou", item: partiala, raspuns: {bifate: CORECTE[partiala]}, data: iso(new Date())});
   const st2 = sql("SELECT * FROM stari WHERE item = ?", partiala)[0], inc2 = sql("SELECT independent FROM incercari WHERE item = ? ORDER BY data DESC, rowid DESC LIMIT 1", partiala)[0];
-  ok("greșita revine în runda următoare; corectă azi, după ce ai văzut cheia, nu e independentă și nu „verifică”", inc2 && inc2.independent === 0 && !st2.verificat_o_data, JSON.stringify({st2, inc2}));
+  ok("corectă azi, după ce ai văzut cheia, nu e independentă și nu „verifică”", inc2 && inc2.independent === 0 && !st2.verificat_o_data, JSON.stringify({st2, inc2}));
   a.click(a.$("#gBack")); await sleep(50);
   ok("„Înapoi” din grile duce la Start, cu numerele actualizate", !a.$("#start").hidden && /confirmate la revenire/.test(a.$("#grileStart").textContent) && !a.$("#gRev"), a.$("#grileStart").textContent);
   a.close();
@@ -400,11 +465,11 @@ async function pana(cond, ms = 3000) { const t = Date.now(); while (Date.now() -
   ok("după răspuns, runda salvată are profilul ei, nu pe cel ales pe Start", rundaDB().profil && rundaDB().profil.id === "genetica-lp", JSON.stringify(rundaDB().profil));
   for (let k = 0; k < 12 && item(a); k++) { if (!a.$("#gnext")) await raspunde(a, true); a.click(a.$("#gnext")); await sleep(40); }
   a.click(a.$("#gagain")); await sleep(80);
-  await pana(() => { const r = rundaDB(); return r && r.id !== rA.id; });
+  // sarcina 390: grilele lui Genetică au fost toate răspunse azi, deci runda următoare rămâne goală, dar tot pe profilul ei
   const rB = rundaDB();
-  ok("runda următoare din același parcurs: doar grile din „Genetică, examen LP”, cu profilul ei",
-    !!rB && rB.profil && rB.profil.id === "genetica-lp" && rB.itemi.length === rA.itemi.length && rB.itemi.every(x => eligGen.has(x.item)) && /Genetică, examen LP/.test(a.$("#gscope").textContent),
-    rB && `${rB.itemi.length} grile, profil ${rB.profil && rB.profil.id}; ${a.$("#gscope").textContent}`);
+  ok("runda următoare din același parcurs rămâne pe „Genetică, examen LP” (azi goală: toate grilele ei au fost răspunse azi)",
+    (!rB || (rB.profil && rB.profil.id === "genetica-lp" && rB.itemi.every(x => eligGen.has(x.item)))) && /Genetică, examen LP/.test(a.$("#gscope").textContent) && /Ai răspuns azi/.test(a.$("#gmain").textContent),
+    rB ? `${rB.itemi.length} grile, profil ${rB.profil && rB.profil.id}` : a.$("#gscope").textContent + " / " + a.$("#gmain").textContent.slice(0, 80));
   ok("…în timp ce pe Start a rămas „Toată proba”", a.w.localStorage.getItem("tyto2.profil") === JSON.stringify("tot-proba"));
   await a.inchide(); ls = stocare(a); a.close();
 
