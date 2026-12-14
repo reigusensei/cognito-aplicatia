@@ -346,11 +346,11 @@ button:active,a.btn:active,.nav:active{transform:scale(.98)}
 .bar{display:flex;height:5px;overflow:hidden;border-radius:3px;background:var(--paper)}
 .bar i{display:block;background:var(--tone);height:100%}
 .bar .unknown{background:#cec9bf}
-#chapters.short{flex:none;grid-auto-rows:43px}
-.map.alternate #detail{margin-top:25px}
+.map.alternate #detail{flex:1;display:grid;align-content:center}
 .map.alternate #detail p{color:var(--mut);font-size:13px;max-width:350px}
 .map.alternate #detail h3{font-size:30px;margin:12px 0}
-.map.idle #detail{flex:1;text-align:center;display:grid;justify-items:center;align-content:center;background:none;border:0}
+.map.alternate #detail .bar{margin-block:16px}
+.map.idle #detail{text-align:center;justify-items:center;background:none;border:0}
 .map.idle #detail .direct{justify-content:center}
 .map.idle #detail .i{color:var(--brass)}
 
@@ -410,6 +410,16 @@ button:active,a.btn:active,.nav:active{transform:scale(.98)}
   .frame{padding:12px}
   .preview{gap:1px}
   .preview .real{margin-left:5px}
+}
+@media(min-width:1076px) and (max-height:865px){
+  .picture{min-height:clamp(470px,calc(100vh - 210px),610px)}
+  .map{padding-block:18px}
+  .totals{margin-block:13px}
+  #detail{padding-block:12px}
+  #detail h3{margin-block:7px}
+  .direct{margin-top:11px}
+  .list-head{margin:12px 0 5px}
+  .chapter{min-height:28px}
 }
 @media(max-width:1075px){
   .session{grid-template-columns:1.35fr 1fr 1fr}
@@ -592,9 +602,9 @@ button:active,a.btn:active,.nav:active{transform:scale(.98)}
       <div class="picture" role="img" aria-labelledby="stageNumber stageName">
        <div class="stills">
         <img src="surse/codex-1.jpg" alt="" data-stage="2" style="--pos:0%">
-        <img src="surse/codex-4.jpg" alt="" data-stage="3" style="--pos:52%">
+        <img src="surse/codex-4.jpg" alt="" data-stage="3" style="--pos:46%">
         <img src="surse/codex-3.jpg" alt="" data-stage="4" style="--pos:22%">
-        <img src="surse/codex-2.jpg" alt="" data-stage="1" style="--pos:32%" fetchpriority="high">
+        <img src="surse/codex-2.jpg" alt="" data-stage="1" style="--pos:27%" fetchpriority="high">
        </div>
        <video id="loop" muted loop playsinline preload="metadata" disablepictureinpicture aria-hidden="true"></video>
        <video id="bridge" muted playsinline preload="metadata" disablepictureinpicture aria-hidden="true"></video>
@@ -707,17 +717,13 @@ const quiz=c=>'gpt/cognito-grile.html?cap='+encodeURIComponent(c.id);
 const library=s=>'gpt/cognito-biblioteca.html?materie='+encodeURIComponent(s.id);
 const reviewURL=$('#review').getAttribute('href');
 const resumeURL=$('.round .pri').getAttribute('href');
-const groups={
- [genetics.id]:data.capitole.map(c=>({...c,parts:[c.confirmate,c.consolidare,c.fragile,c.total-c.testate]})),
- // La Farmacologie, sursa indică doar câte intrări sunt stăpânite.
- [pharma.id]:Array.from({length:entries},(_,i)=>({nr:roman[i],eticheta:'Intrarea '+roman[i],total:1,
-   parts:i<mastered?[1,0,0,0]:[null,null,null,null]}))
-};
+const geneticsChapters=data.capitole.map(c=>({...c,parts:[c.confirmate,c.consolidare,c.fragile,c.total-c.testate]}));
 const totals={
- [genetics.id]:groups[genetics.id].reduce((sum,c)=>sum.map((n,i)=>n+c.parts[i]),[0,0,0,0]),
+ [genetics.id]:geneticsChapters.reduce((sum,c)=>sum.map((n,i)=>n+c.parts[i]),[0,0,0,0]),
+ // La Farmacologie, sursa indică doar câte intrări sunt stăpânite.
  [pharma.id]:[mastered,null,null,null]
 };
-let subject=genetics,chapters=groups[subject.id],current=-1;
+let subject=genetics,chapters=geneticsChapters,current=-1;
 const remembered=new Map();
 const dot=i=>`<i class="dot ${i===3?'fresh':''}" style="--tone:var(--${colors[i]})"></i>`;
 function bar(parts,count){
@@ -778,7 +784,7 @@ function updateMotion(){
 function syncMotion(){
  for(const video of [loop,bridge]){
   if(!video.hasAttribute('src')||video.dataset.retired||video.ended||video.error)continue;
-  if(!moving||document.hidden||!inView)video.pause();
+  if(!moving||document.hidden||!inView||(video===loop&&bridge.classList.contains('show')&&!bridge.ended))video.pause();
   else if(video.paused)video.play().catch(err=>{
    if(err.name!=='AbortError'&&moving&&inView&&!document.hidden)video.dispatchEvent(new Event('error'));
   });
@@ -798,7 +804,7 @@ if('IntersectionObserver' in window){
  new IntersectionObserver(([entry])=>{inView=entry.isIntersecting;syncMotion()}).observe($('.picture'));
 }
 
-// Chaque changement invalide les rappels tardifs du précédent.
+// La schimbarea stadiului, evenimentele întârziate nu pot înlocui selecția nouă.
 function fadeOut(video){
  if(!video.hasAttribute('src'))return Promise.resolve();
  video.dataset.retired='true';
@@ -808,10 +814,11 @@ function fadeOut(video){
  return visible&&moving&&!reduced.matches?delay(340):Promise.resolve();
 }
 function resetLayer(video){
- // Un élément neuf ne peut pas recevoir un ancien événement "canplay".
+ // Elementul nou izolează evenimentele canplay ale sursei vechi.
  const fresh=video.cloneNode(false);
  fresh.removeAttribute('src');
  fresh.removeAttribute('data-retired');
+ fresh.removeAttribute('style');
  fresh.classList.remove('show');
  fresh.muted=true;
  video.replaceWith(fresh);
@@ -828,6 +835,7 @@ function showClip(video,src,version,finish){
   clearTimeout(timer);
   if(version!==sequence)return;
   if(!success){
+   video.style.visibility='hidden';
    video.classList.remove('show');
    video.pause();
    video.removeAttribute('src');
@@ -840,7 +848,7 @@ function showClip(video,src,version,finish){
   video.classList.add('show');
   if(video===bridge)loop.pause();
  }
- // Si la lecture de la transition se bloque, la peinture prend le relais.
+ // Dacă tranziția se blochează, pictura preia cadrul.
  function watch(){
   clearTimeout(timer);
   if(!finish||!valid())return;
@@ -854,6 +862,21 @@ function showClip(video,src,version,finish){
  video.addEventListener('canplay',()=>{ready=true;reveal()});
  video.addEventListener('playing',()=>{playing=true;ready=ready||video.readyState>=3;reveal();watch()});
  if(finish){
+  // Încadrarea urmează timpul din film, inclusiv după o pauză.
+  const from=parseFloat(video.style.getPropertyValue('--pos'));
+  const to=parseFloat(paintings.get(target).style.getPropertyValue('--pos'));
+  function reframe(time){
+   if(!valid()||!video.duration)return;
+   const t=Math.min(1,time/video.duration);
+   video.style.setProperty('--pos',(from+(to-from)*t*t*(3-2*t))+'%');
+  }
+  if(video.requestVideoFrameCallback){
+   video.requestVideoFrameCallback(function frame(_,info){
+    if(!valid())return;
+    reframe(info.mediaTime);
+    video.requestVideoFrameCallback(frame);
+   });
+  }else video.addEventListener('timeupdate',()=>reframe(video.currentTime));
   video.addEventListener('timeupdate',watch);
   video.addEventListener('ended',()=>stop(true),{once:true});
  }
@@ -863,15 +886,15 @@ function showClip(video,src,version,finish){
  syncMotion();
 }
 function startLoop(n){
- if(!moving)return;
- loop=resetLayer(loop);
+ if(!moving||loop.hasAttribute('src'))return;
+ if(loop.style.visibility==='hidden')loop=resetLayer(loop);
  loop.style.setProperty('--pos',paintings.get(n).style.getPropertyValue('--pos'));
  showClip(loop,`surse/loop-${n}.mp4`,sequence);
 }
 function displayPainting(n,dissolve){
  const img=paintings.get(n);
  if(stills.lastElementChild===img)return;
- // La peinture précédente demeure opaque pendant toute la surimpression.
+ // Pictura de dedesubt rămâne opacă până la finalul suprapunerii.
  stills.querySelectorAll('.reveal').forEach(x=>x.classList.remove('reveal'));
  stills.append(img);
  if(dissolve&&moving&&!reduced.matches)img.classList.add('reveal');
@@ -901,7 +924,7 @@ async function setStage(n){
    if(version===sequence)startLoop(n);
   }
  }
- if(consecutive&&moving){
+ if(consecutive&&moving&&inView&&!document.hidden){
   bridge.style.setProperty('--pos',paintings.get(previous).style.getPropertyValue('--pos'));
   showClip(bridge,`surse/tranzitie-${previous}-${n}.mp4`,version,land);
  }else await land(false);
@@ -941,9 +964,10 @@ function detail(c){
     <a class="book inline" href="${bookPage(c.paginaPdf)}" target="_blank" rel="noopener">${ic('book-2',16)} Deschide carte p. ${c.de}</a>
    </div>`;
  }else if(subject===pharma){
-  body=`<span class="eyebrow">Intrarea ${c.nr}</span>
-    <h3>${c.parts[0]?'Stăpânită':'Stadiu neprecizat'}</h3>
-    <p>${mastered} din ${entries} intrări sunt stăpânite. Stadiul celorlalte ${entries-mastered} nu este precizat.</p>
+  body=`<span class="eyebrow">${esc(subject.nume)}</span>
+    <h3>${mastered} din ${entries} intrări stăpânite</h3>
+    ${bar(totals[subject.id],entries)}
+    <p>Pentru celelalte ${entries-mastered} intrări, stadiul nu este precizat.</p>
     <div class="direct inline"><a class="btn sec" href="${library(subject)}">${ic('books',17)} Deschide biblioteca</a></div>`;
  }else{
   body=`${ic('books',34)}<h3>${esc(subject.nume)}</h3><p>Materie neîncepută · ${esc(subject.nota)} în bibliotecă</p>
@@ -971,9 +995,9 @@ function chooseSubject(id,chapter,scroll=false){
  closePops();
  const changed=subject.id!==id;
  subject=data.materii.find(s=>s.id===id);
- chapters=groups[id]||[];
  current=-1;
- const genetic=subject===genetics,other=!chapters.length;
+ const genetic=subject===genetics,other=subject!==genetics&&subject!==pharma;
+ chapters=genetic?geneticsChapters:[];
  $('.map').classList.toggle('alternate',!genetic);
  $('.map').classList.toggle('idle',other);
  $('#more span').textContent=other?subject.nume:'Alte materii';
@@ -984,18 +1008,14 @@ function chooseSubject(id,chapter,scroll=false){
  $('#totals').innerHTML=other?'':totals[id].map((v,i)=>
   `<div class="metric"><b>${v??'—'}</b><span class="inline">${dot(i)}${labels[i]}</span></div>`
  ).join('');
- $('.list-head').hidden=other;
- $('#volume').innerHTML=genetic?`<a class="volume inline" href="${pdf}" target="_blank" rel="noopener">${esc(data.carte)} ${ic('out',14)}</a>`:'Farmacologie';
- $('#scoreLabel').textContent=genetic?'Cerințe testate':'Intrări stăpânite';
- $('#chapters').hidden=other;
- $('#chapters').classList.toggle('short',subject===pharma);
- $('#chapters').innerHTML=chapters.map((c,i)=>{
-  const score=genetic?c.testate+' / '+c.total:c.parts[0]?'1 / 1':'—';
-  const title=genetic?c.titlu:c.parts[0]?'Stăpânită':'Stadiu neprecizat';
-  return `<button type="button" class="chapter" title="${esc(title)}" aria-controls="detail" data-index="${i}">
-    <span class="index">${c.nr}</span><span class="label">${esc(c.eticheta)}</span>${bar(c.parts,c.total)}<span class="score nums">${score}</span></button>`;
- }).join('');
- if(other)detail();else chooseChapter(chapter??remembered.get(id)??0);
+ $('.list-head').hidden=!genetic;
+ $('#volume').innerHTML=`<a class="volume inline" href="${pdf}" target="_blank" rel="noopener">${esc(data.carte)} ${ic('out',14)}</a>`;
+ $('#chapters').hidden=!genetic;
+ $('#chapters').innerHTML=chapters.map((c,i)=>
+  `<button type="button" class="chapter" title="${esc(c.titlu)}" aria-controls="detail" data-index="${i}">
+    <span class="index">${c.nr}</span><span class="label">${esc(c.eticheta)}</span>${bar(c.parts,c.total)}<span class="score nums">${c.testate} / ${c.total}</span></button>`
+ ).join('');
+ if(genetic)chooseChapter(chapter??remembered.get(id)??0);else detail();
  selectPreview(changed||scroll?'real':preview);
  if(scroll)goTo('#harta');
 }
