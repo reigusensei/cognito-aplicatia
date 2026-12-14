@@ -1300,6 +1300,19 @@ function cuprinsHTML() {
   const nr = (n, unu, mai) => `<b>${n}</b> ${n === 1 ? unu : mai}`;
   return `<p class="cuprins" id="cuprins">${nr(cer.length, "cerință", "cerințe")}: ${nr(cu, "are grile", "au grile")} · ${nr(st.testate, "testată", "testate")} · ${nr(gr, "cu o grilă greșită", "cu grile greșite")} la ultima încercare</p>`;
 }
+// „Schimbă bibliografia”: profilurile (deja ordonate pe sursă, pagină, nume) grupate pe carte, cu eticheta „Autor an”
+// (numele de familie al primului autor); un profil fără sursă intră în grupul „Alte”, la sfârșit
+function etichetaSursei(id) {
+  const src = id && RG && RG.surse.get(id); if (!src) return "Alte";
+  const autor = String(src.autor || "").split(/[,;]/)[0].trim().split(/\s+/).pop() || src.id;
+  return autor + (src.an ? " " + src.an : "");
+}
+function grupeProfiluri() {
+  const g = new Map();
+  for (const p of RG.profiluri) { const k = p.sursa && RG.surse.has(p.sursa) ? p.sursa : ""; if (!g.has(k)) g.set(k, []); g.get(k).push(p); }
+  const chei = [...g.keys()].filter(k => k).concat(g.has("") ? [""] : []);
+  return chei.map(k => [etichetaSursei(k), g.get(k)]);
+}
 function showStart(pastreaza) {
   if (!pastreaza) viaContinuare = false;
   VIEW = {name: "start"}; show("start");
@@ -1310,7 +1323,7 @@ function showStart(pastreaza) {
     <svg class="ornament" viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="92" fill="none" stroke="currentColor" stroke-width=".6"/><circle cx="100" cy="100" r="70" fill="none" stroke="currentColor" stroke-width=".5" stroke-dasharray="1.5 3"/><path d="M100 4v14M100 182v14M4 100h14M182 100h14" stroke="currentColor"/><path d="M100 30l7 63 63 7-63 7-7 63-7-63-63-7 63-7z" fill="none" stroke="currentColor" stroke-width=".7"/>${Array.from({length: 36}, (_, k) => { const u = k * Math.PI / 18, r1 = 92, r2 = k % 3 ? 88 : 84; return `<line x1="${(100 + r1 * Math.cos(u)).toFixed(1)}" y1="${(100 + r1 * Math.sin(u)).toFixed(1)}" x2="${(100 + r2 * Math.cos(u)).toFixed(1)}" y2="${(100 + r2 * Math.sin(u)).toFixed(1)}" stroke="currentColor" stroke-width=".6"/>`; }).join("")}</svg>
     <p class="eyebrow">Bibliografia activă</p>
     <h1>${esc(numeProfil())}</h1>
-    <div class="bib">${RG && RG.profiluri.length ? `<label for="profil">Schimbă bibliografia</label><select id="profil"><option value="">Toată bibliografia</option>${RG.profiluri.map(p => `<option value="${esc(p.id)}"${PROFIL && PROFIL.id === p.id ? " selected" : ""}>${esc(p.nume)}</option>`).join("")}</select>` : ""}${RGERR ? `<span class="err">${esc(RGERR)}</span>` : ""}${DATAERR ? `<span class="err">${esc(DATAERR)}</span>` : ""}</div>
+    <div class="bib">${RG && RG.profiluri.length ? `<label for="profil">Schimbă bibliografia</label><select id="profil"><option value="">Toată bibliografia</option>${grupeProfiluri().map(([et, ps]) => `<optgroup label="${esc(et)}">${ps.map(p => `<option value="${esc(p.id)}"${PROFIL && PROFIL.id === p.id ? " selected" : ""}>${esc(p.nume)}</option>`).join("")}</optgroup>`).join("")}</select>` : ""}${RGERR ? `<span class="err">${esc(RGERR)}</span>` : ""}${DATAERR ? `<span class="err">${esc(DATAERR)}</span>` : ""}</div>
     <button class="mare" id="testeaza"><span class="ce">Testează-mă<small id="testeazaCe">${esc(ce)}</small></span><kbd>Enter</kbd></button>
     ${cuprinsHTML()}
     ${cont ? `<button class="continua" id="continua">Continuă<small id="continuaCe">${esc(descrieActivitatea(cont))}</small></button>` : ""}

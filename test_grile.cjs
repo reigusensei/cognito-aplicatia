@@ -101,7 +101,16 @@ async function pana(cond, ms = 3000) { const t = Date.now(); while (Date.now() -
   a = await deschide();
   ok("cu baza, Start arată secțiunea Grile și alegerea bibliografiei", !a.$("#registru").hidden && !a.$("#regbar").hidden, a.$("#grileStart").textContent);
   const opts = a.$$("#profil option").map(o => o.textContent);
-  ok("bibliografiile: toată și cele două profiluri din bază", opts.join("|") === "Toată bibliografia|Genetică, examen LP|Toată proba, cu referința", opts.join("|"));
+  ok("bibliografiile: toată și cele două profiluri din bază, pe sursă și pagină (toată proba, fără pagină, înaintea capitolului 1)", opts.join("|") === "Toată bibliografia|Toată proba, cu referința|Genetică, examen LP", opts.join("|"));
+  {
+    // ordinea și grupele pe carte: profiluri din două surse, cu pagini amestecate, plus unul fără conținut
+    exec(`INSERT INTO profiluri (id, nume, creat) VALUES ('z-ref', 'A ref, cap. 1', '${ieri}'), ('z-c2', 'A proba, cap. 2', '${ieri}'), ('z-c2b', 'B proba, cap. 2', '${ieri}'), ('z-gol', 'Fără conținut', '${ieri}');
+      INSERT INTO profil_continut (profil, sursa, sectiune, pagina_de, pagina_la) VALUES ('z-ref', 'ref2010', 'ref2010:c1', NULL, NULL), ('z-c2', 'proba2005', 'proba2005:c2', NULL, NULL), ('z-c2b', 'proba2005', NULL, 21, 29);`);
+    const rg = await fisiere.citesteRegistru(ROOT);
+    const ord = rg.profiluri.map(p => p.id + "@" + (p.sursa || "-")).join("|");
+    ok("citesteRegistru: profilurile pe sursă → prima pagină → nume, cu sursa fiecăruia", ord === "z-gol@-|tot-proba@proba2005|genetica-lp@proba2005|z-c2@proba2005|z-c2b@proba2005|z-ref@ref2010", ord);
+    exec("DELETE FROM profil_continut WHERE profil LIKE 'z-%'; DELETE FROM profiluri WHERE id LIKE 'z-%';");
+  }
   ok("fără profil: toate grilele valide (8; itemul de tip valoare nu e grilă), cu cele nesigure numărate separat",
     /8 grile/.test(a.$("#grileStart").textContent) && /7 verificate de celălalt model/.test(a.$("#grileStart").textContent) && /1 nesigure/.test(a.$("#grileStart").textContent), a.$("#grileStart").textContent);
   ok("revenirea de ieri e oferită pe Start (fără liste de scadențe)", a.$("#gRev") && /Reveniri \(1\)/.test(a.$("#gRev").textContent), a.$("#gRev") && a.$("#gRev").textContent);

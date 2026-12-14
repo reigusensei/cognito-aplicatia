@@ -260,7 +260,11 @@ async function citesteRegistru(radacina) {
     const expl = new Map(toate(db, "SELECT e.item, e.de_ce, e.capcana FROM explicatii e JOIN itemi i ON i.id = e.item AND e.revizie_item = i.revizie")
       .map(r => [r.item, {de_ce: r.de_ce, capcana: r.capcana}]));
     itemi.forEach(it => { it.cerinte = cer.get(it.id) || []; it.variante = varz.get(it.id) || []; it.explicatie = expl.get(it.id) || null; });
-    const profiluri = toate(db, "SELECT id, nume, punctaj FROM profiluri ORDER BY nume");
+    // ordinea din „Schimbă bibliografia”: pe sursă, apoi pe prima pagină a conținutului, apoi pe nume;
+    // sursa = prima sursă din conținut (doar citire, ca interfața să grupeze pe carte)
+    const profiluri = toate(db, "SELECT p.id, p.nume, p.punctaj, (SELECT MIN(pc.sursa) FROM profil_continut pc WHERE pc.profil = p.id) AS sursa FROM profiluri p ORDER BY " +
+      "(SELECT MIN(pc.sursa) FROM profil_continut pc WHERE pc.profil = p.id), " +
+      "(SELECT MIN(COALESCE(pc.pagina_de, s.pagina_de, 0)) FROM profil_continut pc LEFT JOIN sectiuni s ON s.id = pc.sectiune WHERE pc.profil = p.id), p.nume");
     profiluri.forEach(p => {
       try { p.punctaj = JSON.parse(p.punctaj); } catch (e) { p.punctaj = {}; }
       p.continut = toate(db, "SELECT sursa, sectiune, pagina_de, pagina_la FROM profil_continut WHERE profil = ? ORDER BY ordine", p.id);

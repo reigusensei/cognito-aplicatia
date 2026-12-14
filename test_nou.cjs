@@ -158,6 +158,21 @@ function corecteAfisate(a) { const bune = CORECTE[item(a)], ord = afisate(a); re
     a.$$("#start .variante button").map(b => b.textContent.replace(/\s*\(\d+\)/, "").trim()).join("|") === "Doar greșelile|Alege secțiunea|Toată bibliografia" &&
     a.$$("#start .mare").length === 1, a.$$("#start .variante button").map(b => b.textContent).join("|"));
   ok("Start: titlul bibliografiei active și schimbarea ei", a.$("#start h1").textContent === "Toată bibliografia" && a.$$("#profil option").length === 3);
+  {
+    // „Schimbă bibliografia” grupată pe carte: profiluri din două surse, cu pagini amestecate, plus unul fără conținut
+    const cr = new Date().toISOString().slice(0, 19);
+    for (const [id, nume] of [["z-ref", "A ref, cap. 1"], ["z-c2", "A proba, cap. 2"], ["z-c2b", "B proba, cap. 2"], ["z-gol", "Fără conținut"]]) sql("INSERT INTO profiluri (id, nume, creat) VALUES (?, ?, ?)", id, nume, cr);
+    for (const [p, s, sec, pd, pl] of [["z-ref", "ref2010", "ref2010:c1", null, null], ["z-c2", "proba2005", "proba2005:c2", null, null], ["z-c2b", "proba2005", null, 21, 29]])
+      sql("INSERT INTO profil_continut (profil, sursa, sectiune, pagina_de, pagina_la) VALUES (?, ?, ?, ?, ?)", p, s, sec, pd, pl);
+    const b = await deschide();
+    const sel = b.$("#profil"), prima = sel.firstElementChild;
+    const gr = b.$$("#profil optgroup").map(g => g.label + ":" + [...g.querySelectorAll("option")].map(o => o.value).join(",")).join("|");
+    ok("Schimbă bibliografia: „Toată bibliografia” prima, în afara grupurilor, apoi câte un grup pe carte („Autor an”), în ordinea paginilor, și „Alte” la sfârșit",
+      prima.tagName === "OPTION" && prima.value === "" && prima.textContent === "Toată bibliografia" &&
+      gr === "Proba 2005:tot-proba,genetica-lp,z-c2,z-c2b|Referință 2010:z-ref|Alte:z-gol" && !b.errors.length, gr + " " + b.errors.join(" | "));
+    b.close();
+    sql("DELETE FROM profil_continut WHERE profil LIKE 'z-%'"); sql("DELETE FROM profiluri WHERE id LIKE 'z-%'");
+  }
   ok("Start: sub butonul principal, ce conține bibliografia activă (cerințe cu grile, testate, greșite)",
     !!a.$("#testeaza + #cuprins") && /\d+ cerinț\S+: \d+ (are|au) grile · \d+ testat\S+ · \d+ cu (o grilă greșită|grile greșite)/.test(a.$("#cuprins").textContent), a.$("#cuprins") && a.$("#cuprins").textContent);
   ok("Start: fără hartă", !a.$("#start svg circle[data-id], #start .star, #skyfig"));
