@@ -2389,10 +2389,11 @@ function statHTML(s) {
 }
 // starea capitolului, pe cerințele lui neexcluse (cu ale subsecțiunilor): neînceput = nicio cerință citită, nici testată
 // (și capitolul fără cerințe); trecut = toate verificate o dată (un răspuns corect la o grilă a fiecăreia); stăpânit =
-// toate confirmate la revenire; altfel, în lucru. Condiția lexicului din Nucleu §1 („lexicul lui e la ultima treaptă”)
-// nu intră încă: loturile Apis n-au sursa și paginile structurate. seg: cerințele pe cele patru categorii, pentru bară.
+// toate confirmate la revenire; altfel, în lucru. Condiția lexicului din Nucleu §1 (sarcina 391): dacă lx (lexicCapitol)
+// arată loturi Apis pe paginile capitolului, trecut și stăpânit cer și ca ele să fie închise, cu toate elementele la
+// ultima treaptă; altfel capitolul rămâne în lucru. Fără lot (lx null), condiția nu se aplică. seg: cerințele, pentru bară.
 const STARI_CAP = {neinceput: "neînceput", lucru: "în lucru", trecut: "trecut", stapanit: "stăpânit"}, STARI_CAP_PL = {neinceput: "neîncepute", lucru: "în lucru", trecut: "trecute", stapanit: "stăpânite"};
-function stareCapitol(lista, rang, citite) {
+function stareCapitol(lista, rang, citite, lx) {
   const r = {n: lista.length, citite: 0, testate: 0, verificate: 0, confirmate: 0, seg: {stapanit: 0, trecut: 0, lucru: 0, neinceput: 0}};
   lista.forEach(c => {
     const rs = Object.values(rang.get(c.id) || {}), cit = citite.has(c.id);
@@ -2401,6 +2402,8 @@ function stareCapitol(lista, rang, citite) {
     r.seg[k ? "stapanit" : v ? "trecut" : cit || t ? "lucru" : "neinceput"]++;
   });
   r.stare = !r.n || (!r.citite && !r.testate && !r.verificate) ? "neinceput" : r.confirmate === r.n ? "stapanit" : r.verificate === r.n ? "trecut" : "lucru";
+  r.lexic = lx || null;
+  if (lx && !lx.ok && (r.stare === "trecut" || r.stare === "stapanit")) r.stare = "lucru";
   return r;
 }
 // numele cărții: „autor_scurt an (fel)”, dacă registrul are autor_scurt; altfel partea comună a numelor profilurilor ei
@@ -2416,12 +2419,20 @@ function titluCapitol(t) {
   return m ? {nr: m[1] + (m[2] ? " (bis)" : ""), titlu: m[3] || String(t)} : {nr: "", titlu: String(t || "")};
 }
 function capitolDe(sid) { let s = RG.sect.get(sid); for (let k = 0; s && s.parinte && RG.sect.has(s.parinte) && k < 50; k++) s = RG.sect.get(s.parinte); return s || null; }
-// lexicul capitolului (doar informație, în afara stării): elementele cu fișă legate de cerințele lui sau cu sursa în paginile lui
-function lexicCapitol(cap, lista) {
-  if (!REG.length) return null;
-  const els = [...elementeDinProfil(RG, {continut: [{sursa: cap.sursa, sectiune: cap.id}], cerinte: new Set(lista.map(c => c.id))}, REG, BYID).elemente]
-    .map(id => BYID.get(id)).filter(e => e && hasFisa(e) && !elementExclus(LEX.elemente, e.id));
-  return els.length ? {n: els.length, sus: els.filter(e => elState(e) === 3).length} : null;
+// loturile Apis ale capitolului: cele cu `acoperire` (sursa și paginile) suprapusă pe paginile lui; loturile fără elemente
+// nu intră (nu se pot închide). n = elementele lor de învățat (fără capcane, fără lexic: false, fără cele excluse), sus = cele
+// la ultima treaptă (stăpânite), ok = toate loturile închise și toate elementele sus. null: capitolul n-are lot.
+function loturiCapitol(cap) {
+  const de = cap.pagina_de, la = cap.pagina_la ?? cap.pagina_de;
+  return LOTORD.filter(k => (ELOT.get(k) || []).length && (Array.isArray(LOTS[k].acoperire) ? LOTS[k].acoperire : []).some(a => a && a.sursa === cap.sursa &&
+    Number.isFinite(+a.pagina_de) && +a.pagina_de <= la && +(a.pagina_la ?? a.pagina_de) >= de));
+}
+function lexicCapitol(cap) {
+  const loturi = loturiCapitol(cap); if (!loturi.length) return null;
+  const els = new Map();
+  loturi.forEach(k => ELOT.get(k).forEach(({e}) => { if (e.tip !== "capcana" && e.lexic !== false && !elementExclus(LEX.elemente, e.id)) els.set(e.id, e); }));
+  const inch = LEX.loturi_inchise || {}, inchise = loturi.filter(k => inch[k]).length, n = els.size, sus = [...els.values()].filter(e => elState(e) === 3).length;
+  return {loturi, inchise, n, sus, ok: inchise === loturi.length && sus === n};
 }
 function cerHTML(c, rang = RG.ranguri) {
   const g = rang.get(c.id) || {}, el = c.element && BYID.get(c.element);
@@ -2445,14 +2456,14 @@ function showAcoperire(pastreaza) {
   const tinta = PROG.sec || (PROG.cer && (RG.cer.get(PROG.cer) || {}).sectiune);
   if (tinta) { const c = capitolDe(tinta); if (c) DESCHISE.add(c.id); }
   if (!pastreaza && surse.length === 1 && surse[0][1].length === 1) DESCHISE.add(surse[0][1][0].id);
-  const stari = surse.flatMap(([, caps]) => caps.map(s => [s, din(s.id)])).map(([s, l]) => [s.id, l, stareCapitol(l, rang, RG.citite)]);
+  const stari = surse.flatMap(([, caps]) => caps.map(s => [s, din(s.id)])).map(([s, l]) => [s.id, l, stareCapitol(l, rang, RG.citite, lexicCapitol(s))]);
   const STC = new Map(stari.map(([id, l, st]) => [id, {lista: l, st}]));
   const nrStari = k => stari.filter(x => x[2].stare === k).length;
   let h = `<p class="crumbp">Progres · ${esc(tot ? (PROFIL ? "Toată biblioteca" : numeProfil()) : numeProfil())} · carte, capitol, cerințe</p><div class="prog-sus"><h2>Progres</h2>` +
     (PROFIL ? `<label class="comut"><input type="checkbox" id="progTot"${tot ? " checked" : ""}>Toată biblioteca</label>` : "") + `</div>` +
     statHTML(statCerinte(cer, rang)) +
     (stari.length ? `<p class="nums"><span>Capitole:</span>${Object.keys(STARI_CAP).map(k => `<span><b>${nrStari(k)}</b> ${nrStari(k) === 1 ? STARI_CAP[k] : STARI_CAP_PL[k]}</span>`).join("")}</p>` : "") +
-    `<p class="small">Un capitol e trecut când toate cerințele lui sunt verificate o dată (un răspuns corect la o grilă a fiecăreia) și stăpânit când toate sunt confirmate la revenire (un răspuns corect într-o zi ulterioară). Lexicul nu intră încă în stare. Grilele nesigure nu contează.</p>`;
+    `<p class="small">Un capitol e trecut când toate cerințele lui sunt verificate o dată (un răspuns corect la o grilă a fiecăreia) și stăpânit când toate sunt confirmate la revenire (un răspuns corect într-o zi ulterioară). Dacă are lot Apis (pe paginile lui), trecut și stăpânit cer și ca lotul să fie închis, cu tot lexicul la ultima treaptă. Grilele nesigure nu contează.</p>`;
   const anul = sid => ULTIMA_CITIRE && ULTIMA_CITIRE.sectiune === sid ? `<button class="mini" data-anul="${esc(sid)}" title="Scoate marcajul pus acum (${ULTIMA_CITIRE.cerinte.length} ${ULTIMA_CITIRE.cerinte.length === 1 ? "cerință" : "cerințe"}); citirile mai vechi rămân">Anulează</button>` : "";
   const proprii = (s, lista) => lista.filter(c => c.sectiune === s.id).sort((a, b) => a.pagina - b.pagina || a.ordine - b.ordine);
   const bloc = s => {
@@ -2469,7 +2480,7 @@ function showAcoperire(pastreaza) {
     const {lista, st} = STC.get(s.id), t = titluCapitol(s.titlu), des = DESCHISE.has(s.id), id = esc(s.id);
     const ng = grileDin({k: "sectiune", id: s.id}).length;
     const gr = grileDin({k: "sectiune", id: s.id}, prof).filter(it => deReluat(RG.ultime.get(it.id))).length;
-    const lx = lexicCapitol(s, lista), pr = proprii(s, lista), necitite = lista.some(c => !RG.citite.has(c.id));
+    const lx = st.lexic, pr = proprii(s, lista), necitite = lista.some(c => !RG.citite.has(c.id));
     const seg = Object.keys(STARI_CAP).slice().reverse().filter(k => st.seg[k]);
     const bara = st.n ? `<div class="bara" role="img" aria-label="${seg.map(k => `${st.seg[k]} ${STARI_CAP[k]}`).join(", ")}" title="Cerințele: ${seg.map(k => `${st.seg[k]} ${k === "stapanit" ? "confirmate" : k === "trecut" ? "verificate" : k === "lucru" ? "citite sau testate" : "neîncepute"}`).join(" · ")}">${seg.map(k => `<i class="b-${k}" style="flex:${st.seg[k]}"></i>`).join("")}</div>` : "";
     return `<div class="cap" data-cap="${id}" data-stare="${st.stare}"><div class="caprand">` +
@@ -2477,7 +2488,7 @@ function showAcoperire(pastreaza) {
       `<span class="stare s-${st.stare}" title="Starea capitolului">${STARI_CAP[st.stare]}</span>` +
       (ng ? `<button class="mini" data-gcap="${id}">Grile din capitol (${ng})</button>` : "") + `</div>` +
       `<p class="capnums">${st.n ? `<span>${nr(st.citite, "citită", "citite")} · ${nr(st.verificate, "verificată", "verificate")} · ${nr(st.confirmate, "confirmată", "confirmate")} din <b>${st.n}</b> ${st.n === 1 ? "cerință" : "cerințe"}</span><span>${nr(gr, "grilă greșită", "grile greșite")} la ultima încercare</span>` : `<span>${RG.cer.size ? "Nicio cerință în registru încă" : "Registrul nu are încă cerințe"}</span>`}` +
-      (lx ? `<span class="lexc" title="Doar informație: lexicul nu intră încă în starea capitolului">lexic: ${nr(lx.sus, "element", "elemente")} la ultima treaptă din ${lx.n}</span>` : "") + `</p>` + bara +
+      (lx ? `<span class="lexc${lx.ok ? " gata" : ""}" title="${lx.loturi.length === 1 ? "Lotul Apis" : "Loturile Apis"} ${esc(lx.loturi.map(lotName).join(", "))}: ${lx.inchise} din ${lx.loturi.length} ${lx.loturi.length === 1 ? "închis" : "închise"}. Capitolul e trecut doar cu lotul închis și tot lexicul la ultima treaptă.">lexic: ${lx.sus} din ${lx.n} la ultima treaptă${lx.inchise < lx.loturi.length ? ` · ${lx.loturi.length - lx.inchise === 1 ? "lot deschis" : `${lx.loturi.length - lx.inchise} loturi deschise`}` : ""}</span>` : `<span class="lexc">fără lot Apis</span>`) + `</p>` + bara +
       `<div class="capcorp"${des ? "" : " hidden"}>` +
       (st.n ? `<div class="sech"><span class="small">Tot capitolul</span><span class="sp"></span>${necitite ? `<button class="mini" data-cit="${id}">Am citit</button>` : `<span class="small">citit ✓</span>`}${anul(s.id)}</div>` + statHTML(statCerinte(lista, rang)) : "") +
       (pr.length ? `<details><summary class="small">Cerințele capitolului (${pr.length})</summary><ul class="cer">${pr.map(c => cerHTML(c, rang)).join("")}</ul></details>` : "") +

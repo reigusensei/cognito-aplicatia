@@ -1140,6 +1140,53 @@ function probeSelectie390() {
     ok("nicio eroare în pagină (Progres pe carte și capitol)", !a.errors.length, a.errors.join(" | "));
     a.close();
     sql("DELETE FROM runde");
+
+    // sarcina 391: „trecut” cere și lotul Apis al capitolului (acoperirea pe paginile lui) închis, cu tot lexicul la ultima treaptă
+    {
+      const sc = a.w.stareCapitol, R = o => new Map(Object.entries(o)), toate = R({x: {D: {testata: 1, verificata: 1, confirmata: 0}}}), toateK = R({x: {D: {testata: 1, verificata: 1, confirmata: 1}}});
+      ok("sarcina 391, starea direct: cerințele verificate și lexicul gata → trecut; lexicul negata → în lucru (și la stăpânit); fără lot → după cerințe",
+        sc([{id: "x"}], toate, new Set(), {ok: true}).stare === "trecut" && sc([{id: "x"}], toate, new Set(), {ok: false}).stare === "lucru" &&
+        sc([{id: "x"}], toateK, new Set(), {ok: false}).stare === "lucru" && sc([{id: "x"}], toate, new Set(), null).stare === "trecut" &&
+        sc([{id: "x"}], R({}), new Set(["x"]), {ok: true}).stare === "lucru");
+    }
+    const cuLot = (inchis, stapanite) => ({
+      citeste: async (_, n) => {
+        const t = await fisiere.citeste(ROOT, n);
+        if (n === "registru_apis.json") {
+          const r = JSON.parse(t);
+          r.loturi = {...r.loturi, "Probă#1": {materie: "Probă", nr: 1, data: "2026-12-14", creat: "2026-12-14T00:00:00", surse: "Proba 2005, p. 21–25", presupune: "",
+            acoperire: [{sursa: "proba2005", pagina_de: 21, pagina_la: 25}]},
+            // un lot pe altă carte, cu aceleași pagini, nu e al capitolului
+            "Probă#2": {materie: "Probă", nr: 2, data: "2026-12-14", creat: "2026-12-14T00:00:01", surse: "Ref 2010", presupune: "", acoperire: [{sursa: "ref2010x", pagina_de: 1, pagina_la: 30}]}};
+          r.elemente = [...r.elemente, ...["x1", "x2"].map((x, k) => ({id: "p:" + x + "-", element: x + "-", tip: "parte", sens: "probă", glosa: "probă " + x, materie: "Probă", data: "2026-12-14", ordine: k + 1, lot: "Probă#1"})),
+            {id: "p:y1-", element: "y1-", tip: "parte", sens: "probă", glosa: "probă y1", materie: "Probă", data: "2026-12-14", ordine: 1, lot: "Probă#2"}];
+          return JSON.stringify(r);
+        }
+        if (n === "lexic.json") {
+          const x = JSON.parse(t); x.elemente = x.elemente || {}; x.loturi_inchise = {...(x.loturi_inchise || {})};
+          stapanite.forEach(id => { x.elemente[id] = {treapta: 3, stapanit: true}; });
+          if (inchis) x.loturi_inchise["Probă#1"] = "2026-12-14"; else delete x.loturi_inchise["Probă#1"];
+          return JSON.stringify(x);
+        }
+        return t;
+      },
+      citesteRegistru: peste,
+    });
+    const progres = async (fx) => { a = await deschide({}, fx); a.click(a.$('.nav[data-nav="progres"]')); await pana(() => a.vizibil("#acop") && !!a.$("#amain .cap")); };
+    const lexR = id => { const e = a.$(`#amain .cap[data-cap="${id}"] .lexc`); return e ? e.textContent : "lipsă"; };
+    await progres(cuLot(true, ["p:x1-", "p:x2-"]));
+    ok("sarcina 391: capitol cu cerințele verificate și lotul închis, cu tot lexicul la ultima treaptă → trecut",
+      stareDe("proba2005:c2") === "trecut/trecut/stare s-trecut" && lexR("proba2005:c2") === "lexic: 2 din 2 la ultima treaptă" && !a.errors.length, stareDe("proba2005:c2") + " / " + lexR("proba2005:c2") + " / " + a.errors.join(" | "));
+    ok("…capitolul fără lot (alt interval, altă carte) rămâne după cerințe și spune „fără lot Apis”",
+      stareDe("proba2005:c1") === "stapanit/stăpânit/stare s-stapanit" && lexR("proba2005:c1") === "fără lot Apis" && lexR("ref2010:c1") === "fără lot Apis", lexR("proba2005:c1") + " / " + lexR("ref2010:c1"));
+    a.close();
+    await progres(cuLot(false, ["p:x1-"]));
+    ok("…cu lotul deschis (un element încă jos) → în lucru, cu „lexic: 1 din 2 la ultima treaptă · lot deschis”",
+      stareDe("proba2005:c2") === "lucru/în lucru/stare s-lucru" && lexR("proba2005:c2") === "lexic: 1 din 2 la ultima treaptă · lot deschis" && !a.errors.length, stareDe("proba2005:c2") + " / " + lexR("proba2005:c2"));
+    a.close();
+    await progres(cuLot(true, ["p:x1-"]));
+    ok("…și cu lotul închis, dar un element sub ultima treaptă → tot în lucru", stareDe("proba2005:c2") === "lucru/în lucru/stare s-lucru" && lexR("proba2005:c2") === "lexic: 1 din 2 la ultima treaptă", lexR("proba2005:c2"));
+    a.close();
   }
 
   // ------------------------------------------------------------------ sarcina 365: cele patru stări pe o grilă cu 2 corecte, verdictul, explicația, progresul
