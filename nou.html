@@ -207,7 +207,7 @@ button.badge:hover{background:var(--pan2)}
 .source .wait{padding:40px 16px;text-align:center;color:var(--mut);font-size:13px}
 @media(max-width:960px){.tlay.cu-sursa{grid-template-columns:minmax(0,1fr)}.tlay.cu-sursa .stage{display:none}}
 
-/* ---------- Progres (lista; Atlasul vine în etapa 3) */
+/* ---------- Progres: carte → capitol → cerințe */
 .acm{max-width:980px;margin:0 auto;padding:30px 28px 80px;font-family:var(--txt)}
 .acm h2{font:500 clamp(32px,3.8vw,42px)/1.05 var(--disp);margin:0 0 8px}
 .acm h3{font:500 24px/1.2 var(--disp);margin:30px 0 8px;padding-bottom:6px;border-bottom:1px solid var(--ln)}
@@ -229,6 +229,36 @@ button.badge:hover{background:var(--pan2)}
 .cer li.tinta{background:var(--accbg)}
 .cer li>span:last-child{display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end}
 .arc{width:120px;height:40px;flex:none;color:var(--ink)}
+/* Progres pe carte → capitol → cerințe: rândul capitolului, cu starea (culorile semantice din prototip/atlas.html) */
+.prog-sus{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px}
+.comut{display:inline-flex;align-items:center;gap:8px;font-size:13.5px;color:var(--ink2);cursor:pointer}
+.comut input{margin:0;accent-color:var(--ink)}
+.carte h3 .small{display:block;font:400 13px/1.35 var(--txt);color:var(--mut);margin-top:2px}
+.cap{border:1px solid var(--ln);border-radius:12px;padding:12px 16px;margin:10px 0;background:var(--pan)}
+.cap.tinta{border-color:var(--acc);box-shadow:0 0 0 3px var(--accbg)}
+.caprand{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}
+.capdes{display:flex;align-items:baseline;gap:10px;flex:1 1 320px;min-width:0;min-height:0;padding:2px 0;text-align:left;background:none;border:0;border-radius:6px}
+.capdes:hover{background:none}
+.capdes::before{content:"▸";color:var(--mut);font-size:12px;width:10px;flex:none}
+.capdes[aria-expanded=true]::before{content:"▾"}
+.capnr{font:700 15px/1.3 var(--txt);color:var(--ink2);min-width:2.2em;flex:none;font-variant-numeric:tabular-nums}
+.capt{font:700 17px/1.3 var(--txt)}
+.capdes .pg{font-size:12.5px;color:var(--mut);white-space:nowrap}
+.stare{display:inline-flex;align-items:center;font-size:12px;font-weight:600;border:1px solid var(--ln2);border-radius:999px;padding:2px 10px;white-space:nowrap}
+.stare.s-neinceput{color:var(--mut)}
+.stare.s-lucru{color:var(--alama);border-color:rgba(156,122,67,.55)}
+.stare.s-trecut{color:var(--ok);border-color:rgba(47,93,70,.55)}
+.stare.s-stapanit{color:var(--pan);background:var(--ok);border-color:var(--ok)}
+.capnums{display:flex;flex-wrap:wrap;gap:2px 14px;font-size:13px;color:var(--mut);margin:6px 0 7px 20px}
+.capnums b{color:var(--ink);font-variant-numeric:tabular-nums}
+.bara{display:flex;gap:1px;height:4px;margin-left:20px;border-radius:2px;overflow:hidden}
+.bara i{display:block;min-width:3px}
+.bara .b-stapanit{background:var(--ok)}
+.bara .b-trecut{background:rgba(47,93,70,.42)}
+.bara .b-lucru{background:var(--alama)}
+.bara .b-neinceput{background:var(--ln2)}
+.capcorp{margin:12px 0 0 20px}
+.capcorp>.sech{margin-bottom:4px}
 
 /* ---------- Dicționarul (provizoriu, până la etapa 4) */
 #dict{display:flex;flex-direction:column}
@@ -1635,16 +1665,16 @@ async function actualizeazaSemnalari() {
   if (ECRAN === "semnalari") showPagina("semnalari");
 }
 
-// ---------- Progres: lista pe niveluri (Atlasul vine în etapa 3), cu „Testează aici”
+// ---------- Progres: carte → capitol → cerințe, cu starea capitolului, „Grile din capitol” și „Testează aici”
 async function deschideProgres(opt) {
   pushNav(); await incarcaRegistrul();
   if (!RG) { showStart(); mesajStart(RGERR || "Registrul nou (Sistem/cognito.db) nu există încă."); return; }
   PROG = Object.assign({}, opt); showAcoperire();
 }
 function marcheazaTinta() {
-  if (PROG.alege) $("#amain").insertAdjacentHTML("afterbegin", `<p class="alegere">Alege secțiunea pe care te testezi: „Testează aici” pune în rundă doar grilele ei.</p>`);
+  if (PROG.alege) $("#amain").insertAdjacentHTML("afterbegin", `<p class="alegere">Alege secțiunea pe care te testezi: „Grile din capitol” pune în rundă grilele capitolului; în capitolul desfăcut, „Testează aici” doar pe ale unei secțiuni.</p>`);
   let el = null;
-  if (PROG.sec) { el = $(`#amain .sec[data-sec="${CSS.escape(PROG.sec)}"]`); if (el) el.classList.add("tinta"); }
+  if (PROG.sec) { el = $(`#amain .sec[data-sec="${CSS.escape(PROG.sec)}"]`) || $(`#amain .cap[data-cap="${CSS.escape(PROG.sec)}"]`); if (el) el.classList.add("tinta"); }
   if (PROG.cer) { el = $(`#amain li[data-cer="${CSS.escape(PROG.cer)}"]`); if (el) { el.classList.add("tinta"); const d = el.closest("details"); if (d) d.open = true; } }
   if (el && el.scrollIntoView) el.scrollIntoView({block: "center"});
 }
@@ -2090,16 +2120,17 @@ document.addEventListener("keydown", ev => {
   }
 });
 
-// ---------- harta de acoperire: pe capitol și secțiuni, cerințele citite, testate și confirmate, pe ranguri
+// ---------- Progres pe bibliografie (Nucleu §1): carte → capitol → secțiuni și cerințe, cu starea capitolului
 const ordSec = (a, b) => a.pagina_de - b.pagina_de || a.ordine - b.ordine;
 const cerinteAlese = () => [...RG.cer.values()].filter(c => !PROFIL || PROFIL.cerinte.has(c.id));
-function statCerinte(list) {
-  const r = {n: list.length, citite: 0, testate: 0, confirmate: 0, faraGrile: 0, ranguri: {}};
+function statCerinte(list, rang = RG.ranguri) {
+  const r = {n: list.length, citite: 0, testate: 0, verificate: 0, confirmate: 0, faraGrile: 0, ranguri: {}};
   list.forEach(c => {
     if (RG.citite.has(c.id)) r.citite++;
-    const g = RG.ranguri.get(c.id) || {}, rs = Object.values(g);
+    const g = rang.get(c.id) || {}, rs = Object.values(g);
     if (!rs.length) r.faraGrile++;
     if (rs.some(x => x.testata)) r.testate++;
+    if (rs.some(x => x.verificata)) r.verificate++;
     if (rs.some(x => x.confirmata)) r.confirmate++;
     RANGURI.forEach(k => { const x = g[k]; if (!x) return; const o = r.ranguri[k] || (r.ranguri[k] = {n: 0, t: 0, c: 0}); o.n++; if (x.testata) o.t++; if (x.confirmata) o.c++; });
   });
@@ -2110,45 +2141,127 @@ function statHTML(s) {
     (Object.keys(s.ranguri).length ? `<p class="chips">${RANGURI.filter(k => s.ranguri[k]).map(k => { const o = s.ranguri[k];
       return `<span class="rk${o.c === o.n ? " full" : ""}" data-rang="${k}" title="Rangul ${k}: din ${o.n} ${o.n === 1 ? "cerință" : "cerințe"} cu grile verificate de acest rang, ${o.t} testate și ${o.c} confirmate la revenire">${k}: testate ${o.t}, confirmate ${o.c} din ${o.n}</span>`; }).join("")}</p>` : "");
 }
-function cerHTML(c) {
-  const g = RG.ranguri.get(c.id) || {}, el = c.element && BYID.get(c.element);
+// starea capitolului, pe cerințele lui neexcluse (cu ale subsecțiunilor): neînceput = nicio cerință citită, nici testată
+// (și capitolul fără cerințe); trecut = toate verificate o dată (un răspuns corect la o grilă a fiecăreia); stăpânit =
+// toate confirmate la revenire; altfel, în lucru. Condiția lexicului din Nucleu §1 („lexicul lui e la ultima treaptă”)
+// nu intră încă: loturile Apis n-au sursa și paginile structurate. seg: cerințele pe cele patru categorii, pentru bară.
+const STARI_CAP = {neinceput: "neînceput", lucru: "în lucru", trecut: "trecut", stapanit: "stăpânit"}, STARI_CAP_PL = {neinceput: "neîncepute", lucru: "în lucru", trecut: "trecute", stapanit: "stăpânite"};
+function stareCapitol(lista, rang, citite) {
+  const r = {n: lista.length, citite: 0, testate: 0, verificate: 0, confirmate: 0, seg: {stapanit: 0, trecut: 0, lucru: 0, neinceput: 0}};
+  lista.forEach(c => {
+    const rs = Object.values(rang.get(c.id) || {}), cit = citite.has(c.id);
+    const t = rs.some(x => x.testata), v = rs.some(x => x.verificata), k = rs.some(x => x.confirmata);
+    if (cit) r.citite++; if (t) r.testate++; if (v) r.verificate++; if (k) r.confirmate++;
+    r.seg[k ? "stapanit" : v ? "trecut" : cit || t ? "lucru" : "neinceput"]++;
+  });
+  r.stare = !r.n || (!r.citite && !r.testate && !r.verificate) ? "neinceput" : r.confirmate === r.n ? "stapanit" : r.verificate === r.n ? "trecut" : "lucru";
+  return r;
+}
+// numele cărții: „autor_scurt an (fel)”, dacă registrul are autor_scurt; altfel partea comună a numelor profilurilor ei
+// („Pașcanu 2005 (LP) · cap. I · …” → „Pașcanu 2005 (LP)”), dacă începe cu autorul și anul; altfel autorul și anul
+function numeCarte(src) {
+  if (src.autor_scurt) return `${src.autor_scurt}${src.an ? " " + src.an : ""}${src.fel ? ` (${src.fel})` : ""}`;
+  const baza = etichetaSursei(src.id), pref = RG.profiluri.filter(p => p.sursa === src.id).map(p => String(p.nume || "").split(" · ")[0].trim());
+  return pref.length && pref.every(x => x === pref[0]) && norm(pref[0]).startsWith(norm(baza)) ? pref[0] : baza;
+}
+// numărul capitolului, cum e scris în titlu („Capitolul VI.”, „Capitolul 10 (bis).”, „Chapter 1.”), și restul titlului
+function titluCapitol(t) {
+  const m = String(t || "").match(/^(?:capitolul|cap\.|chapter)\s+([IVXLCDM]+|\d+[a-z]?)\b(\s*\(bis\))?\.?\s*(.*)$/i);
+  return m ? {nr: m[1] + (m[2] ? " (bis)" : ""), titlu: m[3] || String(t)} : {nr: "", titlu: String(t || "")};
+}
+function capitolDe(sid) { let s = RG.sect.get(sid); for (let k = 0; s && s.parinte && RG.sect.has(s.parinte) && k < 50; k++) s = RG.sect.get(s.parinte); return s || null; }
+// lexicul capitolului (doar informație, în afara stării): elementele cu fișă legate de cerințele lui sau cu sursa în paginile lui
+function lexicCapitol(cap, lista) {
+  if (!REG.length) return null;
+  const els = [...elementeDinProfil(RG, {continut: [{sursa: cap.sursa, sectiune: cap.id}], cerinte: new Set(lista.map(c => c.id))}, REG, BYID).elemente]
+    .map(id => BYID.get(id)).filter(e => e && hasFisa(e) && !elementExclus(LEX.elemente, e.id));
+  return els.length ? {n: els.length, sus: els.filter(e => elState(e) === 3).length} : null;
+}
+function cerHTML(c, rang = RG.ranguri) {
+  const g = rang.get(c.id) || {}, el = c.element && BYID.get(c.element);
   const st = RANGURI.filter(k => g[k]).map(k => `<span class="rk${g[k].confirmata ? " full" : ""}">${k} ${g[k].confirmata ? "confirmată" : g[k].testata ? "testată" : "netestată"}</span>`).join("") || `<span class="small">fără grile în scor</span>`;
   return `<li data-cer="${esc(c.id)}"><span class="pg">p. ${c.pagina}</span><span>${esc(c.text)}${el ? ` <span class="small">·</span> ${peekBtn(el)}` : ""}${RG.citite.has(c.id) ? ` <span class="small">· citită</span>` : ""}</span><span>${st}</span></li>`;
 }
 async function deschideAcoperirea() { pushNav(); await incarcaRegistrul(); showAcoperire(); }
 // ultimul „Am citit” (secțiunea, data și cerințele marcate atunci), ca „Anulează” să scoată exact acel marcaj
 let ULTIMA_CITIRE = null;
+// capitolele desfăcute (cât merge aplicația); „Toată biblioteca” (în localStorage) arată și ce e în afara bibliografiei active
+const DESCHISE = new Set();
+const progTot = () => !PROFIL || !!store.get("progTot");
 function showAcoperire(pastreaza) {
   if (!RG) { showStart(); return; }
   VIEW = {name: "acop"}; show("acop");
   if (!pastreaza) { sus(); ULTIMA_CITIRE = null; }
-  const cer = cerinteAlese(), din = sid => cer.filter(c => sectInclude(sid, c.sectiune));
-  let h = `<p class="crumbp">Progres · ${esc(numeProfil())} · lista (Atlasul vine în etapa 3)</p><h2>Ce mai lipsește</h2>` + statHTML(statCerinte(cer)) +
-    `<p class="small">O cerință e testată când a avut o încercare la o grilă verificată de celălalt model și confirmată când una dintre grilele ei e confirmată la revenire (un răspuns corect într-o zi ulterioară). Grilele nesigure nu contează.</p>`;
+  const tot = progTot(), rang = tot ? RG.ranguriTot : RG.ranguri, prof = tot ? null : PROFIL;
+  const cer = tot ? [...RG.cer.values()] : cerinteAlese(), din = sid => cer.filter(c => sectInclude(sid, c.sectiune));
+  const surse = [...RG.surse.values()].map(src => [src, [...RG.sect.values()].filter(s => s.sursa === src.id && !s.parinte).sort(ordSec).filter(s => tot || din(s.id).length)]).filter(([, caps]) => caps.length);
+  // ținta din ⌘K își desface capitolul; un singur capitol în vedere e desfăcut de la început
+  const tinta = PROG.sec || (PROG.cer && (RG.cer.get(PROG.cer) || {}).sectiune);
+  if (tinta) { const c = capitolDe(tinta); if (c) DESCHISE.add(c.id); }
+  if (!pastreaza && surse.length === 1 && surse[0][1].length === 1) DESCHISE.add(surse[0][1][0].id);
+  const stari = surse.flatMap(([, caps]) => caps.map(s => [s, din(s.id)])).map(([s, l]) => [s.id, l, stareCapitol(l, rang, RG.citite)]);
+  const STC = new Map(stari.map(([id, l, st]) => [id, {lista: l, st}]));
+  const nrStari = k => stari.filter(x => x[2].stare === k).length;
+  let h = `<p class="crumbp">Progres · ${esc(tot ? (PROFIL ? "Toată biblioteca" : numeProfil()) : numeProfil())} · carte, capitol, cerințe</p><div class="prog-sus"><h2>Progres</h2>` +
+    (PROFIL ? `<label class="comut"><input type="checkbox" id="progTot"${tot ? " checked" : ""}>Toată biblioteca</label>` : "") + `</div>` +
+    statHTML(statCerinte(cer, rang)) +
+    (stari.length ? `<p class="nums"><span>Capitole:</span>${Object.keys(STARI_CAP).map(k => `<span><b>${nrStari(k)}</b> ${nrStari(k) === 1 ? STARI_CAP[k] : STARI_CAP_PL[k]}</span>`).join("")}</p>` : "") +
+    `<p class="small">Un capitol e trecut când toate cerințele lui sunt verificate o dată (un răspuns corect la o grilă a fiecăreia) și stăpânit când toate sunt confirmate la revenire (un răspuns corect într-o zi ulterioară). Lexicul nu intră încă în stare. Grilele nesigure nu contează.</p>`;
+  const anul = sid => ULTIMA_CITIRE && ULTIMA_CITIRE.sectiune === sid ? `<button class="mini" data-anul="${esc(sid)}" title="Scoate marcajul pus acum (${ULTIMA_CITIRE.cerinte.length} ${ULTIMA_CITIRE.cerinte.length === 1 ? "cerință" : "cerințe"}); citirile mai vechi rămân">Anulează</button>` : "";
+  const proprii = (s, lista) => lista.filter(c => c.sectiune === s.id).sort((a, b) => a.pagina - b.pagina || a.ordine - b.ordine);
   const bloc = s => {
     const lista = din(s.id); if (!lista.length) return "";
-    const proprii = lista.filter(c => c.sectiune === s.id).sort((a, b) => a.pagina - b.pagina || a.ordine - b.ordine);
-    const ng = grileDin({k: "sectiune", id: s.id}).length, necitite = lista.some(c => !RG.citite.has(c.id));
+    const pr = proprii(s, lista), ng = grileDin({k: "sectiune", id: s.id}).length, necitite = lista.some(c => !RG.citite.has(c.id));
     return `<div class="sec" data-sec="${esc(s.id)}"><div class="sech"><b>${esc(s.titlu)}</b><span class="pg">p. ${s.pagina_de}–${s.pagina_la}</span><span class="sp"></span>` +
-      `${ng ? `<button class="mini" data-gsec="${esc(s.id)}">Testează aici (${ng})</button>` : ""}${necitite ? `<button class="mini" data-cit="${esc(s.id)}">Am citit</button>` : `<span class="small">citită ✓</span>`}` +
-      (ULTIMA_CITIRE && ULTIMA_CITIRE.sectiune === s.id ? `<button class="mini" data-anul="${esc(s.id)}" title="Scoate marcajul pus acum (${ULTIMA_CITIRE.cerinte.length} ${ULTIMA_CITIRE.cerinte.length === 1 ? "cerință" : "cerințe"}); citirile mai vechi rămân">Anulează</button>` : "") + `</div>` +
-      statHTML(statCerinte(lista)) +
-      (proprii.length ? `<details><summary class="small">Cerințele (${proprii.length})</summary><ul class="cer">${proprii.map(cerHTML).join("")}</ul></details>` : "") +
+      `${ng ? `<button class="mini" data-gsec="${esc(s.id)}">Testează aici (${ng})</button>` : ""}${necitite ? `<button class="mini" data-cit="${esc(s.id)}">Am citit</button>` : `<span class="small">citită ✓</span>`}` + anul(s.id) + `</div>` +
+      statHTML(statCerinte(lista, rang)) +
+      (pr.length ? `<details><summary class="small">Cerințele (${pr.length})</summary><ul class="cer">${pr.map(c => cerHTML(c, rang)).join("")}</ul></details>` : "") +
       s.copii.slice().sort(ordSec).map(bloc).join("") + `</div>`;
   };
-  const surse = [...RG.surse.values()].filter(src => cer.some(c => (RG.sect.get(c.sectiune) || {}).sursa === src.id));
-  surse.forEach(src => { h += `<h3>${esc(titluSursa(src))}</h3>` + [...RG.sect.values()].filter(s => s.sursa === src.id && !s.parinte).sort(ordSec).map(bloc).join(""); });
+  const nr = (n, unu, mai) => `<b>${n}</b> ${n === 1 ? unu : mai}`;
+  const capHTML = s => {
+    const {lista, st} = STC.get(s.id), t = titluCapitol(s.titlu), des = DESCHISE.has(s.id), id = esc(s.id);
+    const ng = grileDin({k: "sectiune", id: s.id}).length;
+    const gr = grileDin({k: "sectiune", id: s.id}, prof).filter(it => (u => !!u && u.verdict !== "corect")(RG.ultime.get(it.id))).length;
+    const lx = lexicCapitol(s, lista), pr = proprii(s, lista), necitite = lista.some(c => !RG.citite.has(c.id));
+    const seg = Object.keys(STARI_CAP).slice().reverse().filter(k => st.seg[k]);
+    const bara = st.n ? `<div class="bara" role="img" aria-label="${seg.map(k => `${st.seg[k]} ${STARI_CAP[k]}`).join(", ")}" title="Cerințele: ${seg.map(k => `${st.seg[k]} ${k === "stapanit" ? "confirmate" : k === "trecut" ? "verificate" : k === "lucru" ? "citite sau testate" : "neîncepute"}`).join(" · ")}">${seg.map(k => `<i class="b-${k}" style="flex:${st.seg[k]}"></i>`).join("")}</div>` : "";
+    return `<div class="cap" data-cap="${id}" data-stare="${st.stare}"><div class="caprand">` +
+      `<button class="capdes" data-capdes="${id}" aria-expanded="${des}">${t.nr ? `<span class="capnr">${esc(t.nr)}</span>` : ""}<span class="capt">${esc(t.titlu)}</span><span class="pg">p. ${s.pagina_de}–${s.pagina_la}</span></button>` +
+      `<span class="stare s-${st.stare}" title="Starea capitolului">${STARI_CAP[st.stare]}</span>` +
+      (ng ? `<button class="mini" data-gcap="${id}">Grile din capitol (${ng})</button>` : "") + `</div>` +
+      `<p class="capnums">${st.n ? `<span>${nr(st.citite, "citită", "citite")} · ${nr(st.verificate, "verificată", "verificate")} · ${nr(st.confirmate, "confirmată", "confirmate")} din <b>${st.n}</b> ${st.n === 1 ? "cerință" : "cerințe"}</span><span>${nr(gr, "grilă greșită", "grile greșite")} la ultima încercare</span>` : `<span>${RG.cer.size ? "Nicio cerință în registru încă" : "Registrul nu are încă cerințe"}</span>`}` +
+      (lx ? `<span class="lexc" title="Doar informație: lexicul nu intră încă în starea capitolului">lexic: ${nr(lx.sus, "element", "elemente")} la ultima treaptă din ${lx.n}</span>` : "") + `</p>` + bara +
+      `<div class="capcorp"${des ? "" : " hidden"}>` +
+      (st.n ? `<div class="sech"><span class="small">Tot capitolul</span><span class="sp"></span>${necitite ? `<button class="mini" data-cit="${id}">Am citit</button>` : `<span class="small">citit ✓</span>`}${anul(s.id)}</div>` + statHTML(statCerinte(lista, rang)) : "") +
+      (pr.length ? `<details><summary class="small">Cerințele capitolului (${pr.length})</summary><ul class="cer">${pr.map(c => cerHTML(c, rang)).join("")}</ul></details>` : "") +
+      s.copii.slice().sort(ordSec).map(bloc).join("") + `</div></div>`;
+  };
+  surse.forEach(([src, caps]) => { h += `<section class="carte" data-sursa="${esc(src.id)}"><h3>${esc(numeCarte(src))}<span class="small">${esc(src.titlu || "")}</span></h3>` + caps.map(capHTML).join("") + `</section>`; });
   if (!surse.length) h += `<p class="empty">${RG.cer.size ? "Nicio cerință în bibliografia aleasă." : "Registrul nu are încă cerințe."} Cerințele intră în registru cu registru.py.</p>`;
   $("#amain").innerHTML = h;
   marcheazaTinta(); crumb();
 }
+$("#amain").addEventListener("change", ev => {
+  if (ev.target && ev.target.id === "progTot") { store.set("progTot", !!ev.target.checked); showAcoperire(true); const t = $("#progTot"); if (t) t.focus(); }
+});
 $("#amain").addEventListener("click", async ev => {
+  const cd = ev.target.closest("[data-capdes]");
+  if (cd) {
+    const id = cd.dataset.capdes, des = !DESCHISE.has(id), corp = cd.closest(".cap").querySelector(".capcorp");
+    if (des) DESCHISE.add(id); else DESCHISE.delete(id);
+    cd.setAttribute("aria-expanded", String(des)); if (corp) corp.hidden = !des;
+    return;
+  }
+  const gc = ev.target.closest("[data-gcap]"); if (gc) { startGrile({k: "sectiune", id: gc.dataset.gcap}); return; }
   const gs = ev.target.closest("[data-gsec]"); if (gs) { startGrile({k: "sectiune", id: gs.dataset.gsec}); return; }
+  // după „Am citit” sau „Anulează”, capitolul rămâne desfăcut, ca butonul următor să fie la vedere
+  const capul = ev.target.closest(".cap"); if (capul && ev.target.closest("[data-cit],[data-anul]")) DESCHISE.add(capul.dataset.cap);
   const ct = ev.target.closest("[data-cit]");
   if (ct) {
     ct.disabled = true;
     try {
-      const data = localISO(), r = await F.marcheazaCitite(ROOT, ct.dataset.cit, data, PROFIL ? PROFIL.id : null);
+      const data = localISO(), r = await F.marcheazaCitite(ROOT, ct.dataset.cit, data, PROFIL && !progTot() ? PROFIL.id : null);
       ULTIMA_CITIRE = r && r.cerinte && r.cerinte.length && F.anuleazaCitite ? {sectiune: ct.dataset.cit, data, cerinte: r.cerinte} : null;
       await incarcaRegistrul(); showAcoperire(true);
       const an = $(`#amain [data-anul="${CSS.escape(ct.dataset.cit)}"]`); if (an) an.focus();

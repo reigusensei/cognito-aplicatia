@@ -793,6 +793,89 @@ function corecteAfisate(a) { const bune = CORECTE[item(a)], ord = afisate(a); re
     a.close();
   }
 
+  // ================================================================== SARCINA 351: Progres pe carte → capitol → cerințe, cu starea capitolului
+  {
+    // starea, calculată direct (stareCapitol): neînceput / în lucru / trecut / stăpânit, pe cerințele capitolului
+    a = await deschide();
+    const sc = a.w.stareCapitol, R = o => new Map(Object.entries(o)), C = (...ids) => ids.map(id => ({id}));
+    const st = (l, r, cit) => sc(l, R(r), new Set(cit || [])).stare;
+    ok("starea capitolului: gol → neînceput; nimic citit sau testat → neînceput; o cerință citită sau doar testată → în lucru",
+      st([], {}) === "neinceput" && st(C("x", "y"), {}) === "neinceput" && st(C("x", "y"), {}, ["x"]) === "lucru" &&
+      st(C("x"), {x: {D: {testata: 1, verificata: 0, confirmata: 0}}}) === "lucru" && st(C("x", "y"), {x: {D: {testata: 1, verificata: 1, confirmata: 0}}}) === "lucru");
+    ok("…toate verificate o dată → trecut (chiar dacă una e și confirmată); toate confirmate la revenire → stăpânit",
+      st(C("x"), {x: {D: {testata: 1, verificata: 1, confirmata: 0}}}) === "trecut" &&
+      st(C("x", "y"), {x: {D: {testata: 1, verificata: 1, confirmata: 1}}, y: {C: {testata: 1, verificata: 1, confirmata: 0}}}) === "trecut" &&
+      st(C("x", "y"), {x: {D: {testata: 1, verificata: 1, confirmata: 1}}, y: {D: {testata: 0, verificata: 0, confirmata: 0}, C: {testata: 1, verificata: 1, confirmata: 1}}}) === "stapanit");
+    const s4 = sc(C("a", "b", "c", "d"), R({a: {D: {testata: 1, verificata: 1, confirmata: 1}}, b: {D: {testata: 1, verificata: 1, confirmata: 0}}, c: {D: {testata: 1, verificata: 0, confirmata: 0}}}), new Set());
+    ok("…și cifrele: citite, verificate, confirmate și cele patru categorii ale barei", s4.n === 4 && s4.verificate === 2 && s4.confirmate === 1 && s4.testate === 3 &&
+      JSON.stringify(s4.seg) === JSON.stringify({stapanit: 1, trecut: 1, lucru: 1, neinceput: 1}), JSON.stringify(s4));
+    a.close();
+
+    // pe baza de probă: c1 stăpânit (toate confirmate), c2 trecut (toate verificate), ref c1 în lucru (citită), un capitol gol neînceput
+    const g = (cer, v, k) => ({cerinta: cer, rang: "D", itemi: 1, testata: 1, verificata: v, confirmata: k});
+    const peste = async () => {
+      const r = await fisiere.citesteRegistru(ROOT), c1 = r.cerinte.filter(c => c.sectiune.startsWith("proba2005:c1")), c2 = r.cerinte.filter(c => c.sectiune === "proba2005:c2");
+      return {...r, ranguri: [...c1.map(c => g(c.id, 1, 1)), ...c2.map(c => g(c.id, 1, 0))], citiri: [{cerinta: "ref2010:c1:r01", data: "2026-12-14T09:00:00"}],
+        // capitolul gol stă primul în listă, dar are paginile după c2 (ordinea se face pe pagina_de)
+        sectiuni: [{id: "proba2005:c3", sursa: "proba2005", parinte: null, titlu: "Capitolul 3. Capitol fără cerințe", pagina_de: 30, pagina_la: 35, decalaj_pdf: 0, ordine: 0}, ...r.sectiuni],
+        surse: r.surse.map(s => s.id === "ref2010" ? {...s, autor_scurt: "Ref", fel: "curs"} : s)};
+    };
+    a = await deschide({}, {citesteRegistru: peste});
+    a.click(a.$('.nav[data-nav="progres"]')); await pana(() => a.vizibil("#acop") && !!a.$("#amain .cap"));
+    const stareDe = id => { const c = a.$(`#amain .cap[data-cap="${id}"]`); return c ? c.dataset.stare + "/" + c.querySelector(".stare").textContent + "/" + c.querySelector(".stare").className : "lipsă"; };
+    ok("Progres: cărțile, cu numele „autor_scurt an (fel)” dacă există, altfel autorul și anul",
+      a.$$("#amain .carte").map(x => x.dataset.sursa + ":" + x.querySelector("h3").firstChild.textContent).join("|") === "proba2005:Proba 2005|ref2010:Ref 2010 (curs)",
+      a.$$("#amain .carte h3").map(x => x.textContent).join("|"));
+    ok("sub fiecare carte, capitolele fără părinte, în ordinea paginilor, cu numărul din titlu, titlul și paginile",
+      a.$$('#amain .carte[data-sursa="proba2005"] > .cap').map(x => x.dataset.cap).join(",") === "proba2005:c1,proba2005:c2,proba2005:c3" &&
+      a.$$('#amain .carte[data-sursa="proba2005"] .cap .capnr').map(x => x.textContent).join(",") === "1,2,3" &&
+      a.$('#amain .cap[data-cap="proba2005:c1"] .capt').textContent === "Cromozomii umani" && /p\. 7–20/.test(a.$('#amain .cap[data-cap="proba2005:c1"] .capdes').textContent),
+      a.$$("#amain .cap").map(x => x.dataset.cap + ":" + x.querySelector(".capdes").textContent).join(" | "));
+    ok("starea capitolelor: stăpânit (toate confirmate), trecut (toate verificate), în lucru (o cerință citită), neînceput (capitol gol)",
+      stareDe("proba2005:c1") === "stapanit/stăpânit/stare s-stapanit" && stareDe("proba2005:c2") === "trecut/trecut/stare s-trecut" &&
+      stareDe("ref2010:c1") === "lucru/în lucru/stare s-lucru" && stareDe("proba2005:c3") === "neinceput/neînceput/stare s-neinceput",
+      ["proba2005:c1", "proba2005:c2", "ref2010:c1", "proba2005:c3"].map(stareDe).join(" | "));
+    const nums = id => a.$(`#amain .cap[data-cap="${id}"] .capnums`).textContent;
+    ok("rândul capitolului: cerințe citite / verificate / confirmate din total și grilele greșite la ultima încercare",
+      /0 citite · 4 verificate · 4 confirmate din 4 cerințe/.test(nums("proba2005:c1")) && /\d+ gril\S+ greșit\S+ la ultima încercare/.test(nums("proba2005:c1")) &&
+      /1 citită · 0 verificate · 0 confirmate din 1 cerință/.test(nums("ref2010:c1")) && /Nicio cerință/.test(nums("proba2005:c3")), nums("proba2005:c1") + " / " + nums("ref2010:c1"));
+    ok("bara subțire, segmentată pe cele patru categorii (doar cele care există), fără bară la capitolul gol",
+      a.$$('#amain .cap[data-cap="proba2005:c1"] .bara i').map(i => i.className + ":" + i.getAttribute("style")).join(",") === "b-stapanit:flex:4" &&
+      a.$$('#amain .cap[data-cap="proba2005:c2"] .bara i').map(i => i.className).join(",") === "b-trecut" && !a.$('#amain .cap[data-cap="proba2005:c3"] .bara'),
+      a.$$('#amain .cap[data-cap="proba2005:c1"] .bara i').map(i => i.className + ":" + i.getAttribute("style")).join(","));
+    ok("culorile stărilor: neînceput cerneală ștearsă, în lucru alamă, trecut verde sobru, stăpânit verde plin",
+      /\.stare\.s-neinceput\{color:var\(--mut\)\}/.test(html) && /\.stare\.s-lucru\{color:var\(--alama\)/.test(html) && /\.stare\.s-trecut\{color:var\(--ok\)/.test(html) &&
+      /\.stare\.s-stapanit\{color:var\(--pan\);background:var\(--ok\)/.test(html) && /--alama:#9C7A43/.test(html) && /--ok:#2F5D46/.test(html));
+    ok("capitolul se desface la cerere (secțiunile și cerințele lui) și se strânge la loc",
+      (() => { const b = a.$('#amain [data-capdes="proba2005:c1"]'), corp = a.$('#amain .cap[data-cap="proba2005:c1"] .capcorp');
+        const inchis = corp.hidden && b.getAttribute("aria-expanded") === "false"; a.click(b); const des = !corp.hidden && b.getAttribute("aria-expanded") === "true" && !!corp.querySelector('.sec[data-sec="proba2005:c1:s1"]');
+        a.click(b); return inchis && des && corp.hidden; })());
+    ok("fără profil nu apare comutatorul (se vede deja toată biblioteca); nicio eroare", !a.$("#progTot") && !a.errors.length, a.errors.join(" | "));
+    a.close();
+
+    // bibliografia activă filtrează: cu „genetica-lp” (cap. 1 și p. 21–23), doar Proba 2005, cap. 1 și 2; „Toată biblioteca” arată tot
+    a = await deschide({"tyto2.profil": JSON.stringify("genetica-lp")}, {citesteRegistru: peste});
+    a.click(a.$('.nav[data-nav="progres"]')); await pana(() => a.vizibil("#acop") && !!a.$("#amain .cap"));
+    const vad = () => a.$$("#amain .cap").map(x => x.dataset.cap).join(",");
+    ok("filtrul pe profil: doar cărțile și capitolele cu cerințe din bibliografia activă, cu cifrele ei",
+      vad() === "proba2005:c1,proba2005:c2" && /din 1 cerință/.test(nums("proba2005:c2")) && !!a.$("#progTot") && !a.$("#progTot").checked, vad() + " / " + nums("proba2005:c2"));
+    a.$("#progTot").checked = true; a.$("#progTot").dispatchEvent(new a.w.Event("change", {bubbles: true})); await sleep(20);
+    ok("„Toată biblioteca” arată toate cărțile și capitolele, cu toate cerințele, și ține minte alegerea",
+      vad() === "proba2005:c1,proba2005:c2,proba2005:c3,ref2010:c1" && /din 2 cerințe/.test(nums("proba2005:c2")) && a.storage()["tyto2.progTot"] === "true" && /Toată biblioteca/.test(a.$("#amain .crumbp").textContent), vad());
+    a.$("#progTot").checked = false; a.$("#progTot").dispatchEvent(new a.w.Event("change", {bubbles: true})); await sleep(20);
+    ok("…iar debifat, revine la bibliografia activă", vad() === "proba2005:c1,proba2005:c2" && a.storage()["tyto2.progTot"] === "false", vad());
+    // „Grile din capitol”: o rundă din cerințele capitolului (cu subsecțiunile), pe bibliografia activă
+    a.click(a.$('#amain [data-gcap="proba2005:c1"]')); await pana(() => !!item(a));
+    await pana(() => { const r = sql("SELECT continut FROM runde WHERE tip = 'grile'")[0]; return !!r && JSON.parse(r.continut).sc.id === "proba2005:c1"; });
+    const rC = JSON.parse(sql("SELECT continut FROM runde WHERE tip = 'grile'")[0].continut);
+    const dinC1 = new Set(PROBA.itemi.filter(i => i.tip === "grila" && i.cerinte.some(c => c.startsWith("proba2005:c1:"))).map(i => i.id));
+    ok("„Grile din capitol” pornește o rundă doar din grilele capitolului, cu subsecțiunile lui",
+      rC.sc.k === "sectiune" && rC.sc.id === "proba2005:c1" && rC.itemi.length > 0 && rC.itemi.every(x => dinC1.has(x.item)) && rC.profil && rC.profil.id === "genetica-lp", rC.itemi.map(x => x.item).join(","));
+    ok("nicio eroare în pagină (Progres pe carte și capitol)", !a.errors.length, a.errors.join(" | "));
+    a.close();
+    sql("DELETE FROM runde");
+  }
+
   // ------------------------------------------------------------------ fisiere.js: semnalările sub lacătul comun
   const lacat = path.join(SIS, "lexic.json.lock");
   fs.writeFileSync(lacat, JSON.stringify({pid: process.pid, host: os.hostname(), cine: "test", moment: new Date().toISOString()}));
