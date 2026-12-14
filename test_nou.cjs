@@ -383,6 +383,25 @@ function corecteAfisate(a) { const bune = CORECTE[item(a)], ord = afisate(a); re
   ok("răspunsul la Piese trece prin logica existentă: încercarea în incercari.jsonl, starea în lexic.json", linii(path.join(SIS, "incercari.jsonl")).length === incAinte + 1 &&
     fs.readFileSync(path.join(SIS, "lexic.json"), "utf8") !== lexAinte && !!a.$("#fb .fb"));
   ok("după verdict la Lexic: „Neclar” și „Nu-mi place” la îndemână", !!a.$("#neclar") && !!a.$("#numi"));
+  // „Glosă neclară” (sarcina 363): câmpul motivului se deschide, primește tastele și motivul ajunge în lexic.json (motiv_neclar)
+  {
+    a.click(a.$("#neclar"));
+    await sleep(30);
+    const inp = a.$("#motiv");
+    // în bara lipită de jos (#act), nu după ea: acolo îl acoperea fâșia de 50 px a barei (cauza defectului)
+    ok("„Glosă neclară”: câmpul motivului se deschide, vizibil, în bara de jos, cu focusul în el", !!inp && a.vizibil("#motivf") && !!inp.closest("#act") && a.w.document.activeElement === inp && /#act \.motiv\{flex:1 0 100%/.test(html), inp ? a.w.document.activeElement && (a.w.document.activeElement.id || a.w.document.activeElement.tagName) : "fără câmp");
+    // tastele scrise în câmp nu sunt luate de scurtăturile ecranului (A–D, F, Enter)
+    let furat = false;
+    for (const ch of "ab f") { const ev = new a.w.KeyboardEvent("keydown", {key: ch, bubbles: true, cancelable: true}); (a.w.document.activeElement || a.w.document).dispatchEvent(ev); if (ev.defaultPrevented) furat = true; }
+    ok("„Glosă neclară”: literele scrise în câmp rămân ale câmpului", !furat && a.w.document.activeElement === inp);
+    if (inp) inp.value = "glosa spune altceva decât sursa";
+    // Enter în câmp trimite formularul (ca în browser)
+    a.key("Enter");
+    if (a.$("#motiv")) a.$("#motivf").requestSubmit();
+    await pana(() => Object.values(JSON.parse(fs.readFileSync(path.join(SIS, "lexic.json"), "utf8")).elemente || {}).some(s => s && s.motiv_neclar === "glosa spune altceva decât sursa"));
+    const el = Object.entries(JSON.parse(fs.readFileSync(path.join(SIS, "lexic.json"), "utf8")).elemente || {}).find(([, s]) => s && s.motiv_neclar === "glosa spune altceva decât sursa");
+    ok("„Glosă neclară”: motivul se salvează în harta lexicului (motiv_neclar), cu semnalarea", !!el && !!el[1].glosa_neclara && /Semnalat: „glosa spune/.test(a.$("#main").textContent), el ? el[0] : "nesalvat");
+  }
   a.key("Enter");
   const salvata = await a.inchide();
   const p2 = a.$("#main .prompt") && a.$("#main .prompt").textContent;
@@ -498,7 +517,7 @@ function corecteAfisate(a) { const bune = CORECTE[item(a)], ord = afisate(a); re
   a.click(a.$("#bmain [data-read]"));
   await pana(() => a.vizibil("#lotv") && a.$$("#lread article.ent").length > 6);
   const arts = a.$$("#lread article.ent"), tinta = arts[5].dataset.id, lv = a.$("#lotv");
-  ok("lectura lotului: fișele lotului, în ordinea lui Apis, cu testele lotului", arts.length > 6 && a.$$("#lread .modes [data-test]").length > 0 && /Lectură/.test(a.$("#crumb").textContent), arts.length);
+  ok("lectura lotului: fișele lotului, cu filele de filtru și „Testează din lot”", arts.length > 6 && a.$$("#lread .lfilt [data-filtru]").length === 6 && !!a.$("#ltest") && !a.$$("#lread [data-test]").length && /Lectură/.test(a.$("#crumb").textContent), arts.length);
   Object.defineProperty(lv, "scrollTop", {value: 1500, writable: true, configurable: true});
   arts.forEach((x, k) => { x.getBoundingClientRect = () => ({top: k < 5 ? -100 : 200, bottom: k < 5 ? 50 : 400, left: 0, right: 0, width: 0, height: 0}); });
   lv.dispatchEvent(new a.w.Event("scroll"));
@@ -515,6 +534,82 @@ function corecteAfisate(a) { const bune = CORECTE[item(a)], ord = afisate(a); re
   // Esc din lectură duce înapoi la Start; „Continuă” rămâne pe lot
   a.key("Escape");
   ok("Esc din lectură duce înapoi (Start)", a.vizibil("#start") && continuaCe(a).startsWith("Lectură"));
+  // 3b. lectura ca listă unică, filtrele pe moduri, „Testează din lot” și fișa modulară (sarcina 363)
+  {
+    const reg = JSON.parse(fs.readFileSync(path.join(SIS, "registru_apis.json"), "utf8"));
+    const ordApis = [];
+    (reg.elemente || []).forEach(e => { if (e.lot === lot) ordApis.push([e.ordine ?? 1e6, e.id]); (e.aparitii || []).forEach(x => { if (x.lot === lot) ordApis.push([x.ordine ?? 1e6, e.id]); }); });
+    ordApis.sort((x, y) => x[0] - y[0]);
+    const byId = new Map((reg.elemente || []).map(e => [e.id, e]));
+    const lexEl = () => JSON.parse(fs.readFileSync(path.join(SIS, "lexic.json"), "utf8")).elemente || {};
+    const deschideLotul = async () => {
+      a.click(a.$('.nav[data-nav="biblioteca"]')); await pana(() => a.$$("#bmain [data-read]").some(b => b.dataset.read === lot));
+      a.click(a.$$("#bmain [data-read]").find(b => b.dataset.read === lot)); await pana(() => a.vizibil("#lotv") && a.$$("#lread article.ent").length > 0);
+    };
+    await deschideLotul();
+    if (a.$('#lread [data-filtru="toate"]:not(.on)')) { a.click(a.$('#lread [data-filtru="toate"]')); await sleep(30); }
+    const ids = a.$$("#lread article.ent").map(x => x.dataset.id);
+    ok("lectura: o singură listă, în ordinea lui Apis, fără secțiuni sau grupuri pe clase", ids.length > 6 && JSON.stringify(ids) === JSON.stringify(ordApis.map(x => x[1])) && !a.$$("#lread h3, #lread .dsec, #lread details").length, ids.length + " / " + ordApis.length);
+    const cuSens = a.$$("#lread article.ent.fm").filter(x => { const e = byId.get(x.dataset.id); return e && e.tip !== "capcana" && !x.querySelector(".small .go") && (e.glosa || e.sens); });
+    ok("fișa modulară: fiecare element are blocul „Sens” cu glosa (cuvintele simple) în față", cuSens.length > 0 && cuSens.every(x => { const e = byId.get(x.dataset.id), b = x.querySelector(".fsens .fgl"); return b && x.querySelector(".fsens .fml").textContent === "Sens" && b.textContent.replace(/\s+/g, " ").trim() === String(e.glosa || e.sens).replace(/\s+/g, " ").trim(); }), cuSens.length);
+    const cuStr = a.$$("#lread article.ent.fm").filter(x => { const e = byId.get(x.dataset.id); return e && !x.querySelector(".small .go") && e.descompunere && / \+ /.test(e.descompunere); });
+    ok("fișa modulară: „Structura cuvântului” ca bucăți (dacă lotul are descompuneri)", cuStr.every(x => x.querySelectorAll(".fstr .structura .piesa").length >= 2), cuStr.length);
+    const peCap = a.$$("#lread article.ent.fm").filter(x => x.querySelector(".fcap"));
+    ok("fișa modulară: „Capcană” doar unde există, în blocul ei", peCap.every(x => /Capcană/.test(x.querySelector(".fcap .fml").textContent)), peCap.length);
+    // filtrul Definiții: doar elementele cu definiție, fără să pornească testul
+    const nToate = ids.length;
+    a.click(a.$('#lread [data-filtru="definitii"]')); await sleep(40);
+    const defs = a.$$("#lread article.ent").map(x => x.dataset.id), el0 = lexEl();
+    const cuDef = defs.every(id => { const e = byId.get(id); return e && (e.tip === "termen" || e.tip === "notiune") && !!e.definitie && !!e.glosa && e.lexic !== false && !(el0[id] || {}).exclus; });
+    const inOrdine = ordApis.map(x => x[1]).filter((id, i, v) => defs.includes(id) && v.indexOf(id) === i);
+    ok("filtrul Definiții arată doar elementele cu definiție, în ordinea lui Apis, și nu pornește testul", a.vizibil("#lotv") && !a.vizibil("#app") && defs.length > 0 && defs.length < nToate && cuDef && JSON.stringify(defs) === JSON.stringify(inOrdine) && a.$('#lread [data-filtru="definitii"]').classList.contains("on"), defs.length + " din " + nToate);
+    ok("pe filtru, fila arată câte fișe rămân, iar „Testează din lot” poartă modul ales", a.$('#lread [data-filtru="definitii"] .c').textContent === String(defs.length) && /Testează din lot · Definiții/.test(a.$("#ltest").textContent));
+    // celelalte file: fiecare filtrează (Piese: părți și forme lungi; datele: doar elementele cu date de acel tip); niciuna nu pornește testul
+    let faraTest = true; const det = [];
+    for (const m of ["piese", "cifre", "nume", "liste"]) {
+      const b = a.$(`#lread [data-filtru="${m}"]`); if (!b || b.disabled) { det.push(m + ":0"); continue; }
+      a.click(b); await sleep(30);
+      if (a.vizibil("#app") || !a.vizibil("#lotv")) faraTest = false;
+      const lst = a.$$("#lread article.ent");
+      if (m === "piese" && !lst.every(x => { const e = byId.get(x.dataset.id); return e && (e.tip === "parte" || e.forma_lunga); })) faraTest = false;
+      if (m !== "piese" && !lst.every(x => x.querySelector(".datel"))) faraTest = false;
+      det.push(m + ":" + lst.length);
+    }
+    ok("filele Piese, Cifre, Nume, Liste filtrează lista și nu pornesc testul", faraTest, det.join(" "));
+    // filtrul ales se păstrează între deschideri (și după repornire)
+    a.click(a.$('#lread [data-filtru="definitii"]')); await sleep(30);
+    z = await redeschide(a); a = z.a;
+    await deschideLotul();
+    ok("filtrul ales se păstrează între deschideri (și după repornire)", a.$('#lread [data-filtru="definitii"]').classList.contains("on") && JSON.stringify(a.$$("#lread article.ent").map(x => x.dataset.id)) === JSON.stringify(defs));
+    // „Testează din lot” pornește testul pe filtru: Definiții, pe lot; fila numără exact ce numără testul (de întrebat + care așteaptă piesele)
+    a.click(a.$("#ltest"));
+    await pana(() => a.vizibil("#app") && (a.$("#main .prompt") || /Nimic de întrebat/.test(a.$("#main").textContent)));
+    const pt = a.$("#progtxt").textContent, mn = pt.match(/Stăpânite \d+\/(\d+)/), mb = pt.match(/așteaptă piesele (\d+)/);
+    const nTest = (mn ? +mn[1] : -1) + (mb ? +mb[1] : 0);
+    ok("„Testează din lot” pornește testul pe filtrul ales (Definiții, pe lot)", a.vizibil("#app") && a.$('#mtabs [data-mod="definitii"]').classList.contains("on") && /lotul/.test(a.$("#tscope").textContent), a.$("#tscope").textContent + " | " + pt);
+    ok("filtrul Definiții numără exact ce intră în test (aceeași regulă ca runde.js)", nTest === defs.length, nTest + " / " + defs.length);
+    // din Teste, filele rămân ce sunt: pornesc runda pe bibliografie
+    a.click(a.$('#mtabs [data-mod="piese"]')); await sleep(40);
+    ok("din Teste, filele rămân ce sunt: schimbă modul rundei (Piese)", a.vizibil("#app") && !a.vizibil("#lotv") && a.$('#mtabs [data-mod="piese"]').classList.contains("on"), a.$("#tscope").textContent);
+    // și la Piese și la date: fila numără exact ce întreabă testul din lot (Piese: fișele; Cifre/Nume/Liste: datele de sub fișe)
+    const par = [];
+    for (const m of ["piese", "cifre", "nume", "liste"]) {
+      await deschideLotul();
+      const b = a.$(`#lread [data-filtru="${m}"]`); if (!b || b.disabled) continue;
+      a.click(b); await sleep(30);
+      const nLista = m === "piese" ? a.$$("#lread article.ent").length : a.$$("#lread article.ent .datel p").length;
+      if (!a.$("#ltest").dataset.mod) { par.push(m + ":fără test"); continue; }
+      a.click(a.$("#ltest"));
+      await pana(() => a.vizibil("#app") && a.$(`#mtabs [data-mod="${m}"]`).classList.contains("on") && /Stăpânite/.test(a.$("#progtxt").textContent));
+      const mm = a.$("#progtxt").textContent.match(/Stăpânite \d+\/(\d+)/);
+      par.push(`${m}:${nLista}/${mm ? mm[1] : "?"}`);
+      if (!mm || +mm[1] !== nLista) par.push("≠");
+    }
+    ok("filele Piese, Cifre, Nume, Liste numără exact ce întreabă testul din lot", par.length && !par.includes("≠") && !par.some(x => /fără test|\?/.test(x)), par.join(" "));
+    a.w.localStorage.setItem("tyto2.lotfiltru", JSON.stringify("toate"));
+    ok("nicio eroare în pagină (lectura lotului)", !a.errors.length, a.errors.join(" | "));
+    a.click(a.$('.nav[data-nav="start"]')); await sleep(30);
+  }
   // 4. o fișă din Dicționar
   a.click(a.$('.nav[data-nav="dict"]'));
   await pana(() => a.$$("#dl [data-sel]").length > 3);

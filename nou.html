@@ -183,6 +183,8 @@ button.badge:hover{background:var(--pan2)}
 .ctx{font-size:13.5px;color:var(--ink);background:var(--pan2);border-left:2px solid var(--alama);padding:8px 12px;border-radius:8px;margin-top:10px}
 .motiv{display:flex;gap:10px;margin-top:12px}
 .motiv input{flex:1}
+/* câmpul motivului stă în bara de jos (#act), deasupra butoanelor: alături de ea ar fi acoperit de fâșia ei lipită (sarcina 363) */
+#act .motiv{flex:1 0 100%;margin:0 0 2px}
 .sum h2{font:500 clamp(32px,3.8vw,42px)/1.05 var(--disp);margin:0 0 6px}
 .sum ul{padding-left:18px;margin:14px 0}
 .sum li{margin:6px 0}
@@ -310,6 +312,35 @@ button.badge:hover{background:var(--pan2)}
 .modes{display:flex;flex-wrap:wrap;gap:6px}
 .modes button{min-height:32px;padding:0 12px;font-size:13px;border-radius:999px}
 .modes button .c{color:var(--mut);margin-left:6px;font-variant-numeric:tabular-nums}
+/* lectura lotului: filele filtrează lista; „Testează din lot” pornește testul; fișa modulară pe element */
+.lfilt{display:flex;flex-wrap:wrap;gap:4px;margin:18px 0 0;border-bottom:1px solid var(--ln);font-family:var(--ui)}
+.lfilt button{min-height:36px;border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;color:var(--mut);font-weight:500;padding:0 12px}
+.lfilt button:hover{color:var(--ink);background:transparent}
+.lfilt button.on{color:var(--ink);border-bottom-color:var(--acc)}
+.lfilt button .c{font-size:11.5px;color:var(--mut);margin-left:6px;font-variant-numeric:tabular-nums}
+.lbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:12px 0 4px;font-family:var(--ui)}
+.lbar .small{margin:0;flex:1 1 320px}
+#lread #resume{margin:6px 0 2px}
+.ent.fm{padding:18px 22px 16px}
+.ent.fm h4{font:500 30px/1.12 var(--disp)}
+.ent.fm .fpt{margin:4px 0 0}
+.fmod{margin-top:12px}
+.fml{display:block;font:600 11.5px/1.4 var(--ui);letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin-bottom:4px}
+.fmod p{margin:4px 0;font:400 16px/1.55 var(--txt);color:var(--ink)}
+.fmod .lbl{font-family:var(--ui)}
+.fsens{background:var(--selbg);border-left:3px solid var(--alama);border-radius:0 10px 10px 0;padding:10px 16px 10px 14px}
+.fsens .fgl{font:600 17px/1.5 var(--txt)}
+.fcap{background:var(--accbg);border-left:3px solid var(--acc);border-radius:0 10px 10px 0;padding:10px 16px 10px 14px}
+.fvec p{font-size:15px;color:var(--ink2)}
+.structura{display:flex;gap:8px;align-items:stretch;flex-wrap:wrap;margin:2px 0 4px}
+.structura .piesa{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:84px;min-height:0;padding:6px 12px;border:1.5px solid var(--ln2);border-radius:8px;background:var(--pan2);text-align:center;font:inherit}
+.structura .piesa b{font:700 17px/1.25 var(--txt);color:var(--ink)}
+.structura .piesa span{font:400 14px/1.35 var(--txt);color:var(--ink2)}
+.structura button.piesa{cursor:pointer;border-color:var(--ink2)}
+.structura button.piesa:hover{background:var(--selbg)}
+.structura .piesa.rez{border-style:dashed;background:transparent}
+.structura .plus{align-self:center;font:700 20px/1 var(--ui);color:var(--mut)}
+.fm .datel{font:400 15px/1.5 var(--txt)}
 @media(max-width:760px){.dwrap{grid-template-columns:minmax(0,1fr)}.det{grid-column:1}.dwrap.has-sel .dlist{display:none}.dwrap:not(.has-sel) .det{display:none}.only-narrow{display:inline-flex;margin-bottom:14px}}
 
 /* ---------- ecranele care vin în etapele următoare și Setările */
@@ -980,7 +1011,8 @@ function renderFeedback() {
     // semnalarea e salvată acum, cu ce ai răspuns și ce a spus aplicația, ca Octopus s-o poată reproduce; motivul e opțional
     const scris = res.chosen ? optText(x, res.chosen) : (x.raw == null ? "(nu știu)" : String(x.raw));
     marcheaza("glosa_neclara", $("#neclar"), "Semnalat ✓", {raspuns_neclar: scris, verdict_neclar: res.ok ? (res.typo ? "corect, cu greșeală de tastare" : "corect") : "greșit", treapta_neclar: x.t, motiv_neclar: null, neclar_rezolvat: null});
-    $("#act").insertAdjacentHTML("afterend", `<form id="motivf" class="motiv"><input type="text" id="motiv" autocomplete="off" spellcheck="false" placeholder="De ce? (opțional; Enter pentru a-l adăuga)" aria-label="Motivul"><button class="pri">Adaugă motivul</button></form>`);
+    // în bara #act, nu după ea: bara e lipită de jos (sticky, cu fundal și 50 px sub butoane), iar un câmp pus după ea rămânea acoperit
+    $("#act").insertAdjacentHTML("afterbegin", `<form id="motivf" class="motiv"><input type="text" id="motiv" autocomplete="off" spellcheck="false" placeholder="De ce? (opțional; Enter pentru a-l adăuga)" aria-label="Motivul"><button class="pri">Adaugă motivul</button></form>`);
     const f = $("#motivf"), inp = $("#motiv"); inp.focus();
     f.onsubmit = ev => { ev.preventDefault(); const m = inp.value.trim(); if (m) { modificaLexicul({elemente: {[exKey]: {motiv_neclar: m}}}); persist(); } f.innerHTML = `<p class="small">Semnalat${m ? ": „" + esc(m) + "”" : ""}</p>`; $("#next").focus(); };
   };
@@ -1123,23 +1155,141 @@ function activitateDeReluat() {
 const ovr = () => !$("#drawer").hidden || !$("#pal").hidden || !$("#cap").hidden || !$("#closing").hidden;
 const VIEWS = ["#start", "#teste", "#acop", "#dict", "#lotv", "#biblioteca", "#semnalari", "#setari"];
 const NUMEV = {start: "Start", teste: "Teste", progres: "Progres", dict: "Dicționar", lot: "Lectură", biblioteca: "Bibliotecă", semnalari: "Semnalări", setari: "Setări"};
-// ---------- lectura unui lot (Lexic): fișele lotului, în ordinea lui Apis; locul se ține minte pe lot
-function showLot(k) {
+// ---------- lectura unui lot (Lexic): o singură listă, în ordinea lui Apis, fără secțiuni (hotărârea din 7.12); locul se ține minte pe lot.
+// Filele de sus (Piese, Definiții, Cifre, Nume, Liste) filtrează lista: rămâne doar ce ar intra în acel mod de test din lot.
+// Testul îl pornește doar „Testează din lot”, pe filtrul ales. Filtrul ales stă în localStorage (tyto2.lotfiltru).
+const FILTRE_LOT = [["toate", "Toate"], ...MODURI];
+const GRUP_DATE_LOT = {cifre: ["valoare", "formula"], nume: ["nume"], liste: ["lista", "ordine"]};   // ca GRUP_DATE din runde.js
+const filtruLot = () => { const f = store.get("lotfiltru"); return FILTRE_LOT.some(([m]) => m === f) ? f : "toate"; };
+// rândurile listei pe un filtru: {e, comp, date?, pentru?}. Regulile sunt cele din runde.js (itemsFor, pe întinderea lotului):
+// Piese = părțile lotului cu fișă, formele lungi ale abrevierilor și părțile nestăpânite de care au nevoie termenii lui (puse după primul termen care le cere);
+// Definiții = termenii și noțiunile cu fișă și definiție (și cele care așteaptă încă piesele); Cifre, Nume, Liste = elementele cu date de acel tip, doar cu ele.
+function randuriLot(k, f) {
+  const list = ELOT.get(k) || [];
+  if (f === "toate") return list.map(x => ({e: x.e, comp: x.comp}));
+  const els = list.filter(x => inProf(x.e) && !exclus(x.e.id)), out = [], vazut = new Set();
+  const add = (x, extra) => { if (vazut.has(x.e.id)) return; vazut.add(x.e.id); out.push({e: x.e, comp: x.comp, ...extra}); };
+  if (f === "piese") {
+    const proprii = new Set(els.filter(x => x.e.tip === "parte" && hasFisa(x.e)).map(x => x.e.id));
+    els.forEach(x => {
+      const e = x.e;
+      if ((e.tip === "parte" && hasFisa(e)) || (isTN(e) && e.forma_lunga && e.lexic !== false)) add({e, comp: null});
+      if (isTN(e)) (PARTS_OF[e.id] || []).forEach(q => { if (hasFisa(q) && !exclus(q.id) && !stapanit(q.id) && !proprii.has(q.id)) add({e: q, comp: null}, {pentru: e}); });
+    });
+    return out;
+  }
+  if (f === "definitii") { els.forEach(x => { if (isTN(x.e) && hasFisa(x.e) && x.e.definitie) add({e: x.e, comp: null}); }); return out; }
+  const tipuri = GRUP_DATE_LOT[f] || [], lotM = (LOTS[k] || {}).materie;
+  const ids = new Set(els.map(x => x.e.id));
+  const date = DATA.filter(it => !exclus(it.key) && dataInProf(it) && (!lotM || it.materii.has(lotM)) && tipuri.includes(it.d.tip));
+  const pe = new Map();
+  date.forEach(it => {
+    let x = null;
+    if (it.leg.startsWith("cat:")) { const c = norm(it.leg.slice(4)); x = els.find(y => y.e.categorie && norm(y.e.categorie) === c); }
+    else if (ids.has(it.leg)) x = els.find(y => y.e.id === it.leg);
+    if (x) { if (!pe.has(x.e.id)) pe.set(x.e.id, []); pe.get(x.e.id).push(it); }
+  });
+  els.forEach(x => { if (pe.has(x.e.id)) add(x, {date: pe.get(x.e.id)}); });
+  return out;
+}
+function showLot(k, opt = {}) {
   if (!LOTS[k]) { showStart(); return; }
   VIEW = {name: "lot", lot: k}; retineActivitatea({tip: "lot", lot: k}); show("lotv"); TESTS.clear(); NT = 0;
-  const l = LOTS[k], list = ELOT.get(k) || [];
+  const l = LOTS[k], list = ELOT.get(k) || [], f = filtruLot(), rows = randuriLot(k, f);
   let h = `<p class="crumbp">Lectură · ${esc(lotStates(LEX, LOTORD, ELOT)[k] === "deschis" ? "în lucru" : "lot")}</p><h2>${esc(lotName(k))}</h2>`;
   if (l.surse || l.presupune) h += `<div class="intro">${l.surse ? `<p>${escT(l.surse)}</p>` : ""}${l.presupune ? `<p><span class="lbl">Presupune:</span>${linkify(l.presupune)}</p>` : ""}</div>`;
-  h += `<p class="small">${list.length} elemente, în ordinea în care le-a scris Apis. Testul din lot include și părțile de cuvânt de care au nevoie termenii lui.</p>`;
-  const pos = lotPosition(k), pe = pos ? list.find(x => x.e.id === pos) : null;
-  h += modeButtons({k: "lot", lot: k}, VIEW);
-  if (pe) h += `<button class="pri" id="resume">Continuă de unde ai rămas: ${esc(dn(pe.e))}</button>`;
-  h += list.map(x => card(x.e, x.comp)).join("") || `<p class="empty">Lotul e gol.</p>`;
+  // filele: filtrează lista (nu pornesc testul); cifra = câte fișe rămân de citit pe filtru
+  h += `<div class="lfilt" role="tablist" aria-label="Ce citești din lot">` + FILTRE_LOT.map(([m, n]) => {
+    const c = m === f ? rows.length : randuriLot(k, m).length;
+    return `<button role="tab" data-filtru="${m}" aria-selected="${m === f}" class="${m === f ? "on" : ""}"${c || m === "toate" || m === f ? "" : " disabled"}>${n}<span class="c">${c}</span></button>`;
+  }).join("") + `</div>`;
+  // „Testează din lot”: pe filtrul ales; pe „Toate”, pe primul mod cu ce întreba (Piese înaintea Definițiilor)
+  const cnt = modeCounts({k: "lot", lot: k}), are = m => !!cnt[m] && (cnt[m].n > 0 || cnt[m].bl > 0);
+  const mod = f !== "toate" ? f : (MODURI.find(([m]) => are(m)) || [null])[0];
+  h += `<div class="lbar"><p class="small">${f === "toate" ? `${list.length} elemente, în ordinea în care le-a scris Apis.` : `${rows.length} din ${list.length}: ce intră la ${esc(MODNUME[f])} din acest lot${f === "piese" ? ", cu părțile de cuvânt de care au nevoie termenii lui" : ""}, în ordinea lui Apis.`}</p>` +
+    `<span class="sp"></span><button class="pri" id="ltest"${mod && are(mod) ? ` data-mod="${mod}"` : " disabled"} title="${mod && cnt[mod] ? `${cnt[mod].st} din ${cnt[mod].n} stăpânite` : "Nimic de întrebat pe acest filtru"}">Testează din lot${mod ? ` · ${esc(MODNUME[mod])}` : ""}</button></div>`;
+  const pos = lotPosition(k), pe = pos ? list.find(x => x.e.id === pos) : null, inLista = !!pe && rows.some(r => r.e.id === pe.e.id);
+  if (pe) h += `<button class="mini" id="resume">Continuă de unde ai rămas: ${esc(dn(pe.e))}${inLista ? "" : " (în „Toate”)"}</button>`;
+  h += rows.map(r => fisaModulara(r)).join("") || `<p class="empty">${f === "toate" ? "Lotul e gol." : `Nimic din acest lot nu intră la ${esc(MODNUME[f])}.`}</p>`;
   $("#lread").innerHTML = h;
   const go = () => { const el = pe && document.querySelector(`#lread article.ent[data-id="${CSS.escape(pe.e.id)}"]`); if (el && el.scrollIntoView) el.scrollIntoView({block: "start"}); };
-  if ($("#resume")) $("#resume").onclick = go;
+  if ($("#resume")) $("#resume").onclick = () => { if (inLista) go(); else { store.set("lotfiltru", "toate"); showLot(k); } };
   $("#lotv").scrollTop = 0;
-  go(); crumb();
+  if (!opt.filtru) go();
+  crumb();
+}
+$("#lread").addEventListener("click", ev => {
+  const b = ev.target.closest("[data-filtru]");
+  if (b && !b.disabled && VIEW.name === "lot") { ev.stopPropagation(); salveazaLoculDinLot(); store.set("lotfiltru", b.dataset.filtru); showLot(VIEW.lot, {filtru: true}); return; }
+  const t = ev.target.closest("#ltest");
+  if (t && t.dataset.mod && VIEW.name === "lot") { ev.stopPropagation(); salveazaLoculDinLot(); startTest({k: "lot", lot: VIEW.lot}, t.dataset.mod); }
+}, true);
+// „Structura cuvântului”: descompunerea ca bucăți („cărămizi”), fiecare parte cunoscută se deschide cu un clic; după „→”, sensul literal
+function bucatiCuvant(e) {
+  const d = String(e.descompunere || ""); if (!d) return null;
+  const i = d.indexOf("→"), st = i < 0 ? d : d.slice(0, i), dr = i < 0 ? "" : d.slice(i + 1).trim();
+  const seg = st.split(/\s\+\s/).map(s => s.trim()).filter(Boolean);
+  if (seg.length < 2 && !dr) return null;
+  const bucati = seg.map(s => {
+    const m = s.match(/^(.*?)\s*„([^”]*)”\s*(.*)$/) || s.match(/^(\S+)\s*(.*)$/) || [s, s, ""];
+    const tok = m[1].trim(), sens = [m[2], m[3]].filter(Boolean).join(" ").replace(/^\((.*)\)$/, "$1").trim();
+    const p = [...(" " + tok).matchAll(TOK_PARTE)].map(x => partCands(x[1]).map(c => PBK.get(partKey(c))).find(Boolean)).find(Boolean) || BYFORM.get(norm(tok)) || null;
+    return {tok, sens: sens || (p ? p.glosa || "" : ""), el: p && p.id !== e.id ? p : null};
+  });
+  const lit = dr.match(/„([^”]+)”/);
+  return {bucati, rezultat: lit ? lit[1] : dr};
+}
+// fișa modulară a unui element din lot (14.12): Sens (glosa, în bloc), Structura cuvântului, Capcană, Vecini de sens, apoi datele de examen
+function fisaModulara(r) {
+  const e = r.e, comp = r.comp, seen = new Set([e.id]), lk = t => linkify(t, e.id, seen);
+  const mod = (cls, lbl, corp) => corp ? `<section class="fmod ${cls}"><span class="fml">${lbl}</span>${corp}</section>` : "";
+  let h = `<article class="ent fm" data-id="${esc(e.id)}"><header><h4>${e.tip === "capcana" ? capTitle(e) : esc(e.element)}</h4><span class="tip">${esc(TIPL(e))}${comp != null ? " · completare" : ""}</span><span class="bd">${badges(e)}</span></header>`;
+  if (r.pentru) h += `<p class="small fpt">Piesă de care are nevoie ${peekBtn(r.pentru)}</p>`;
+  if (e.tip === "capcana") return h + mod("fcap", "Capcană", `<p>${lk(e.sens)}</p>`) + `</article>`;
+  if (comp != null) {
+    h += mod("fsens", "Ce aduce acest material", `<p class="fgl">${lk(String(comp).replace(/^\s*\[[^\]]*\]\s*/, "") || e.sens)}</p>`);
+    return h + `<p class="small">${goBtn(e, "Vezi intrarea întreagă în Dicționar")}</p></article>`;
+  }
+  const parte = e.tip === "parte", txt = t => parte ? esc(t) : lk(t);
+  // Sens: glosa (cuvinte simple), apoi sensul, definiția și forma lungă, doar dacă spun altceva
+  const gl = e.glosa || e.sens || "";
+  let sens = gl ? `<p class="fgl">${txt(gl)}</p>` : "";
+  if (e.sens && norm(e.sens) !== norm(gl)) sens += `<p>${txt(e.sens)}</p>`;
+  if (e.definitie && norm(e.definitie) !== norm(e.sens) && norm(e.definitie) !== norm(gl)) sens += `<p><span class="lbl">Definiția</span>${lk(e.definitie)}</p>`;
+  if (e.forma_lunga) sens += `<p><span class="lbl">Forma lungă</span>${esc(e.forma_lunga)}</p>`;
+  h += mod("fsens", "Sens", sens);
+  // Structura cuvântului
+  const b = bucatiCuvant(e);
+  let str = "";
+  if (b) {
+    const piesa = x => x.el
+      ? `<button class="piesa" data-peek="${esc(x.el.id)}" title="${esc(x.el.glosa || cut(x.el.sens, 120))}"><b>${esc(x.tok)}</b>${x.sens ? `<span>${esc(x.sens)}</span>` : ""}</button>`
+      : `<span class="piesa"><b>${esc(x.tok)}</b>${x.sens ? `<span>${esc(x.sens)}</span>` : ""}</span>`;
+    str = `<div class="structura">` + b.bucati.map((x, i) => (i ? `<span class="plus" aria-hidden="true">+</span>` : "") + piesa(x)).join("") +
+      (b.rezultat ? `<span class="plus" aria-hidden="true">=</span><span class="piesa rez"><span>${esc(b.rezultat)}</span></span>` : "") + `</div>`;
+  }
+  else if (e.descompunere) str = decHTML(e);
+  if (e.origine) str += `<p class="orig"><span class="lbl">Originea</span>${esc(e.origine)}</p>`;
+  h += mod("fstr", "Structura cuvântului", str);
+  // Capcană: perechile „Nu le confunda”
+  const caps = CAPOF[e.id] || [];
+  h += mod("fcap", "Capcană", caps.map(c => `<p>${capTitle(c, e.id)}: ${lk(c.sens)}</p>`).join(""));
+  // Vecini de sens: sinonimele, termenii care îl folosesc (sau, la o parte, cei în care apare) și cei din aceeași categorie
+  const lista = (a, n = 8) => a.slice(0, n).map(x => peekBtn(x)).join(", ") + (a.length > n ? ` <span class="small">și încă ${a.length - n}</span>` : "");
+  let vec = "";
+  if ((e.sinonime || []).length) vec += `<p><span class="lbl">Sinonime</span>${esc(e.sinonime.join(", "))}</p>`;
+  if (parte && PARTIN.get(e.id)) vec += `<p><span class="lbl">Apare în</span>${lista([...new Set(PARTIN.get(e.id))].sort(alpha))}</p>`;
+  if (isTN(e)) {
+    const back = [...new Set(BACK.get(e.id) || [])].sort(alpha), bs = new Set(back.map(x => x.id));
+    const inr = e.categorie ? REG.filter(x => x !== e && isTN(x) && x.categorie === e.categorie && x.clasa === e.clasa && !bs.has(x.id)).sort(alpha) : [];
+    if (back.length) vec += `<p><span class="lbl">Apare în</span>${lista(back, 6)}</p>`;
+    if (inr.length) vec += `<p><span class="lbl">Înrudite</span>${lista(inr, 6)}</p>`;
+  }
+  h += mod("fvec", "Vecini de sens", vec);
+  // datele de examen legate de termen, sub el (pe filtrele de date, doar cele de acel tip)
+  h += dataHTML(r.date || (LEGIDX.get(e.id) || []).filter(it => !exclus(it.key)));
+  const l = lotsOf(e); if (l.length) h += `<p class="small">${esc(l.join(" · "))}</p>`;
+  return h + `</article>`;
 }
 // locul din lot: primul element vizibil (sub marginea de sus a ecranului), ținut minte pe lot
 let lotT = null;
