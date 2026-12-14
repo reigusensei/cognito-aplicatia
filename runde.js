@@ -117,7 +117,7 @@
     });
     return incomplet ? null : keys;
   }
-  const poateReluaTestul = (runda, st) => runda && (runda.test.scope.k !== "lot" || st[runda.test.scope.lot] === "deschis");
+  const poateReluaTestul = (runda, st) => runda && (runda.test.scope.k !== "lot" || (runda.test.scope.loturi || [runda.test.scope.lot]).every(k => st[k] === "deschis"));
   function schimbareStareLot(LEX, LOTORD, ELOT, k, stare) {
     const st = lotStates(LEX, LOTORD, ELOT), active = LOTORD.filter(id => st[id] === "deschis");
     if (stare === "pauza" ? st[k] !== "deschis"
@@ -163,6 +163,11 @@
   const inMat = (e, m) => !m || e.materie === m || (e.aparitii || []).some(a => String(a.lot || "").replace(/#\d+$/, "") === m);
   const subKey = e => { const t = norm(e.subtip); return t === "prefix" ? "prefix" : t === "sufix" ? "sufix" : t === "radacina" ? "rădăcină" : "altele"; };
   function scopeEls(s, {REG, ELOT, inProf}) {
+    if (s.k === "lot" && s.loturi) {
+      const unice = new Map();
+      for (const k of s.loturi) for (const {e} of ELOT.get(k) || []) if (inProf(e)) unice.set(e.id, e);
+      return [...unice.values()];
+    }
     if (s.k === "lot") return (ELOT.get(s.lot) || []).map(x => x.e).filter(inProf);
     return REG.filter(e => inProf(e) && inMat(e, s.m) && (
       s.k === "tot" ? true :
@@ -186,6 +191,8 @@
   function itemsFor(mod, s, date) {
     const {elemente, PARTS_OF} = date;
     const els = scopeEls(s, date).filter(e => !exclus(elemente, e.id));
+    // Lectura poate restrânge un singur mod la cheile rezultatelor filtrate.
+    const chei = s.lectura?.mod === mod ? new Set(s.lectura.chei) : null;
     if (mod === "piese") {
       const out = [], seen = new Set(), add = it => { if (!seen.has(it.key)) { seen.add(it.key); out.push(it); } };
       els.forEach(e => {
@@ -193,12 +200,12 @@
         if (isTN(e) && e.forma_lunga && e.lexic !== false) add({key: "fl:" + e.id, kind: "fl", e, abbr: abreviere(e)});
       });
       els.filter(isTN).forEach(e => (PARTS_OF[e.id] || []).forEach(q => { if (hasFisa(q) && !exclus(elemente, q.id) && !stapanit(elemente, q.id)) add({key: q.id, kind: "parte", e: q, nevoie: true}); }));
-      return {items: out, blocate: []};
+      return {items: chei ? out.filter(it => chei.has(it.key)) : out, blocate: []};
     }
     if (mod === "definitii") {
       const items = [], blocate = [];
       els.forEach(e => {
-        if (!isTN(e) || !hasFisa(e) || !e.definitie) return;
+        if (!isTN(e) || !hasFisa(e) || !e.definitie || (chei && !chei.has(e.id))) return;
         const lipsa = (PARTS_OF[e.id] || []).filter(q => hasFisa(q) && !stapanit(elemente, q.id)).map(q => q.element);
         if (e.forma_lunga && !stapanit(elemente, "fl:" + e.id)) lipsa.push("forma lungă " + abreviere(e));
         (lipsa.length ? blocate : items).push(lipsa.length ? {e, lipsa} : {key: e.id, kind: "def", e});
@@ -206,7 +213,7 @@
       return {items, blocate};
     }
     const tipuri = GRUP_DATE[mod] || [];
-    return {items: scopeData(s, els, date).filter(it => tipuri.includes(it.d.tip)), blocate: []};
+    return {items: scopeData(s, els, date).filter(it => chei ? chei.has(it.key) : tipuri.includes(it.d.tip)), blocate: []};
   }
   function modeCounts(s, date) {
     const out = {};
@@ -632,7 +639,7 @@
   globalThis.tytoRunde = Object.freeze({
     norm, pad, localISO, noPar, isTN, dn, hasFisa, MODURI, MODNUME, stepName, forms, abreviere,
     aplicaModificarea, lexiculDinFisier, exclus, stapanit, lotStates, lotRequired, poateReluaTestul, schimbareStareLot, loturiDeInchis,
-    elementeDinProfil, sursaInProfil, modeCounts, itemLabel, optText, correctText, creeazaRundaLexic, salveazaRundaLexic,
+    elementeDinProfil, sursaInProfil, itemsFor, modeCounts, itemLabel, optText, correctText, creeazaRundaLexic, salveazaRundaLexic,
     aceeasiRundaLexic, reconstruiesteRundaLexic, raspundeLexic, avanseazaRundaLexic, istoricRundaLexic, progresLexic,
     RANGURI, LIT, zi, indexeazaRegistrul, inScor, sectInclude, grileDin, deRevenit, profilRunda, alegeGrile, locGrila,
     salveazaRundaGrile, aceeasiRunda, incepeRundaGrile, genereazaRundaGrile, reconstruiesteRundaGrile,

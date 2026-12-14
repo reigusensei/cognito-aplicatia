@@ -611,157 +611,91 @@ function probeSelectie390() {
     await pana(() => a.vizibil("#app") && a.$("#main .prompt"));
     ok(`reluare, ${m}: „Continuă” duce la aceeași întrebare`, a.vizibil("#app") && a.$("#main .prompt").textContent === inainte.prompt && a.$("#main .meta > span:last-child").textContent === inainte.poz, a.$("#main .prompt") && a.$("#main .prompt").textContent);
   }
-  // 3. lectura unui lot, cu poziția (primul element vizibil în fereastra lecturii)
-  a.click(a.$('.nav[data-nav="biblioteca"]'));
-  await pana(() => a.$("#bmain [data-read]"));
-  const lot = a.$("#bmain [data-read]") && a.$("#bmain [data-read]").dataset.read;
-  ok("Bibliotecă: loturile în lucru se pot citi de aici", !!lot, a.$("#bmain").textContent.slice(-200));
-  a.click(a.$("#bmain [data-read]"));
-  await pana(() => a.vizibil("#lotv") && a.$$("#lread article.ent").length > 6);
-  const arts = a.$$("#lread article.ent"), tinta = arts[5].dataset.id, lv = a.$("#lotv");
-  ok("lectura lotului: fișele lotului, cu filele de filtru și „Testează din lot”", arts.length > 6 && a.$$("#lread .lfilt [data-filtru]").length === 6 && !!a.$("#ltest") && !a.$$("#lread [data-test]").length && /Lectură/.test(a.$("#crumb").textContent), arts.length);
-  Object.defineProperty(lv, "scrollTop", {value: 1500, writable: true, configurable: true});
-  arts.forEach((x, k) => { x.getBoundingClientRect = () => ({top: k < 5 ? -100 : 200, bottom: k < 5 ? 50 : 400, left: 0, right: 0, width: 0, height: 0}); });
-  lv.dispatchEvent(new a.w.Event("scroll"));
-  await pana(() => JSON.parse(a.storage()["tyto2.lotpos:" + lot] || "null") === tinta, 2000);
-  z = await redeschide(a); a = z.a;
-  const loc = (JSON.parse(fs.readFileSync(path.join(SIS, "lexic.json"), "utf8")).tyto_app || {}).locuri_loturi || {};
-  ok("lectura: locul se scrie în lexic.json (tyto_app.locuri_loturi, comun cu Tyto) la derulare și la închidere", z.r === true && loc[lot] === tinta, JSON.stringify(loc));
-  ok("reluare, lectură: pe Start „Continuă” arată lotul și fișa unde ai rămas", continuaCe(a).startsWith("Lectură · ") && continuaCe(a).includes(lot.split("#")[0]), continuaCe(a));
-  let derulat = null;
-  a.w.Element.prototype.scrollIntoView = function () { if (this.dataset && this.dataset.id) derulat = this.dataset.id; };
-  a.click(a.$("#continua"));
-  await pana(() => a.vizibil("#lotv") && derulat);
-  ok("reluare, lectură: „Continuă” deschide lotul și derulează la aceeași fișă", a.vizibil("#lotv") && derulat === tinta && /Continuă de unde ai rămas/.test((a.$("#resume") || {}).textContent || ""), derulat + " / " + tinta);
-  // Esc din lectură duce înapoi la Start; „Continuă” rămâne pe lot
-  a.key("Escape");
-  ok("Esc din lectură duce înapoi (Start)", a.vizibil("#start") && continuaCe(a).startsWith("Lectură"));
-  // 3b. lectura ca listă unică, filtrele pe moduri, „Testează din lot” și fișa modulară (sarcina 363)
+  // Lectura unește materialele active. Testele folosesc selecția completă, independent de paginare.
   {
-    const reg = JSON.parse(fs.readFileSync(path.join(SIS, "registru_apis.json"), "utf8"));
-    const ordApis = [];
-    (reg.elemente || []).forEach(e => { if (e.lot === lot) ordApis.push([e.ordine ?? 1e6, e.id]); (e.aparitii || []).forEach(x => { if (x.lot === lot) ordApis.push([x.ordine ?? 1e6, e.id]); }); });
-    ordApis.sort((x, y) => x[0] - y[0]);
-    const byId = new Map((reg.elemente || []).map(e => [e.id, e]));
-    const lexEl = () => JSON.parse(fs.readFileSync(path.join(SIS, "lexic.json"), "utf8")).elemente || {};
-    const deschideLotul = async () => {
-      a.click(a.$('.nav[data-nav="biblioteca"]')); await pana(() => a.$$("#bmain [data-read]").some(b => b.dataset.read === lot));
-      a.click(a.$$("#bmain [data-read]").find(b => b.dataset.read === lot)); await pana(() => a.vizibil("#lotv") && a.$$("#lread article.ent").length > 0);
-    };
-    await deschideLotul();
-    if (a.$('#lread [data-filtru="toate"]:not(.on)')) { a.click(a.$('#lread [data-filtru="toate"]')); await sleep(30); }
-    const ids = a.$$("#lread article.ent").map(x => x.dataset.id);
-    ok("lectura: o singură listă, în ordinea lui Apis, fără secțiuni sau grupuri pe clase", ids.length > 6 && JSON.stringify(ids) === JSON.stringify(ordApis.map(x => x[1])) && !a.$$("#lread h3, #lread .dsec, #lread details").length, ids.length + " / " + ordApis.length);
-    const cuSens = a.$$("#lread article.ent.fm").filter(x => { const e = byId.get(x.dataset.id); return e && e.tip !== "capcana" && !x.querySelector(".small .go") && (e.glosa || e.sens); });
-    ok("fișa modulară: fiecare element are blocul „Sens” cu glosa (cuvintele simple) în față", cuSens.length > 0 && cuSens.every(x => { const e = byId.get(x.dataset.id), b = x.querySelector(".fsens .fgl"); return b && x.querySelector(".fsens .fml").textContent === "Sens" && b.textContent.replace(/\s+/g, " ").trim() === String(e.glosa || e.sens).replace(/\s+/g, " ").trim(); }), cuSens.length);
-    const cuStr = a.$$("#lread article.ent.fm").filter(x => { const e = byId.get(x.dataset.id); return e && !x.querySelector(".small .go") && e.descompunere && / \+ /.test(e.descompunere); });
-    ok("fișa modulară: „Structura cuvântului” ca bucăți (dacă lotul are descompuneri)", cuStr.every(x => x.querySelectorAll(".fstr .structura .piesa").length >= 2), cuStr.length);
-    const peCap = a.$$("#lread article.ent.fm").filter(x => x.querySelector(".fcap"));
-    ok("fișa modulară: „Capcană” doar unde există, în blocul ei", peCap.every(x => /Capcană/.test(x.querySelector(".fcap .fml").textContent)), peCap.length);
-    // filtrul Definiții: doar elementele cu definiție, fără să pornească testul
-    const nToate = ids.length;
-    a.click(a.$('#lread [data-filtru="definitii"]')); await sleep(40);
-    const defs = a.$$("#lread article.ent").map(x => x.dataset.id), el0 = lexEl();
-    const cuDef = defs.every(id => { const e = byId.get(id); return e && (e.tip === "termen" || e.tip === "notiune") && !!e.definitie && !!e.glosa && e.lexic !== false && !(el0[id] || {}).exclus; });
-    const inOrdine = ordApis.map(x => x[1]).filter((id, i, v) => defs.includes(id) && v.indexOf(id) === i);
-    ok("filtrul Definiții arată doar elementele cu definiție, în ordinea lui Apis, și nu pornește testul", a.vizibil("#lotv") && !a.vizibil("#app") && defs.length > 0 && defs.length < nToate && cuDef && JSON.stringify(defs) === JSON.stringify(inOrdine) && a.$('#lread [data-filtru="definitii"]').classList.contains("on"), defs.length + " din " + nToate);
-    ok("pe filtru, fila arată câte fișe rămân, iar „Testează din lot” poartă modul ales", a.$('#lread [data-filtru="definitii"] .c').textContent === String(defs.length) && /Testează din lot · Definiții/.test(a.$("#ltest").textContent));
-    // celelalte file: fiecare filtrează (Piese: părți și forme lungi; datele: doar elementele cu date de acel tip); niciuna nu pornește testul
-    let faraTest = true; const det = [];
-    for (const m of ["piese", "cifre", "nume", "liste"]) {
-      const b = a.$(`#lread [data-filtru="${m}"]`); if (!b || b.disabled) { det.push(m + ":0"); continue; }
-      a.click(b); await sleep(30);
-      if (a.vizibil("#app") || !a.vizibil("#lotv")) faraTest = false;
-      const lst = a.$$("#lread article.ent");
-      if (m === "piese" && !lst.every(x => { const e = byId.get(x.dataset.id); return e && (e.tip === "parte" || e.forma_lunga); })) faraTest = false;
-      if (m !== "piese" && !lst.every(x => x.querySelector(".datel"))) faraTest = false;
-      det.push(m + ":" + lst.length);
-    }
-    ok("filele Piese, Cifre, Nume, Liste filtrează lista și nu pornesc testul", faraTest, det.join(" "));
-    // filtrul ales se păstrează între deschideri (și după repornire)
-    a.click(a.$('#lread [data-filtru="definitii"]')); await sleep(30);
-    z = await redeschide(a); a = z.a;
-    await deschideLotul();
-    ok("filtrul ales se păstrează între deschideri (și după repornire)", a.$('#lread [data-filtru="definitii"]').classList.contains("on") && JSON.stringify(a.$$("#lread article.ent").map(x => x.dataset.id)) === JSON.stringify(defs));
-    // „Testează din lot” pornește testul pe filtru: Definiții, pe lot; fila numără exact ce numără testul (de întrebat + care așteaptă piesele)
-    a.click(a.$("#ltest"));
-    await pana(() => a.vizibil("#app") && (a.$("#main .prompt") || /Nimic de întrebat/.test(a.$("#main").textContent)));
-    const pt = a.$("#progtxt").textContent, mn = pt.match(/Stăpânite \d+\/(\d+)/), mb = pt.match(/așteaptă piesele (\d+)/);
-    const nTest = (mn ? +mn[1] : -1) + (mb ? +mb[1] : 0);
-    ok("„Testează din lot” pornește testul pe filtrul ales (Definiții, pe lot)", a.vizibil("#app") && a.$('#mtabs [data-mod="definitii"]').classList.contains("on") && /lotul/.test(a.$("#tscope").textContent), a.$("#tscope").textContent + " | " + pt);
-    ok("filtrul Definiții numără exact ce intră în test (aceeași regulă ca runde.js)", nTest === defs.length, nTest + " / " + defs.length);
-    // din Teste, filele rămân ce sunt: pornesc runda pe bibliografie
-    a.click(a.$('#mtabs [data-mod="piese"]')); await sleep(40);
-    ok("din Teste, filele rămân ce sunt: schimbă modul rundei (Piese)", a.vizibil("#app") && !a.vizibil("#lotv") && a.$('#mtabs [data-mod="piese"]').classList.contains("on"), a.$("#tscope").textContent);
-    // și la Piese și la date: fila numără exact ce întreabă testul din lot (Piese: fișele; Cifre/Nume/Liste: datele de sub fișe)
-    const par = [];
-    for (const m of ["piese", "cifre", "nume", "liste"]) {
-      await deschideLotul();
-      const b = a.$(`#lread [data-filtru="${m}"]`); if (!b || b.disabled) continue;
-      a.click(b); await sleep(30);
-      const nLista = m === "piese" ? a.$$("#lread article.ent").length : a.$$("#lread article.ent .datel p.dh").length;
-      if (!a.$("#ltest").dataset.mod) { par.push(m + ":fără test"); continue; }
-      a.click(a.$("#ltest"));
-      await pana(() => a.vizibil("#app") && a.$(`#mtabs [data-mod="${m}"]`).classList.contains("on") && /Stăpânite/.test(a.$("#progtxt").textContent));
-      const mm = a.$("#progtxt").textContent.match(/Stăpânite \d+\/(\d+)/);
-      par.push(`${m}:${nLista}/${mm ? mm[1] : "?"}`);
-      if (!mm || +mm[1] !== nLista) par.push("≠");
-    }
-    ok("filele Piese, Cifre, Nume, Liste numără exact ce întreabă testul din lot", par.length && !par.includes("≠") && !par.some(x => /fără test|\?/.test(x)), par.join(" "));
-    // sarcina 395: blocul „Date de examen” e pe orice fișă (și de completare), în orice filtru; pe filele de date, cele de felul filei sunt evidențiate.
-    // Cazul din raportul 367: lotul 7 din Genetică medicală, „micronucleu” (fișă de completare), filtrul Nume: ambele date de examen apar.
-    {
-      const L7 = "Genetică medicală#7", MID = "t:micronucleu";
-      const asteptate = [];
-      (function cauta(o) { if (Array.isArray(o)) o.forEach(cauta); else if (o && typeof o === "object") { if (o.leg === MID && o.intrebare && !o.ref) asteptate.push(o); Object.values(o).forEach(cauta); } })(JSON.parse(fs.readFileSync(path.join(SIS, "date.json"), "utf8")));
-      const ePe7 = !!byId.get(MID) && (byId.get(MID).aparitii || []).some(x => x.lot === L7);
-      // lotul 7 activ în copie (tyto_app.stari_loturi), apoi starea de dinainte la loc
-      const cuLot = async inapoi => {
-        await a.inchide(); const st = a.storage(); a.close();
-        const x = JSON.parse(fs.readFileSync(path.join(SIS, "lexic.json"), "utf8"));
-        x.tyto_app = x.tyto_app || {};
-        const vechi = {s: x.tyto_app.stari_loturi ?? null, i: (x.loturi_inchise || {})[L7] ?? null};
-        const s = inapoi ? inapoi.s : {[L7]: "activ"}, i = inapoi ? inapoi.i : null;
-        if (s == null) delete x.tyto_app.stari_loturi; else x.tyto_app.stari_loturi = s;
-        if (x.loturi_inchise) { if (i) x.loturi_inchise[L7] = i; else delete x.loturi_inchise[L7]; }
-        fs.writeFileSync(path.join(SIS, "lexic.json"), JSON.stringify(x, null, 1));
-        a = await deschide(st); return vechi;
-      };
-      if (!ePe7 || asteptate.filter(d => d.tip === "nume").length < 2) ok("sarcina 395: copia are cazul din raport (micronucleu în lotul 7, cu două date de tip nume)", false, `${ePe7} ${asteptate.length}`);
-      else {
-        a.w.localStorage.setItem("tyto2.lotfiltru", JSON.stringify("toate"));
-        const inapoi = await cuLot(null);
-        const fisaMicro = () => a.$$("#lread article.ent").find(x => x.dataset.id === MID);
-        const datePe = x => x ? [...x.querySelectorAll(".datel p")].map(p => ({t: p.textContent, dh: p.classList.contains("dh")})) : [];
-        const are = (lst, dh) => asteptate.every(d => lst.some(p => p.t.includes(d.intrebare) && p.t.includes(d.raspuns) && p.dh === dh));
-        a.click(a.$('.nav[data-nav="biblioteca"]')); await pana(() => a.$$("#bmain [data-read]").some(b => b.dataset.read === L7));
-        const bl = a.$$("#bmain [data-read]").find(b => b.dataset.read === L7);
-        if (bl) { a.click(bl); await pana(() => a.vizibil("#lotv") && a.$$("#lread article.ent").length > 0); }
-        const peToate = datePe(fisaMicro()), compT = !!fisaMicro() && /completare/.test(fisaMicro().querySelector(".tip").textContent);
-        ok("sarcina 395: pe „Toate”, fișa de completare „micronucleu” din lotul 7 arată ambele date de examen, neevidențiate", !!bl && compT && are(peToate, false), JSON.stringify(peToate));
-        const b = a.$('#lread [data-filtru="nume"]');
-        if (b && !b.disabled) { a.click(b); await sleep(30); }
-        const peNume = datePe(fisaMicro());
-        ok("sarcina 395: pe filtrul Nume (lotul 7, „micronucleu”), ambele date de examen apar și sunt evidențiate", !!b && !b.disabled && are(peNume, true), JSON.stringify(peNume));
-        const fise = a.$$("#lread article.ent");
-        ok("sarcina 395: pe filtrul Nume, fiecare fișă are blocul „Date de examen”, cu datele de tip nume evidențiate", fise.length > 0 && fise.every(x => x.querySelector(".datel p.dh")), fise.length);
-        // pe celelalte file, fișa (unde apare) păstrează datele, neevidențiate (nu sunt de felul filei)
-        let altele = true; const vaz = [];
-        for (const m of ["piese", "definitii", "cifre", "liste"]) {
-          const t = a.$(`#lread [data-filtru="${m}"]`); if (!t || t.disabled) continue;
-          a.click(t); await sleep(30);
-          const x = fisaMicro(); if (x) { vaz.push(m); if (!are(datePe(x), false)) altele = false; }
-          if ((m === "cifre" || m === "liste") && !a.$$("#lread article.ent").every(y => y.querySelector(".datel p.dh"))) altele = false;
-        }
-        ok("sarcina 395: în celelalte filtre, fișa „micronucleu” (unde apare) păstrează datele de examen, neevidențiate", altele, vaz.join(","));
-        a.w.localStorage.setItem("tyto2.lotfiltru", JSON.stringify("toate"));
-        await cuLot(inapoi);
+    const deschideLectura = () => { a.click(a.$('[data-nav="biblioteca"]')); a.click(a.$("#bmain [data-read]")); };
+    const fila = m => a.click(a.$('#lread [data-filtru="'+m+'"]'));
+    const caut = q => { a.$("#lq").value = q; a.$("#lq").dispatchEvent(new a.w.Event("input")); };
+    const randuri = () => a.$$("#lrez article");
+    const parcurg = () => {
+      const lista = [...randuri()];
+      while (a.$('#lpage [data-pas="1"]:not(:disabled)')) {
+        a.click(a.$('#lpage [data-pas="1"]')); lista.push(...randuri());
       }
+      return lista;
+    };
+    a.click(a.$('[data-nav="biblioteca"]'));
+    const bb = a.$("#bmain");
+    ok("Bibliotecă pe materii, fără loturi, instrucțiuni sau surse desfăcute", !!bb.querySelector("[data-read]") && !/lotul \d|Claude Code|etapa 5/.test(bb.textContent) && !bb.querySelector("details[open]"));
+    a.click(bb.querySelector("[data-read]"));
+    fila("definitii");
+    ok("Lectură cu pagini scurte, categorie și căutare", randuri().length === 8 && a.$("#lgr").options.length > 1 && !!a.$("#lq") && !a.$("#lread .intro"));
+    const tinta = randuri()[5].dataset.id, lot = randuri()[5].dataset.lot, lv = a.$("#lotv");
+    Object.defineProperty(lv, "scrollTop", {value:1500,writable:true,configurable:true});
+    randuri().forEach((x,i) => { x.getBoundingClientRect = () => ({bottom:i<5?50:400}); });
+    lv.dispatchEvent(new a.w.Event("scroll"));
+    await pana(() => JSON.parse(a.storage()["tyto2.lotpos:"+lot] || "null") === tinta, 2000);
+    z = await redeschide(a); a=z.a;
+    const loc = JSON.parse(fs.readFileSync(path.join(SIS,"lexic.json"),"utf8")).tyto_app.locuri_loturi;
+    ok("Locul salvat în lexic și activitatea pe Start", z.r && loc[lot] === tinta && continuaCe(a).includes(lot.split("#")[0]));
+    let derulat;
+    a.w.Element.prototype.scrollIntoView = function(){ derulat = this.dataset.id; };
+    a.click(a.$("#continua"));
+    ok("Continuă reia fișa și modul", a.vizibil("#lotv") && derulat === tinta && !!a.$('[data-filtru="definitii"].on'));
+    a.key("Escape");
+    ok("Esc din lectură revine la Start",a.vizibil("#start"));
+    deschideLectura();
+    const reg = JSON.parse(fs.readFileSync(path.join(SIS,"registru_apis.json"),"utf8")), byId = new Map(reg.elemente.map(e=>[e.id,e]));
+    const lect = JSON.parse(fs.readFileSync(path.join(SIS,"lexic.json"),"utf8")).elemente || {};
+    const moduri = ["definitii","piese","cifre","nume","liste","asocieri","toate"];
+    const chei = new Set();
+    for (const m of moduri) {
+      const b = a.$('[data-filtru="'+m+'"]');
+      if (b.disabled) continue;
+      fila(m); a.click(a.$("#lreset"));
+      const n = Number(b.querySelector(".c").textContent), liste = parcurg();
+      ok(m+" numără toate paginile, fără duplicate sau test automat",n === liste.length && new Set(liste.map(x=>x.dataset.key)).size === n && a.vizibil("#lotv") && !a.vizibil("#app"),n);
+      ok(m+" păstrează detaliile închise",liste.every(x=>x.querySelector("details:not([open])") && !x.querySelector("details[open]")));
+      if (m === "definitii") ok("Definiția apare o singură dată, fără date de examen", liste.every(x=>{
+        const e=byId.get(x.dataset.id); return e.definitie && e.glosa && e.lexic !== false && !lect[e.id]?.exclus && x.querySelector(".principal").textContent === e.definitie && !x.querySelector(".pereche");
+      }));
+      else if (m === "piese") ok("Piese are numai părți de cuvânt sau abrevieri", liste.every(x=>{const e=byId.get(x.dataset.id);return e.tip==="parte" || e.forma_lunga;}));
+      else if (m !== "toate") {
+        ok(m+" conține doar perechi întrebare–răspuns proprii",liste.every(x=>!chei.has(x.dataset.key) && x.querySelector(".pereche."+m+" .raspuns") && !x.querySelector(".principal")));
+        liste.forEach(x=>chei.add(x.dataset.key));
+        if (m==="liste") ok("Liste separă ordinea de enumerări",liste.some(x=>x.querySelector("ol")) && liste.some(x=>x.querySelector("ul")));
+      }
+      if (m === "toate") continue;
+      a.click(a.$("#ltest")); await sleep(30);
+      const pt=a.$("#progtxt").textContent, ct=Number(pt.match(/Stăpânite \d+\/(\d+)/)?.[1]) + Number(pt.match(/așteaptă piesele (\d+)/)?.[1]||0);
+      ok(m+" testează selecția întreagă cu același număr de elemente",a.vizibil("#app") && ct===n,pt);
+      deschideLectura();
     }
-    a.w.localStorage.setItem("tyto2.lotfiltru", JSON.stringify("toate"));
-    ok("nicio eroare în pagină (lectura lotului)", !a.errors.length, a.errors.join(" | "));
-    a.click(a.$('.nav[data-nav="start"]')); await sleep(30);
+    fila("definitii"); caut("fara-rezultate-xyz");
+    ok("Rezultat gol cu resetare",!randuri().length && a.$("#ltest").hidden && !a.$("#lreset").hidden);
+    a.click(a.$("#lreset")); const gr = a.$("#lgr"); gr.selectedIndex=1; gr.dispatchEvent(new a.w.Event("change"));
+    ok("Categorie aplicată",randuri().length>0 && randuri().every(x=>byId.get(x.dataset.id).clasa===gr.value));
+    a.click(a.$("#lreset")); caut("cromozom");
+    ok("Căutarea găsește definiția cromozomului",randuri().some(x=>x.dataset.id==="t:cromozom"));
+    fila("cifre");
+    ok("Căutarea se păstrează între file, cu rezultatele exacte primele", a.$("#lq").value==="cromozom" && randuri()[0].querySelector(".raspuns").textContent==="1888");
+    fila("nume"); caut("Waldeyer");
+    ok("Waldeyer la Nume, fără anul din Cifre",randuri().some(x=>x.querySelector(".raspuns").textContent==="Waldeyer") && !randuri().some(x=>x.querySelector(".raspuns").textContent==="1888"));
+    fila("cifre"); caut("1888");
+    ok("1888 la Cifre, fără răspunsul de tip nume",randuri().length===1 && randuri()[0].querySelector(".raspuns").textContent==="1888");
+    a.click(a.$("#ltest"));await sleep(30);
+    ok("Testul pe rezultat unic nu adaugă alte întrebări",/Stăpânite \d+\/1\b/.test(a.$("#progtxt").textContent) && /Waldeyer/.test(a.$("#main").textContent));
+    deschideLectura();
+    ok("Se păstrează selecția la revenire",a.$("#lq").value==="1888" && randuri().length===1);
+    a.click(a.$("#lreset"));
+    fila("nume"); caut("micronucleu");
+    const micro = randuri().filter(x=>x.dataset.id==="t:micronucleu");
+    ok("Ambele întrebări distincte despre micronucleu se păstrează la Nume", micro.length === 2 && micro[0].dataset.key !== micro[1].dataset.key, micro.length);
+    a.click(a.$("#lreset"));
+    ok("Nicio eroare în lectură",!a.errors.length,a.errors.join(" | "));
+    a.click(a.$('[data-nav="start"]'));
   }
+
   // 4. o fișă din Dicționar
   a.click(a.$('.nav[data-nav="dict"]'));
   await pana(() => a.$$("#dl [data-sel]").length > 3);

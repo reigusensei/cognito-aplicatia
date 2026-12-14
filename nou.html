@@ -103,7 +103,6 @@ button.pri kbd{background:transparent;color:inherit;border-color:currentColor;op
 .mesaj{margin-top:14px;font-size:13.5px;color:var(--acc)}
 .continua{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;margin-top:12px;padding:0 18px;text-align:left;font-size:15px;font-weight:600}
 .continua small{flex:1;font-weight:400;font-size:13px;color:var(--mut)}
-.lotl{list-style:none;padding:0;margin:8px 0 0}.lotl li{display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--ln)}.lotl li span{flex:1}
 @media(max-width:720px){.variante{grid-template-columns:1fr}.st .ornament{display:none}}
 
 /* ---------- Teste */
@@ -345,22 +344,56 @@ button.badge:hover{background:var(--pan2)}
 .ent p{margin:8px 0}
 .ent .dec,.ent .orig{font-size:14px;color:var(--ink2)}
 .compl{font-size:11px;font-weight:600;color:var(--acc);background:var(--accbg);border-radius:6px;padding:1px 6px;margin:0 2px}
-.caps,.datel,.rel{margin-top:12px;padding-top:10px;border-top:1px solid var(--ln);font-size:14px}
-.caps p,.datel p,.rel p{margin:5px 0}
-.datel .q{color:var(--mut)}
-.datel b{color:var(--acc);font-weight:600}
+.caps,.rel{margin-top:12px;padding-top:10px;border-top:1px solid var(--ln);font-size:14px}
+.caps p,.rel p{margin:5px 0}
 .modes{display:flex;flex-wrap:wrap;gap:6px}
 .modes button{min-height:32px;padding:0 12px;font-size:13px;border-radius:999px}
 .modes button .c{color:var(--mut);margin-left:6px;font-variant-numeric:tabular-nums}
-/* lectura lotului: filele filtrează lista; „Testează din lot” pornește testul; fișa modulară pe element */
-.lfilt{display:flex;flex-wrap:wrap;gap:4px;margin:18px 0 0;border-bottom:1px solid var(--ln);font-family:var(--ui)}
-.lfilt button{min-height:36px;border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;color:var(--mut);font-weight:500;padding:0 12px}
-.lfilt button:hover{color:var(--ink);background:transparent}
-.lfilt button.on{color:var(--ink);border-bottom-color:var(--acc)}
-.lfilt button .c{font-size:11.5px;color:var(--mut);margin-left:6px;font-variant-numeric:tabular-nums}
-.lbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:12px 0 4px;font-family:var(--ui)}
-.lbar .small{margin:0;flex:1 1 320px}
-#lread #resume{margin:6px 0 2px}
+/* Bibliotecă și lectură */
+#lotv .acm,#bmain{max-width:936px;padding-top:22px}
+.blect,.bcarte{background:var(--pan);border:1px solid var(--ln);border-radius:12px;padding:18px 22px;margin-top:12px;overflow-wrap:anywhere}
+.blect{display:grid;grid-template-columns:1fr auto;align-items:center;gap:6px 20px}
+#bmain .blect h3{margin:0;padding:0;border:0;font:600 26px/1.2 var(--disp)}
+.blect p,.bcarte p,.lprofil{margin:4px 0;color:var(--ink2);font:400 15px/1.5 var(--txt)}
+.blect .ldet{grid-column:1/-1}
+.bcarte summary{cursor:pointer;font:600 17px/1.45 var(--txt)}
+.bcarte summary span{display:block;font:500 14px/1.6 var(--ui);color:var(--mut);margin:3px 0 0 18px}
+.lhead,.ltools,#lpage,.lbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font:500 14px/1.5 var(--ui)}
+.lhead{justify-content:space-between}
+.lhead h2{margin:0;font-size:36px}
+.lfilt{display:flex;flex-wrap:wrap;gap:2px;margin:12px 0 0;border-bottom:1px solid var(--ln2);font:600 14px var(--ui)}
+.lfilt button{min-height:40px;border:0;border-bottom:3px solid transparent;border-radius:0;background:transparent;color:var(--ink2);padding:0 10px}
+.lfilt button:hover{background:var(--pan2)}
+.lfilt button.on{color:var(--acc);border-bottom-color:var(--acc)}
+.lfilt .c{font-size:12px;margin-left:6px;font-variant-numeric:tabular-nums}
+.ltools{margin:14px 0 10px}
+.ltools select,.ltools #lq{flex:1 1 152px;width:0;min-height:40px;text-overflow:ellipsis}
+.ltools #lq{flex-grow:1.4}
+.lbar{min-height:36px;color:var(--ink2)}
+#lrez{margin:10px 0 0;background:var(--pan);border-radius:12px}
+#lrez .citire{border:0;border-radius:0;background:none;margin:0;padding:19px 24px;overflow-wrap:anywhere;scroll-margin-top:12px}
+#lrez .citire+.citire{border-top:1px solid var(--ln2)}
+.citire h4{font:600 27px/1.15 var(--disp)}
+.citire .principal,.pereche{font:400 18px/1.55 var(--txt);max-width:70ch;margin:6px 0 0}
+.pereche{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:10px 28px;margin:0}
+.raspuns{font-weight:700;color:var(--ink)}
+.cifre .raspuns{font-size:21px;line-height:1.35;color:var(--acc);font-variant-numeric:tabular-nums}
+.raspuns :is(ul,ol){margin:0;padding-left:22px;font-weight:400}
+.raspuns li::marker{color:var(--acc);font-weight:700}
+.ldet{font:400 16px/1.55 var(--txt);margin-top:8px;max-width:76ch;overflow-wrap:anywhere}
+.ldet>summary{cursor:pointer;font:600 13px/1.7 var(--ui);color:var(--ink2);width:fit-content}
+.ldet>summary:hover,.ldet[open]>summary{color:var(--acc)}
+.ldet .fml{display:none}
+.ldet h5{font:600 14px/1.5 var(--ui);color:var(--acc);margin:12px 0 0}
+.ldet[open]{margin-bottom:8px}
+#lpage{margin-top:16px;justify-content:center;gap:18px}
+@media(max-width:820px){.pereche,.blect{grid-template-columns:1fr}.blect button{justify-self:start}.lfilt button{padding:0 7px}.ltools select,.ltools #lq{flex-basis:135px}.lhead h2{font-size:30px}}
+
+#lrez .lgrupa{font:600 14px/1.5 var(--ui);color:var(--ink2);margin:0;padding:13px 24px 10px;background:var(--pan2);border-top:1px solid var(--ln)}
+#lrez .lgrupa:first-child{border-radius:12px 12px 0 0;border-top:0}
+#lsalt{font-size:13px}
+@media(min-height:675px) and (min-width:950px){.lfilt{position:sticky;top:0;background:var(--bg);z-index:2}#lrez .citire{scroll-margin-top:55px}}
+
 .ent.fm{padding:18px 22px 16px}
 .ent.fm h4{font:500 30px/1.12 var(--disp)}
 .ent.fm .fpt{margin:4px 0 0}
@@ -380,10 +413,7 @@ button.badge:hover{background:var(--pan2)}
 .structura button.piesa:hover{background:var(--selbg)}
 .structura .piesa.rez{border-style:dashed;background:transparent}
 .structura .plus{align-self:center;font:700 20px/1 var(--ui);color:var(--mut)}
-.fm .datel{font:400 15px/1.5 var(--txt)}
-.datel p.dh{margin-left:-10px;padding:2px 0 2px 8px;border-left:2px solid var(--acc);background:color-mix(in srgb,var(--acc) 7%,transparent)}
-.datel p.dh .q{color:var(--ink)}
-/* aceeași fișă modulară în Dicționar și în caseta deschisă dintr-un termen (sarcina 365) */
+/* Fișa modulară în Dicționar și în caseta deschisă dintr-un termen */
 .det .ent.fm{padding:0;background:transparent;border:0}
 .det .ent.fm h4{font:500 clamp(36px,4.4vw,52px)/1.02 var(--disp)}
 .cardf .ent.fm h4{font:500 34px/1.08 var(--disp)}
@@ -397,7 +427,6 @@ button.badge:hover{background:var(--pan2)}
 .setup{max-width:560px;margin:14vh auto;padding:0 20px}
 .setup h1{font:500 56px/1 var(--disp);margin:0 0 14px}
 .setup p{color:var(--mut)}
-#lread .ent{scroll-margin-top:20px}
 
 /* ---------- ferestrele: fișa termenului, căutarea ⌘K, semnalarea, închiderea */
 .scrim{position:fixed;inset:0;z-index:40;background:rgba(30,34,40,.2);display:flex;align-items:flex-start;justify-content:center;padding:10vh 16px 16px}
@@ -890,6 +919,7 @@ function reopenLot(k) { modificaLexicul({loturi_inchise: {[k]: null}}); persist(
 const dateSelectie = () => ({REG, ELOT, LOTS, DATA, PARTS_OF, CONF, elemente: LEX.elemente, inProf, dataInProf});
 function scopeLabel(s) {
   const m = (s.m ? ` · ${s.m}` : "") + (PROFIL ? ` · ${PROFIL.nume}` : "");
+  if (s.lectura) return LOTS[s.lot].materie + " · " + s.lectura.titlu + " (" + s.lectura.chei.length + ")";
   if (s.k === "lot") return lotName(s.lot) + (PROFIL ? ` · ${PROFIL.nume}` : "");
   if (s.k === "tot") return "Tot dicționarul" + m;
   if (s.k === "clasa") return s.c[0].toUpperCase() + s.c.slice(1) + m;
@@ -940,7 +970,7 @@ function newRound() {
       : "Nimic de întrebat aici: elementele n-au încă fișă (glosă, definiție), pe care o scrie Apis tyto, sau sunt scoase din test.";
     $("#main").innerHTML = `<div class="card sum"><h2>Nimic de întrebat aici</h2><p>${esc(msg)}</p><div class="row">${T.mod === "definitii" && blocate.length ? `<button class="pri" id="toPiese">Treci la Piese</button>` : ""}<span class="sp"></span><button id="back2">Înapoi</button></div></div>`;
     $("#back2").onclick = goBack;
-    if ($("#toPiese")) $("#toPiese").onclick = () => { T.mod = "piese"; renderTestBar(); newRound(); };
+    if ($("#toPiese")) $("#toPiese").onclick = () => { if (T.scope.lectura) { const {lectura,...scope} = T.scope; T.scope = scope; } T.mod = "piese"; renderTestBar(); newRound(); };
     return;
   }
   modificaLexicul({runda: salveazaRundaLexic(R, T, roundNo)});
@@ -1127,13 +1157,15 @@ function decHTML(e) {
   }
   return `<p class="dec">${out + esc(st.slice(last)) + esc(rest)}</p>`;
 }
-function lotsOf(e) { return [e.lot, ...(e.aparitii || []).map(a => a.lot)].filter(k => k && LOTS[k]).map(lotName); }
-// sus = cheile datelor evidențiate (pe filele Cifre, Nume, Liste: cele de felul filei); celelalte rămân vizibile
-function dataHTML(list, sus) {
-  if (!list.length) return "";
-  return `<div class="datel"><span class="lbl">Date de examen:</span>` + list.map(it => { const v = stLabel(it.key), on = sus && sus.has(it.key); return `<p${on ? ` class="dh"` : ""}><span class="q">${escT(it.d.intrebare)}</span> → <b>${escT(it.d.raspuns)}</b> ${v ? `<span class="tr ${v[1]}">${esc(v[0])}</span>` : ""}</p>`; }).join("") + `</div>`;
+function dataHTML(list) {
+  const grupe = new Map();
+  for (const {d} of list) {
+    const [f] = tipLectura(d);
+    if (!grupe.has(f)) grupe.set(f, new Set());
+    grupe.get(f).add('<p>' + esc(d.intrebare) + ' → <b>' + esc(d.raspuns) + '</b></p>');
+  }
+  return [...grupe].map(([f, randuri]) => '<h5>' + FILE_LECTURA[f] + '</h5>' + [...randuri].join("")).join("");
 }
-
 
 function retineActivitatea(activitate) {
   const vechi = store.get("activitati") || [];
@@ -1162,75 +1194,218 @@ function activitateDeReluat() {
 const ovr = () => !$("#drawer").hidden || !$("#pal").hidden || !$("#cap").hidden || !$("#closing").hidden;
 const VIEWS = ["#start", "#teste", "#acop", "#dict", "#lotv", "#biblioteca", "#semnalari", "#setari"];
 const NUMEV = {start: "Start", teste: "Teste", progres: "Progres", dict: "Dicționar", lot: "Lectură", biblioteca: "Bibliotecă", semnalari: "Semnalări", setari: "Setări"};
-// ---------- lectura unui lot (Lexic): o singură listă, în ordinea lui Apis, fără secțiuni (hotărârea din 7.12); locul se ține minte pe lot.
-// Filele de sus (Piese, Definiții, Cifre, Nume, Liste) filtrează lista: rămâne doar ce ar intra în acel mod de test din lot.
-// Testul îl pornește doar „Testează din lot”, pe filtrul ales. Filtrul ales stă în localStorage (tyto2.lotfiltru).
-const FILTRE_LOT = [["toate", "Toate"], ...MODURI];
-const GRUP_DATE_LOT = {cifre: ["valoare", "formula"], nume: ["nume"], liste: ["lista", "ordine"]};   // ca GRUP_DATE din runde.js
-const filtruLot = () => { const f = store.get("lotfiltru"); return FILTRE_LOT.some(([m]) => m === f) ? f : "toate"; };
-// rândurile listei pe un filtru: {e, comp, date?, pentru?}. Regulile sunt cele din runde.js (itemsFor, pe întinderea lotului):
-// Piese = părțile lotului cu fișă, formele lungi ale abrevierilor și părțile nestăpânite de care au nevoie termenii lui (puse după primul termen care le cere);
-// Definiții = termenii și noțiunile cu fișă și definiție (și cele care așteaptă încă piesele); Cifre, Nume, Liste = elementele cu date de acel tip, doar cu ele.
-function randuriLot(k, f) {
-  const list = ELOT.get(k) || [];
-  if (f === "toate") return list.map(x => ({e: x.e, comp: x.comp}));
-  const els = list.filter(x => inProf(x.e) && !exclus(x.e.id)), out = [], vazut = new Set();
-  const add = (x, extra) => { if (vazut.has(x.e.id)) return; vazut.add(x.e.id); out.push({e: x.e, comp: x.comp, ...extra}); };
-  if (f === "piese") {
-    const proprii = new Set(els.filter(x => x.e.tip === "parte" && hasFisa(x.e)).map(x => x.e.id));
-    els.forEach(x => {
-      const e = x.e;
-      if ((e.tip === "parte" && hasFisa(e)) || (isTN(e) && e.forma_lunga && e.lexic !== false)) add({e, comp: null});
-      if (isTN(e)) (PARTS_OF[e.id] || []).forEach(q => { if (hasFisa(q) && !exclus(q.id) && !stapanit(q.id) && !proprii.has(q.id)) add({e: q, comp: null}, {pentru: e}); });
-    });
-    return out;
+// Lectura grupează materialele active ale unei materii. Loturile rămân unități de progres în Tyto.
+const FILE_LECTURA = {definitii:"Definiții", piese:"Piese", cifre:"Cifre", nume:"Nume", liste:"Liste", asocieri:"Asocieri", toate:"Index"};
+const PE_PAGINA = 8;
+function materiiLectura() {
+  const st = lotStates(LEX, LOTORD, ELOT), grupe = new Map();
+  for (const k of LOTORD) {
+    if (st[k] !== "deschis") continue;
+    const m = LOTS[k].materie;
+    if (!grupe.has(m)) grupe.set(m, []);
+    grupe.get(m).push(k);
   }
-  if (f === "definitii") { els.forEach(x => { if (isTN(x.e) && hasFisa(x.e) && x.e.definitie) add({e: x.e, comp: null}); }); return out; }
-  const tipuri = GRUP_DATE_LOT[f] || [], lotM = (LOTS[k] || {}).materie;
-  const ids = new Set(els.map(x => x.e.id));
-  const date = DATA.filter(it => !exclus(it.key) && dataInProf(it) && (!lotM || it.materii.has(lotM)) && tipuri.includes(it.d.tip));
-  const pe = new Map();
-  date.forEach(it => {
-    let x = null;
-    if (it.leg.startsWith("cat:")) { const c = norm(it.leg.slice(4)); x = els.find(y => y.e.categorie && norm(y.e.categorie) === c); }
-    else if (ids.has(it.leg)) x = els.find(y => y.e.id === it.leg);
-    if (x) { if (!pe.has(x.e.id)) pe.set(x.e.id, []); pe.get(x.e.id).push(it); }
-  });
-  els.forEach(x => { if (pe.has(x.e.id)) add(x, {date: pe.get(x.e.id)}); });
-  return out;
+  return grupe;
+}
+// Corecții de prezentare pentru banca veche. Nu schimbăm tipul folosit la evaluare, indiciile sau istoricul.
+function tipLectura(d) {
+  const a = String(d.raspuns).trim(), q = norm(d.intrebare);
+  if (d.tip === "ordine") return ["liste", "În ordine"];
+  if (d.tip === "lista") return ["liste", "Enumerări"];
+  if (d.tip === "formula" || /^(?:\d{2},[XY]|\d?n\s*=|\dn,)/.test(a)) return ["cifre", "Formule"];
+  if (/^(ce (indică|semnifică|rol are|desemnează) simbolul|ce semnifică litera)/i.test(d.intrebare)) return ["asocieri", "Semnificații"];
+  if (/^ce simbol/.test(q)) return ["nume", "Notații"];
+  if (/^de la ce cuvinte/.test(q)) return ["liste", "Enumerări"];
+  if (/^in ce stadii/.test(q) && d.tip === "valoare" && !/\d/.test(a)) return ["liste", "În ordine"];
+  if (/^(?:cate |de cate ori )/.test(q) || (d.tip === "valoare" && (/\d|[½¼¾]/.test(a) || /treime|jumătate|sute/.test(a)))) {
+    return ["cifre", /^(?:1[5-9]|20)\d{2}$/.test(a) && /anul|cand|an |data/.test(q) ? "Ani" : /%/.test(a) ? "Procente" : "Valori"];
+  }
+  if (/^(cine |unde a fost adoptata )/.test(q)) return ["nume", "Persoane și locuri"];
+  if (/^(?:[XY]?\d*[pq]\d|(?:del|inv|t|i)\(|[A-Z0-9]{1,8}$|\d+$)/.test(a)) return ["nume", "Notații"];
+  if (/^(?:nu|da|nu există)$|^(?:la |cu |în |se |de la |discontinuă|descrescătoare|risc )/i.test(a) || d.tip === "valoare")
+    return ["asocieri", "Relații și contexte"];
+  return ["nume", "Denumiri"];
+}
+function capitoleLectura() {
+  const caps = new Map(), legaturi = new Map();
+  if (RG) {
+    for (const c of RG.sect.values()) {
+      if (c.parinte || (PROFIL && !PROFIL.continut.some(p => p.sursa === c.sursa))) continue;
+      const src = RG.surse.get(c.sursa), titlu = titluCapitol(c.titlu);
+      if (!src) continue;
+      caps.set(c.id, {nume: norm(String(src.fisier || "").split("/").pop().replace(/\.[^.]+$/, "")), de:c.pagina_de, la:c.pagina_la,
+        titlu: (PROFIL ? "" : etichetaSursei(c.sursa) + " · ") + (titlu.nr ? titlu.nr + ". " : "") + titlu.titlu});
+    }
+    for (const c of RG.cer.values()) {
+      if (!c.element || (PROFIL && !PROFIL.cerinte.has(c.id))) continue;
+      const cap = capitolDe(c.sectiune);
+      if (!cap || !caps.has(cap.id)) continue;
+      if (!legaturi.has(c.element)) legaturi.set(c.element, new Set());
+      legaturi.get(c.element).add(cap.id);
+    }
+  }
+  function pentru(e, it) {
+    const sursa = it ? it.d.sursa : e.sursa;
+    const gasite = sursa ? [...caps].filter(([,c]) => sursaInProfil([c], sursa)).map(([id]) => id) : [];
+    if (gasite.length) return gasite;
+    return !it && legaturi.has(e.id) ? [...legaturi.get(e.id)] : ["?"];
+  }
+  return {caps, pentru};
+}
+function continutLectura(loturi) {
+  const file = Object.fromEntries(Object.keys(FILE_LECTURA).map(f => [f, []]));
+  const scope = {k:"lot", lot:loturi[0], loturi}, date = dateSelectie(), index = new Map(), categorii = new Map();
+  const {caps, pentru} = capitoleLectura();
+  for (const k of loturi) for (const {e, comp} of ELOT.get(k) || []) {
+    if (!inProf(e) || exclus(e.id)) continue;
+    if (!index.has(e.id)) index.set(e.id, {e, lot:k, adaos:[]});
+    const r = index.get(e.id);
+    if (comp && !r.adaos.includes(comp)) r.adaos.push(comp);
+    if (e.categorie && !categorii.has(norm(e.categorie))) categorii.set(norm(e.categorie), r);
+  }
+  const adauga = (f, r, grupa, key, it = null) => {
+    const e = r.e, text = it ? [it.d.intrebare, it.d.raspuns] :
+      f === "definitii" ? [e.definitie] : f === "piese" ? [e.forma_lunga || e.glosa] : [e.glosa, e.sens, ...r.adaos];
+    file[f].push({...r, key, it, grupa, caps:pentru(e, it), cautare:norm([e.element, dn(e), ...(e.sinonime || []), ...text].join(" "))});
+  };
+  for (const r of index.values()) {
+    const e = r.e, cl = e.clasa || e.subtip || (e.tip === "capcana" ? "Capcane" : "Altele");
+    adauga("toate", r, cl, e.id);
+    if (isTN(e) && hasFisa(e) && e.definitie) adauga("definitii", r, cl, e.id);
+  }
+  const exam = (m) => globalThis.tytoRunde.itemsFor(m, scope, date).items;
+  for (const it of exam("piese")) {
+    const e = it.e;
+    adauga("piese", index.get(e.id) || {e, adaos:[]}, it.kind === "fl" ? "Abrevieri" : e.subtip || "Alte piese", it.key);
+  }
+  const vazute = new Set();
+  for (const m of ["cifre", "nume", "liste"]) for (const it of exam(m)) {
+    const r = it.leg.startsWith("cat:") ? categorii.get(norm(it.leg.slice(4))) : index.get(it.leg);
+    if (!r) continue;
+    const d = it.d, id = JSON.stringify([it.leg,d.intrebare.trim(),String(d.raspuns).trim()]);
+    if (vazute.has(id)) continue;
+    vazute.add(id);
+    const [f, grupa] = tipLectura(d);
+    adauga(f, r, grupa, it.key, it);
+  }
+  const ordine = ["Persoane și locuri","Denumiri","Notații","Ani","Procente","Valori","Formule","Enumerări","În ordine","Semnificații","Relații și contexte"];
+  for (const f of ["nume","cifre","liste","asocieri"]) file[f].sort((a,b) => ordine.indexOf(a.grupa) - ordine.indexOf(b.grupa));
+  return {file, caps, scope};
+}
+function detaliiLectura(html, titlu = "Detalii") {
+  return html ? '<details class="ldet"><summary>' + titlu + '</summary>' + html + '</details>' : "";
+}
+function raspunsLista(d) {
+  const text = String(d.raspuns), tag = d.tip === "ordine" ? "ol" : "ul";
+  // Nu despărțim zecimale, formule citogenetice sau precizări între paranteze.
+  const parti = text.split(/[,;]\s+(?![^()]*\))/);
+  return parti.length > 1 ? '<' + tag + '>' + parti.map(s => '<li>' + esc(s) + '</li>').join("") + '</' + tag + '>' : esc(text);
+}
+function randLectura(r, f) {
+  const {e, it} = r;
+  const articol = '<article class="ent citire" data-id="' + esc(e.id) + '" data-key="' + esc(r.key) + '" data-lot="' + esc(r.lot) + '">';
+  if (it) {
+    const d = it.d, lista = f === "liste", subiect = it.leg.startsWith("cat:") ? esc(it.leg.slice(4)) : peekBtn(e);
+    const context = d.context && ![d.intrebare,d.raspuns].includes(d.context) ? '<p>' + esc(d.context) + '</p>' : "";
+    const det = context + '<p>' + subiect + (d.sursa ? ' · ' + esc(d.sursa) : '') + '</p>';
+    return articol + '<div class="pereche ' + f + '"><div class="intrebare">' + esc(d.intrebare) + '</div><div class="raspuns">' +
+      (lista ? raspunsLista(d) : esc(d.raspuns)) + '</div></div>' + detaliiLectura(det) + '</article>';
+  }
+  const scurt = f === "piese" && e.forma_lunga;
+  const text = f === "definitii" ? e.definitie : scurt || e.glosa || e.sens;
+  const explicatie = f === "definitii" ? e.descompunere || e.forma_lunga : f === "piese" ? e.origine || e.sens : e.definitie;
+  const det = (explicatie && norm(explicatie) !== norm(text) ? '<p>' + esc(explicatie) + '</p>' : "") +
+    r.adaos.filter(t => norm(t) !== norm(text)).map(t => '<p>' + esc(t) + '</p>').join("") +
+    (e.sursa ? '<p>' + esc(e.sursa) + '</p>' : "") + peekBtn(e, "Deschide fișa din dicționar");
+  return articol + '<h4>' + esc(scurt ? abreviere(e) : e.element) + '</h4><p class="principal">' + esc(text) + '</p>' + detaliiLectura(det) + '</article>';
+}
+function optiuniLectura(lista, titlu) {
+  return '<option value="">' + titlu + '</option>' + lista.map(([k,n]) => '<option value="' + esc(k) + '">' + esc(n) + '</option>').join("");
 }
 function showLot(k, opt = {}) {
-  if (!LOTS[k]) { showStart(); return; }
-  VIEW = {name: "lot", lot: k}; retineActivitatea({tip: "lot", lot: k}); show("lotv"); TESTS.clear(); NT = 0;
-  const l = LOTS[k], list = ELOT.get(k) || [], f = filtruLot(), rows = randuriLot(k, f);
-  let h = `<p class="crumbp">Lectură · ${esc(lotStates(LEX, LOTORD, ELOT)[k] === "deschis" ? "în lucru" : "lot")}</p><h2>${esc(lotName(k))}</h2>`;
-  if (l.surse || l.presupune) h += `<div class="intro">${l.surse ? `<p>${escT(l.surse)}</p>` : ""}${l.presupune ? `<p><span class="lbl">Presupune:</span>${linkify(l.presupune)}</p>` : ""}</div>`;
-  // filele: filtrează lista (nu pornesc testul); cifra = câte fișe rămân de citit pe filtru
-  h += `<div class="lfilt" role="tablist" aria-label="Ce citești din lot">` + FILTRE_LOT.map(([m, n]) => {
-    const c = m === f ? rows.length : randuriLot(k, m).length;
-    return `<button role="tab" data-filtru="${m}" aria-selected="${m === f}" class="${m === f ? "on" : ""}"${c || m === "toate" || m === f ? "" : " disabled"}>${n}<span class="c">${c}</span></button>`;
-  }).join("") + `</div>`;
-  // „Testează din lot”: pe filtrul ales; pe „Toate”, pe primul mod cu ce întreba (Piese înaintea Definițiilor)
-  const cnt = modeCounts({k: "lot", lot: k}), are = m => !!cnt[m] && (cnt[m].n > 0 || cnt[m].bl > 0);
-  const mod = f !== "toate" ? f : (MODURI.find(([m]) => are(m)) || [null])[0];
-  h += `<div class="lbar"><p class="small">${f === "toate" ? `${list.length} elemente, în ordinea în care le-a scris Apis.` : `${rows.length} din ${list.length}: ce intră la ${esc(MODNUME[f])} din acest lot${f === "piese" ? ", cu părțile de cuvânt de care au nevoie termenii lui" : ""}, în ordinea lui Apis.`}</p>` +
-    `<span class="sp"></span><button class="pri" id="ltest"${mod && are(mod) ? ` data-mod="${mod}"` : " disabled"} title="${mod && cnt[mod] ? `${cnt[mod].st} din ${cnt[mod].n} stăpânite` : "Nimic de întrebat pe acest filtru"}">Testează din lot${mod ? ` · ${esc(MODNUME[mod])}` : ""}</button></div>`;
-  const pos = lotPosition(k), pe = pos ? list.find(x => x.e.id === pos) : null, inLista = !!pe && rows.some(r => r.e.id === pe.e.id);
-  if (pe) h += `<button class="mini" id="resume">Continuă de unde ai rămas: ${esc(dn(pe.e))}${inLista ? "" : " (în „Toate”)"}</button>`;
-  h += rows.map(r => fisaModulara(r)).join("") || `<p class="empty">${f === "toate" ? "Lotul e gol." : `Nimic din acest lot nu intră la ${esc(MODNUME[f])}.`}</p>`;
-  $("#lread").innerHTML = h;
-  const go = () => { const el = pe && document.querySelector(`#lread article.ent[data-id="${CSS.escape(pe.e.id)}"]`); if (el && el.scrollIntoView) el.scrollIntoView({block: "start"}); };
-  if ($("#resume")) $("#resume").onclick = () => { if (inLista) go(); else { store.set("lotfiltru", "toate"); showLot(k); } };
+  const m = LOTS[k]?.materie, loturi = materiiLectura().get(m);
+  if (!loturi) { showPagina("biblioteca"); return; }
+  const {file,caps,scope} = continutLectura(loturi);
+  const memorat = store.get("lotfiltru");
+  const f = opt.f || (Object.hasOwn(file, memorat) && file[memorat].length ? memorat : Object.keys(file).find(x => file[x].length) || "definitii");
+  VIEW = {name:"lot", lot:k, m, f, file, caps, scope, pagina:0, lista:[]};
+  show("lotv"); TESTS.clear(); NT = 0;
+  retineActivitatea({tip:"lot", lot:k}); store.set("lotfiltru", f);
+  const grupe = [...new Set(file[f].map(r => r.grupa))].sort((a,b) => a.localeCompare(b,"ro"));
+  const filtre = Object.entries(FILE_LECTURA).map(([id,n]) =>
+    '<button data-filtru="' + id + '" aria-pressed="' + (id === f) + '" class="' + (id === f ? "on" : "") + '"' + (file[id].length ? "" : " disabled") + '>' + n + '<span class="c">' + file[id].length + '</span></button>').join("");
+  const pagini = new Set(Object.values(file).flatMap(rows => rows.flatMap(r => r.caps)));
+  const capitole = [...caps].filter(([id]) => pagini.has(id)).map(([id,c]) => [id,c.titlu]);
+  if (pagini.has("?")) capitole.push(["?","Fără capitol identificat"]);
+  $("#lread").innerHTML = '<header class="lhead"><h2>' + esc(m) + '</h2><button class="mini" data-bibl>← Bibliotecă</button></header>' +
+    '<p class="lprofil">' + esc(numeProfil()) + '</p><div class="lfilt" role="group" aria-label="Ce citești">' + filtre + '</div>' +
+    '<div class="ltools"><input type="text" id="lq" aria-label="Caută în selecție" placeholder="Caută în ' + FILE_LECTURA[f].toLowerCase() + '…">' +
+    '<select id="lcap" aria-label="Capitol"' + (capitole.length && caps.size ? "" : " hidden") + '>' + optiuniLectura(capitole, "Toate capitolele") + '</select>' +
+    '<select id="lgr" aria-label="Categorie"' + (grupe.length > 1 ? "" : " hidden") + '>' + optiuniLectura(grupe.map(g=>[g,g]), "Toate categoriile") + '</select></div>' +
+    '<div class="lbar"><span id="lnr" aria-live="polite"></span><select id="lsalt" aria-label="Mergi la pagina"></select><button class="mini" id="lreset">Resetează</button><span class="sp"></span><button class="pri" id="ltest">Testează selecția</button></div>' +
+    '<div id="lrez"></div><div id="lpage"></div>';
+  const vechi = store.get(cheieLectura());
+  const loc = opt.f ? {q:opt.q, cap:opt.cap} : vechi;
+  if (loc) {
+    $("#lq").value = loc.q || "";
+    $("#lgr").value = grupe.includes(loc.gr) ? loc.gr : "";
+    $("#lcap").value = pagini.has(loc.cap) ? loc.cap : "";
+  }
+  $("#lq").oninput = $("#lcap").onchange = $("#lgr").onchange = () => afiseazaLectura();
+  $("#lreset").onclick = () => { $("#lq").value = $("#lcap").value = $("#lgr").value = ""; afiseazaLectura(); $("#lq").focus(); };
+  $("#ltest").onclick = () => {
+    const mod = f === "asocieri" ? "nume" : f;
+    if (VIEW.lista.length && f !== "toate") startTest({...scope, lectura:{mod, titlu:FILE_LECTURA[f], chei:VIEW.lista.map(r => r.key)}}, mod);
+  };
+  afiseazaLectura(loc?.key || (!opt.f && lotPosition(k)));
+  if (opt.f) $('#lread .on').focus({preventScroll:true});
+}
+function cheieLectura() { return "lectura:" + JSON.stringify([VIEW.m, PROFIL?.id, VIEW.f]); }
+function afiseazaLectura(tinta, pagina = 0) {
+  clearTimeout(lotT);
+  const f = VIEW.f, q = norm($("#lq").value), cap = $("#lcap").value, gr = $("#lgr").value;
+  const lista = VIEW.lista = VIEW.file[f].filter(r => (!gr || r.grupa === gr) && (!cap || r.caps.includes(cap)) && (!q || r.cautare.includes(q)));
+  if (q) {
+    const rang = r => norm(r.e.element) === q ? 0 : norm(r.e.element).startsWith(q) ? 1 : 2;
+    lista.sort((a,b) => rang(a)-rang(b));
+  }
+  const idx = tinta ? lista.findIndex(r=>r.key === tinta) : -1;
+  VIEW.pagina = idx >= 0 ? Math.floor(idx / PE_PAGINA) : pagina;
+  const debut = VIEW.pagina * PE_PAGINA, n = lista.length, sfarsit = Math.min(n, debut + PE_PAGINA);
+  $("#lnr").textContent = n ? (debut+1) + "–" + sfarsit + " din " + n : "0 rezultate";
+  $("#lreset").hidden = !q && !gr && !cap;
+  $("#ltest").hidden = f === "toate" || !n;
+  $("#ltest").textContent = "Testează selecția (" + n + ")";
+  const pag = n > PE_PAGINA ? '<button class="mini" data-pas="-1"' + (debut ? "" : " disabled") + '>← Anterioara</button><span>' + (VIEW.pagina+1) + ' / ' + Math.ceil(n/PE_PAGINA) + '</span><button class="mini" data-pas="1"' + (sfarsit < n ? "" : " disabled") + '>Următoarea →</button>' : "";
+  $("#lpage").innerHTML = pag;
+  $("#lsalt").hidden = !pag;
+  if (pag) {
+    $("#lsalt").innerHTML = Array.from({length:Math.ceil(n/PE_PAGINA)}, (_,i) => '<option value="' + i + '">Pagina ' + (i+1) + '</option>').join("");
+    $("#lsalt").value = VIEW.pagina;
+    $("#lsalt").onchange = () => afiseazaLectura(null, Number($("#lsalt").value));
+  }
+  const page = lista.slice(debut,sfarsit);
+  $("#lrez").innerHTML = page.map((r,i) => {
+    const separa = !gr && !q && r.it && page[i-1]?.grupa !== r.grupa;
+    return (separa ? '<h3 class="lgrupa">' + esc(r.grupa) + '</h3>' : '') + randLectura(r,f);
+  }).join("") || '<p class="empty">Niciun rezultat pentru filtrele alese.</p>';
   $("#lotv").scrollTop = 0;
-  if (!opt.filtru) go();
-  crumb();
+  const el = idx > debut && $("#lrez").querySelectorAll("article")[idx-debut];
+  if (el?.scrollIntoView) el.scrollIntoView({block:"start"});
+  const curent = lista[Math.max(idx,debut)];
+  // Căutarea nu scrie în lexic la fiecare caracter tastat.
+  if (document.activeElement === $("#lq")) lotT = setTimeout(() => { if (VIEW.lista === lista) memoreazaLectura(curent); }, 300);
+  else memoreazaLectura(curent);
 }
 $("#lread").addEventListener("click", ev => {
-  const b = ev.target.closest("[data-filtru]");
-  if (b && !b.disabled && VIEW.name === "lot") { ev.stopPropagation(); salveazaLoculDinLot(); store.set("lotfiltru", b.dataset.filtru); showLot(VIEW.lot, {filtru: true}); return; }
-  const t = ev.target.closest("#ltest");
-  if (t && t.dataset.mod && VIEW.name === "lot") { ev.stopPropagation(); salveazaLoculDinLot(); startTest({k: "lot", lot: VIEW.lot}, t.dataset.mod); }
-}, true);
+  if (VIEW.name !== "lot") return;
+  const b = ev.target.closest("button");
+  if (!b || b.disabled) return;
+  if (b.hasAttribute("data-bibl")) { navigheaza("biblioteca"); return; }
+  if (b.dataset.filtru && b.dataset.filtru !== VIEW.f) { salveazaLoculDinLot(); showLot(VIEW.lot, {f:b.dataset.filtru, q:$("#lq").value, cap:$("#lcap").value}); }
+  if (b.dataset.pas) { afiseazaLectura(null, VIEW.pagina + Number(b.dataset.pas)); $("#lq").focus({preventScroll:true}); }
+});
+
 // „Structura cuvântului”: descompunerea ca bucăți („cărămizi”), fiecare parte cunoscută se deschide cu un clic; după „→”, sensul literal
 function bucatiCuvant(e) {
   const d = String(e.descompunere || ""); if (!d) return null;
@@ -1246,30 +1421,24 @@ function bucatiCuvant(e) {
   const lit = dr.match(/„([^”]+)”/);
   return {bucati, rezultat: lit ? lit[1] : dr};
 }
-// fișa modulară a unui element din lot (14.12): Sens (glosa, în bloc), Structura cuvântului, Capcană, Vecini de sens, apoi datele de examen
+// Dicționarul și fișa deschisă în context păstrează la vedere doar sensul scurt.
 function fisaModulara(r) {
-  const e = r.e, comp = r.comp, seen = new Set([e.id]), lk = t => linkify(t, e.id, seen);
+  const e = r.e, seen = new Set([e.id]), lk = t => linkify(t, e.id, seen);
   const mod = (cls, lbl, corp) => corp ? `<section class="fmod ${cls}"><span class="fml">${lbl}</span>${corp}</section>` : "";
-  let h = `<article class="ent fm" data-id="${esc(e.id)}"><header><h4>${e.tip === "capcana" ? capTitle(e) : esc(e.element)}</h4><span class="tip">${esc(TIPL(e))}${comp != null ? " · completare" : ""}</span><span class="bd">${badges(e)}</span></header>`;
-  if (r.pentru) h += `<p class="small fpt">Piesă de care are nevoie ${peekBtn(r.pentru)}</p>`;
-  // datele de examen legate de element: pe orice fișă (și de completare, și de capcană) și în orice filtru (sarcina 395);
-  // pe filele de date, cele de felul filei (r.date, inclusiv cele legate de categorie) sunt evidențiate, celelalte rămân vizibile
-  const dateToate = (LEGIDX.get(e.id) || []).filter(it => !exclus(it.key));
-  (r.date || []).forEach(it => { if (!dateToate.includes(it)) dateToate.push(it); });
-  const dateBloc = dataHTML(dateToate, r.date ? new Set(r.date.map(it => it.key)) : null);
+  let h = `<article class="ent fm" data-id="${esc(e.id)}"><header><h4>${e.tip === "capcana" ? capTitle(e) : esc(e.element)}</h4><span class="tip">${esc(TIPL(e))}</span><span class="bd">${badges(e)}</span></header>`;
+
+  const dateToate = (LEGIDX.get(e.id) || []).filter(it => !exclus(it.key) && dataInProf(it));
+  const dateBloc = detaliiLectura(dataHTML(dateToate), "Date de examen (" + dateToate.length + ")");
   if (e.tip === "capcana") return h + mod("fcap", "Capcană", `<p>${lk(e.sens)}</p>`) + dateBloc + `</article>`;
-  if (comp != null) {
-    h += mod("fsens", "Ce aduce acest material", `<p class="fgl">${lk(String(comp).replace(/^\s*\[[^\]]*\]\s*/, "") || e.sens)}</p>`);
-    return h + dateBloc + `<p class="small">${goBtn(e, "Vezi intrarea întreagă în Dicționar")}</p></article>`;
-  }
   const parte = e.tip === "parte", txt = t => parte ? esc(t) : lk(t);
-  // Sens: glosa (cuvinte simple), apoi sensul, definiția și forma lungă, doar dacă spun altceva
-  const gl = e.glosa || e.sens || "";
-  let sens = gl ? `<p class="fgl">${txt(gl)}</p>` : "";
-  if (e.sens && norm(e.sens) !== norm(gl)) sens += `<p>${txt(e.sens)}</p>`;
-  if (e.definitie && norm(e.definitie) !== norm(e.sens) && norm(e.definitie) !== norm(gl)) sens += `<p><span class="lbl">Definiția</span>${lk(e.definitie)}</p>`;
-  if (e.forma_lunga) sens += `<p><span class="lbl">Forma lungă</span>${esc(e.forma_lunga)}</p>`;
-  h += mod("fsens", "Sens", sens);
+  const gl = e.glosa || e.definitie || e.sens || "";
+  h += mod("fsens", "Sens", gl ? '<p class="fgl">' + txt(gl) + '</p>' : "");
+  const explicatie = [e.definitie,e.sens].find(t => t && norm(t) !== norm(gl));
+  let plus = explicatie ? '<p>' + txt(explicatie) + '</p>' : "";
+  if (e.forma_lunga) plus += '<p><span class="lbl">Forma lungă</span>' + esc(e.forma_lunga) + '</p>';
+  if (e.sursa) plus += '<p>' + esc(e.sursa) + '</p>';
+  if (e.sens && e.sens !== explicatie && norm(e.sens) !== norm(gl)) plus += detaliiLectura('<p>' + txt(e.sens) + '</p>', 'Context extins');
+  h += detaliiLectura(plus);
   // Structura cuvântului
   const b = bucatiCuvant(e);
   let str = "";
@@ -1282,10 +1451,10 @@ function fisaModulara(r) {
   }
   else if (e.descompunere) str = decHTML(e);
   if (e.origine) str += `<p class="orig"><span class="lbl">Originea</span>${esc(e.origine)}</p>`;
-  h += mod("fstr", "Structura cuvântului", str);
+  h += detaliiLectura(mod("fstr", "Structura cuvântului", str), "Structura cuvântului");
   // Capcană: perechile „Nu le confunda”
   const caps = CAPOF[e.id] || [];
-  h += mod("fcap", "Capcană", caps.map(c => `<p>${capTitle(c, e.id)}: ${lk(c.sens)}</p>`).join(""));
+  h += detaliiLectura(mod("fcap", "Capcană", caps.map(c => `<p>${capTitle(c, e.id)}: ${lk(c.sens)}</p>`).join("")), "Capcane");
   // Vecini de sens: sinonimele, termenii care îl folosesc (sau, la o parte, cei în care apare) și cei din aceeași categorie
   const lista = (a, n = 8) => a.slice(0, n).map(x => peekBtn(x)).join(", ") + (a.length > n ? ` <span class="small">și încă ${a.length - n}</span>` : "");
   let vec = "";
@@ -1297,23 +1466,28 @@ function fisaModulara(r) {
     if (back.length) vec += `<p><span class="lbl">Apare în</span>${lista(back, 6)}</p>`;
     if (inr.length) vec += `<p><span class="lbl">Înrudite</span>${lista(inr, 6)}</p>`;
   }
-  h += mod("fvec", "Vecini de sens", vec);
+  h += detaliiLectura(mod("fvec", "Vecini de sens", vec), "Termeni înrudiți");
   h += dateBloc;
-  const l = lotsOf(e); if (l.length) h += `<p class="small">${esc(l.join(" · "))}</p>`;
+
   return h + `</article>`;
 }
-// locul din lot: primul element vizibil (sub marginea de sus a ecranului), ținut minte pe lot
 let lotT = null;
+function memoreazaLectura(r) {
+  store.set(cheieLectura(), {q:$("#lq").value, cap:$("#lcap").value, gr:$("#lgr").value, key:r?.key});
+  if (!r?.lot) return;
+  const k = r.lot, id = r.e.id;
+  if (VIEW.lot !== k) { VIEW.lot = k; retineActivitatea({tip:"lot", lot:k}); }
+  store.set("lotpos:" + k, id);
+  if (id !== LEX.locuri_loturi[k]) { modificaLexicul({locuri_loturi: {[k]: id}}); persist(); }
+}
 function salveazaLoculDinLot() {
   const v = $("#lotv");
   clearTimeout(lotT);
-  if (!v || v.hidden || VIEW.name !== "lot" || v.scrollTop < 200) return;
-  const sus = v.getBoundingClientRect().top + 120;
-  const articol = [...document.querySelectorAll("#lread article.ent")].find(a => a.getBoundingClientRect().bottom > sus);
-  if (!articol) return;
-  const k = VIEW.lot, id = articol.dataset.id;
-  store.set("lotpos:" + k, id);
-  if (id !== LEX.locuri_loturi[k]) { modificaLexicul({locuri_loturi: {[k]: id}}); persist(); }
+  if (!v || v.hidden || VIEW.name !== "lot") return;
+  if (!VIEW.lista.length) { memoreazaLectura(null); return; }
+  const sus = v.getBoundingClientRect().top + 80;
+  const articol = [...document.querySelectorAll("#lrez article")].find(a => a.getBoundingClientRect().bottom > sus);
+  if (articol) memoreazaLectura(VIEW.lista.find(r => r.key === articol.dataset.key));
 }
 $("#lotv").addEventListener("scroll", () => { if (VIEW.name !== "lot") return; clearTimeout(lotT); lotT = setTimeout(salveazaLoculDinLot, 250); }, {passive: true});
 $("#lread").addEventListener("click", ev => onRead(ev, "lot"));
@@ -1334,7 +1508,7 @@ function show(name) {
   else if (name === "tgol") { $("#teste").hidden = false; $("#tgol").hidden = false; ECRAN = "teste"; }
   else { $("#" + name).hidden = false; ECRAN = name === "acop" ? "progres" : name === "lotv" ? "lot" : name; }
   if (ECRAN !== "progres") PROG = {};
-  document.querySelectorAll(".nav").forEach(b => b.classList.toggle("on", b.dataset.nav === ECRAN));
+  document.querySelectorAll(".nav").forEach(b => b.classList.toggle("on", b.dataset.nav === (ECRAN === "lot" ? "biblioteca" : ECRAN)));
   renderTabs(); crumb(); aplicaFocus();
 }
 
@@ -1402,11 +1576,11 @@ function crumb() {
   if (ECRAN === "start" || ECRAN === "progres") p.push(numeProfil());
   if (ECRAN === "teste") {
     if (!$("#grile").hidden && G) p.push("Grile", G.items && G.rid ? etichetaRunda(G) : numeProfil());
-    else if (!$("#app").hidden && T) p.push(MODNUME[T.mod] || T.mod, scopeLabel(T.scope));
+    else if (!$("#app").hidden && T) { if (!T.scope.lectura) p.push(MODNUME[T.mod] || T.mod); p.push(scopeLabel(T.scope)); }
   }
   if (ECRAN === "progres") { const s = PROG.sec && RG && RG.sect.get(PROG.sec), c = PROG.cer && RG && RG.cer.get(PROG.cer); if (s) p.push(s.titlu); else if (c) p.push((RG.sect.get(c.sectiune) || {}).titlu || "", "p. " + c.pagina); }
   if (ECRAN === "dict" && VIEW.id && BYID.get(VIEW.id)) p.push(dn(BYID.get(VIEW.id)));
-  if (ECRAN === "lot" && VIEW.lot) p.push(lotName(VIEW.lot));
+  if (ECRAN === "lot" && VIEW.lot) p.push(VIEW.m, FILE_LECTURA[VIEW.f]);
   const q = p.filter(Boolean);
   $("#crumb").innerHTML = q.map((x, i) => i === q.length - 1 ? `<b>${esc(x)}</b>` : `<span>${esc(x)}</span>`).join(`<span class="sep">/</span>`);
 }
@@ -1439,7 +1613,7 @@ function reiaActivitatea(a) {
 // „Continuă”: ultima activitate, oricare ar fi (o rundă de Lexic, de date sau de grile, lectura unui lot, o fișă din Dicționar)
 function descrieActivitatea(a) {
   if (a.tip === "test" || a.tip === "grile") return descrieRunda(a);
-  if (a.tip === "lot") { const e = BYID.get(lotPosition(a.lot)); return `Lectură · ${lotName(a.lot)}${e ? " · " + dn(e) : ""}`; }
+  if (a.tip === "lot") { const e = BYID.get(lotPosition(a.lot)); return `Lectură · ${LOTS[a.lot].materie}${e ? " · " + dn(e) : ""}`; }
   return "Dicționar · " + dn(BYID.get(a.id));
 }
 function continua() {
@@ -1602,14 +1776,18 @@ function renderTabs() {
   const box = $("#mtabs"); if (!box || $("#teste").hidden) return;
   const c = REG.length ? modeCounts({k: "tot"}) : {}, ng = RG ? grileDin({k: "tot"}).length : 0;
   const act = !$("#grile").hidden ? "grile" : !$("#app").hidden && T ? T.mod : null;
-  const tabs = [["grile", "Grile", ng ? String(ng) : "", ng > 0], ...MODURI.map(([m, n]) => [m, n, c[m] ? `${c[m].st}/${c[m].n}` : "", !!c[m] && (c[m].n > 0 || c[m].bl > 0)])];
+  if (act && T?.scope.lectura && act === T.scope.lectura.mod) c[act] = modeCounts(T.scope)[act];
+  const tabs = [["grile", "Grile", ng ? String(ng) : "", ng > 0], ...MODURI.map(([m, n]) => [m, act === m && T?.scope.lectura?.mod === m ? T.scope.lectura.titlu : n, c[m] ? `${c[m].st}/${c[m].n}` : "", !!c[m] && (c[m].n > 0 || c[m].bl > 0)])];
   box.innerHTML = tabs.map(([m, n, k, ok]) => `<button role="tab" data-mod="${m}" aria-selected="${m === act}" class="${m === act ? "on" : ""}"${ok ? "" : " disabled"}>${n}${k ? `<span class="c">${k}</span>` : ""}</button>`).join("");
 }
 $("#mtabs").addEventListener("click", ev => { const b = ev.target.closest("[data-mod]"); if (b && !b.disabled) alegeMod(b.dataset.mod); });
 function alegeMod(m) {
   if (m === "grile") { if (G && G.items) show("grile"); else startGrile({k: "tot"}); return; }
   if (R && T && T.mod === m) { show("app"); return; }
-  if (T && R && !$("#app").hidden) { T.mod = m; lastWrong = []; renderTestBar(); newRound(); show("app"); return; }
+  if (T && R && !$("#app").hidden) {
+    if (T.scope.lectura) { startTest({k:"tot"}, m); return; }
+    T.mod = m; lastWrong = []; renderTestBar(); newRound(); show("app"); return;
+  }
   startTest({k: "tot"}, m);
 }
 // progresul rundei: segmente subțiri (făcute, greșite, cea curentă)
@@ -1702,10 +1880,10 @@ function openDrawer(e, opt = {}) {
   FISA.id = id;
   const prev = FISA.stiva.length && BYID.get(FISA.stiva[FISA.stiva.length - 1]);
   const dinGrila = FISA.din && $("#teste").contains(FISA.din);
-  // aceeași fișă modulară ca în Dicționar și în lectura lotului: Sens, Structura cuvântului, Capcană, Vecini de sens (sarcina 365)
+  // aceeași fișă modulară ca în Dicționar: Sens, Structura cuvântului, Capcană, Vecini de sens (sarcina 365)
   deschideFereastraFisei(`<div class="dh"><b>Fișa din Dicționar${dinGrila ? ` <span class="din">· deschisă din grilă (termenul marcat)</span>` : ""}</b><button class="mini" id="dOpen">Deschide în Dicționar</button><button class="mini" id="dX" aria-label="Închide fișa">Închide <kbd>esc</kbd></button></div>
     ${prev ? `<button class="go dinapoi" id="dInapoi">← înapoi la „${esc(prev.element)}”</button>` : ""}
-    ${fisaModulara({e: full, comp: null})}`);
+    ${fisaModulara({e: full})}`);
   $("#dOpen").onclick = () => { closeDrawer(); goEntry(id); };
   if (prev) $("#dInapoi").onclick = () => { const p = FISA.stiva.pop(); openDrawer(BYID.get(p), {inapoi: true}); };
 }
@@ -1871,22 +2049,29 @@ function marcheazaTinta() {
 }
 
 // ---------- Bibliotecă, Semnalări (etapa 5) și Setări
-// loturile de Lexic: cele în lucru se citesc de aici (lectura, cu locul ținut minte); pauza și alegerea lor rămân în Tyto
-function loturiHTML() {
-  const st = lotStates(LEX, LOTORD, ELOT), deschise = LOTORD.filter(k => st[k] === "deschis"), pauza = LOTORD.filter(k => st[k] === "în pauză");
-  if (!deschise.length && !pauza.length) return "";
-  return `<h3>Loturile de Lexic</h3><ul class="lotl">` +
-    deschise.map(k => `<li><span><b>${esc(lotName(k))}</b> <span class="small">· în lucru · ${(ELOT.get(k) || []).length} elemente</span></span><button class="pri" data-read="${esc(k)}">${lotPosition(k) ? "Continuă lectura" : "Citește lotul"}</button></li>`).join("") +
-    pauza.map(k => `<li><span>${esc(lotName(k))} <span class="small">· pe pauză</span></span></li>`).join("") + `</ul>`;
+function bibliotecaHTML() {
+  const grupe = materiiLectura(), carti = RG ? [...RG.surse.values()] : [];
+  const active = [...grupe].map(([m, loturi]) => {
+    const ultim = (store.get("activitati") || []).find(a => a.tip === "lot" && loturi.includes(a.lot));
+    const k = ultim?.lot || loturi[0], ids = new Set(loturi.flatMap(l => ELOT.get(l).filter(x=>inProf(x.e) && !exclus(x.e.id)).map(x=>x.e.id)));
+    if (!ids.size) return "";
+    const surse = [...new Set(loturi.map(l => LOTS[l].surse).filter(Boolean))].map(s => '<p>' + esc(s) + '</p>').join("");
+    return '<section class="blect"><div><h3>' + esc(m) + '</h3><p>' + esc(numeProfil()) + '</p></div><button class="pri" data-read="' + esc(k) + '">' +
+      (ultim || loturi.some(lotPosition) ? 'Continuă lectura' : 'Începe lectura') + '</button>' + detaliiLectura(surse,"Sursele materialelor") + '</section>';
+  }).join("");
+  const surse = carti.map(s => {
+    const n = [...RG.cer.values()].filter(c => RG.sect.get(c.sectiune)?.sursa === s.id).length;
+    return '<details class="bcarte"><summary>' + esc(titluSursa(s)) + '<span>' + esc(numeCarte(s)) + '</span></summary><p>' + esc(s.autor) + ' · ' + n + ' cerințe</p><p>' + esc(s.fisier) + '</p></details>';
+  }).join("");
+  return '<h2>Lectură</h2>' + (active || '<p class="empty">Niciun material activ în bibliografia aleasă. Poți schimba bibliografia din Start.</p>') +
+    (surse ? '<h3>Cărți</h3>' + surse : '');
 }
 $("#bmain").addEventListener("click", ev => { const r = ev.target.closest("[data-read]"); if (r) { pushNav(); showLot(r.dataset.read); } });
+
 function showPagina(v) {
   VIEW = {name: v}; show(v);
   if (v === "biblioteca") {
-    const surse = RG ? [...RG.surse.values()] : [];
-    $("#bmain").innerHTML = `<h2>Bibliotecă</h2><p>Ecranul întreg vine în etapa 5. Până atunci, sursele din registru:</p>` +
-      (surse.length ? `<ul>${surse.map(s => { const n = [...RG.cer.values()].filter(c => (RG.sect.get(c.sectiune) || {}).sursa === s.id).length; return `<li><b>${esc(titluSursa(s))}</b> <span class="small">· ${esc(s.autor || "")}${s.an ? " " + s.an : ""} · ${n} ${n === 1 ? "cerință" : "cerințe"} · Biblioteca/${esc(s.fisier || "?")}</span></li>`; }).join("")}</ul>` : `<p class="empty">Registrul nu are încă surse.</p>`) +
-      `<p class="small">Importul îl fac agenții: cererea pentru Claude Code e „Material: Pascanu 2005, capitolul N”.</p>` + loturiHTML();
+    $("#bmain").innerHTML = bibliotecaHTML();
   } else if (v === "semnalari") {
     const l = SEMN ? [...(SEMN.semnalari || []).map(x => ({...x, fel: "Nu-mi place"})), ...(SEMN.idei || []).map(x => ({...x, fel: "Idee"}))].sort((a, b) => String(b.la).localeCompare(String(a.la))) : [];
     $("#smain").innerHTML = `<h2>Semnalări</h2><p class="small">Le citești aici; starea o scrie Octopus. Ecranul întreg vine în etapa 5.</p>` +
@@ -1982,7 +2167,7 @@ function renderEntry() {
     return;
   }
   retineActivitatea({tip: "dict", id: e.id});
-  $("#det").innerHTML = `<button class="mini only-narrow" data-unsel>← Lista</button>` + fisaModulara({e, comp: null});
+  $("#det").innerHTML = `<button class="mini only-narrow" data-unsel>← Lista</button>` + fisaModulara({e});
   $("#det").scrollTop = 0;
 }
 // o intrare aleasă din listă sau din rezultate: fără pas nou în istoric
